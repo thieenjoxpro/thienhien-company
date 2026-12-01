@@ -1,5 +1,6 @@
 // Bảng của phần bán hàng; db.ts chạy cùng các bảng khác lúc khởi động (CREATE ... IF NOT EXISTS, chạy lại không sao).
 // Tiền là bigint (đồng), số lượng numeric(14, 3) để bán theo mét, kg. Mỗi database có đúng một "Khách lẻ" (walk_in).
+// Kho: stock là số tồn hiện tại; phiếu nhập (stock_receipts) cộng tồn, lần đếm kho (stock_counts) ghi số trước và sau khi đặt lại.
 // Không có dấu chấm phẩy trong thân lệnh: db.ts tách lệnh theo dấu chấm phẩy.
 export const SALES_SCHEMA = `
 CREATE TABLE IF NOT EXISTS customers (
@@ -50,5 +51,35 @@ CREATE TABLE IF NOT EXISTS payments (
   created_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS payments_customer ON payments (customer_id, created_at);
+CREATE TABLE IF NOT EXISTS stock_receipts (
+  id serial PRIMARY KEY,
+  created_at timestamptz NOT NULL,
+  supplier text,
+  note text,
+  total bigint NOT NULL DEFAULT 0,
+  created_by text,
+  cancelled_at timestamptz
+);
+CREATE TABLE IF NOT EXISTS stock_receipt_items (
+  receipt_id integer NOT NULL REFERENCES stock_receipts(id) ON DELETE CASCADE,
+  line integer NOT NULL,
+  sku text NOT NULL,
+  name text NOT NULL,
+  unit text NOT NULL,
+  quantity numeric(14, 3) NOT NULL,
+  unit_cost bigint NOT NULL DEFAULT 0,
+  amount bigint NOT NULL DEFAULT 0,
+  PRIMARY KEY (receipt_id, line)
+);
+CREATE INDEX IF NOT EXISTS stock_receipt_items_sku ON stock_receipt_items (sku);
+CREATE TABLE IF NOT EXISTS stock_counts (
+  id serial PRIMARY KEY,
+  sku text NOT NULL,
+  quantity_before numeric(14, 3) NOT NULL,
+  quantity_after numeric(14, 3) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  created_by text
+);
+CREATE INDEX IF NOT EXISTS stock_counts_sku ON stock_counts (sku, created_at);
 INSERT INTO customers (name, kind, walk_in) SELECT 'Khách lẻ', 'le', true WHERE NOT EXISTS (SELECT 1 FROM customers WHERE walk_in)
 `;

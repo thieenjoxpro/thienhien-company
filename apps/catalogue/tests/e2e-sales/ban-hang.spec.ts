@@ -134,12 +134,13 @@ test("API: chưa đăng nhập 401, đơn không có 404, Excel đúng kiểu v�
 
 test("trang đơn, khách, kho không lộ dữ liệu khi chưa đăng nhập, kể cả request RSC", async ({ playwright, baseURL }) => {
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, maxRedirects: 0 });
-  for (const path of ["/admin/don-hang", "/admin/don-hang/1", "/admin/khach-hang", "/admin/khach-hang/1", "/admin/kho", "/admin/ban-hang"]) {
+  for (const path of ["/admin/don-hang", "/admin/don-hang/1", "/admin/khach-hang", "/admin/khach-hang/1", "/admin/kho", "/admin/kho/nhap", "/admin/kho/phieu-nhap/1", "/admin/kho/mat-hang/TH-PN01", "/admin/ban-hang"]) {
     for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
       const response = await anonymous.get(path, { headers });
       const body = await response.text();
       expect(body, `${path} ${JSON.stringify(headers)}`).not.toContain("Khách lẻ");
       expect(body).not.toContain("PH000001");
+      expect(body).not.toContain("PN000001");
       expect(body).not.toMatch(/Nợ \d|Đang nợ/);
     }
   }

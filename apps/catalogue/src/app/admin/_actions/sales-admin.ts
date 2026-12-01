@@ -10,6 +10,7 @@ import { checkCustomer, createCustomer, salesEnabled, updateCustomer, type NewCu
 import { addPayment } from "@/lib/server/sales/ledger";
 import { cancelOrder } from "@/lib/server/sales/orders";
 import { setStock } from "@/lib/server/sales/stock";
+import { currentUser } from "@/lib/server/sales/user";
 
 async function guard() {
   await assertAdmin();
@@ -60,7 +61,7 @@ export async function saveStockAction(_prev: FormState, formData: FormData): Pro
   const values = formValues(formData);
   const quantity = parseQuantity(values.quantity ?? "");
   if (!Number.isFinite(quantity)) return failed({ [`q-${values.sku}`]: "Số tồn chưa đúng. Ví dụ: 120 hoặc 12,5." }, values);
-  await setStock(String(values.sku), quantity);
+  await setStock(String(values.sku), quantity, await currentUser());
   revalidatePath("/admin", "layout");
   redirect(`/admin/kho?luu=1#${values.sku}`);
 }

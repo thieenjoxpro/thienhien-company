@@ -37,6 +37,7 @@ Plan đầy đủ: `../../docs/PLAN.md`. Chỗ lệch so với plan: `docs/DEVIA
 - Chỉ chạy khi có database (`DATABASE_URL`); trên máy: `DATABASE_URL=pglite://.data/pg pnpm dev`. Không có thì các trang hiện hướng dẫn bật.
 - Người dùng chính là ba mẹ chủ xưởng, lớn tuổi: chữ từ `text-sale` (18px), tổng tiền `text-sale-total`, nút chính `size="xl"` (56px), nút phụ `size="sale"` (48px), mọi nút có chữ, lỗi nằm cạnh ô tới khi sửa, không hộp thoại "Bạn có chắc không?" ở luồng bán.
 - SQL nằm trong `src/lib/server/sales/`; tính tiền và kiểm đơn dùng chung client và máy chủ ở `src/lib/sales/order.ts`. Máy chủ tự tính tổng, không nhận tổng từ client.
+- Kho: phiếu nhập cộng tồn (`src/lib/server/sales/stock-receipts.ts`, kiểm chung ở `src/lib/sales/stock-receipt.ts`), lịch sử mặt hàng ghép từ phiếu nhập, đơn, lần huỷ, đếm kho (`stock-history.ts`).
 - Phiếu: một template duy nhất `components/sales/Receipt.tsx`, trang trơn `/phieu/[id]`; PDF, PNG do Chromium chụp chính trang này (`src/lib/server/sales/render.ts`).
 - Ghi chú triển khai và quyết định: `docs/DEVIATIONS.md`, mục "Bán hàng và phiếu".
 

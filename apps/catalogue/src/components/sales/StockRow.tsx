@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { saveStockAction } from "@/app/admin/_actions/sales-admin";
 import { Button } from "@/components/ui/Button";
@@ -13,7 +14,7 @@ interface Props {
   quantity: number;
 }
 
-/** Một dòng của trang Kho: đặt lại số tồn sau khi đếm kho hoặc nhập hàng. */
+/** Một dòng của trang Kho: đặt lại số tồn sau khi đếm kho; link tới lịch sử nhập, bán của mặt hàng. */
 export function StockRow({ sku, name, unit, quantity }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveStockAction, null);
   const error = state?.errors[`q-${sku}`];
@@ -27,6 +28,9 @@ export function StockRow({ sku, name, unit, quantity }: Props) {
             {sku} · tính theo {unit}
             {quantity < 0 ? " · đang âm vì bán vượt tồn" : ""}
           </p>
+          <Link href={`/admin/kho/mat-hang/${encodeURIComponent(sku)}`} className="inline-flex min-h-11 items-center text-sale underline underline-offset-4">
+            Xem lịch sử nhập, bán
+          </Link>
         </div>
         <div>
           <label htmlFor={`ton-${sku}`} className="mb-2 block text-sale font-semibold">
