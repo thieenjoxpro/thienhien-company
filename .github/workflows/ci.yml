@@ -24,6 +24,9 @@ jobs:
       - name: verify:full
         working-directory: apps/catalogue
         run: pnpm verify:full
+      - name: verify:full (trang quản lý)
+        working-directory: apps/admin
+        run: pnpm verify:full
       - name: Luật production
         if: github.ref == 'refs/heads/main'
         working-directory: apps/catalogue

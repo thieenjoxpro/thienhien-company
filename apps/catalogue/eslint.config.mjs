@@ -9,7 +9,7 @@ export default defineConfig(
   globalIgnores([
     ".next/**",
     ".next-fixtures/**",
-    ".next-sales/**",
+    ".next-e2e/**", // apps/admin dùng chung cấu hình này
     "out/**",
     "coverage/**",
     "playwright-report/**",

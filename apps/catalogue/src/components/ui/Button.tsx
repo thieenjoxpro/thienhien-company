@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, type ButtonHTMLAttributes, type ReactElement } from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "../../lib/cn";
 
 // design/README.md: bốn dạng, bo 4px, chữ đậm, lún 1px khi bấm
 const variants = {

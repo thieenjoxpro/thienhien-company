@@ -181,3 +181,10 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 130. **Giá nhập chưa dùng để tính lãi**: chỉ lưu và hiện trên phiếu. Báo cáo lãi lỗ cần quyết định cách tính giá vốn (lần nhập gần nhất hay bình quân), để lại sau.
 131. **E2E trên máy không có Chromium của Playwright 1.65**: chạy bằng config tạm trỏ `launchOptions.executablePath` và `CHROMIUM_PATH` tới Chromium có sẵn trên máy; không commit config đó.
 
+## Trang quản lý tách thành ứng dụng riêng (23/12/2026)
+
+132. **`apps/admin`** theo yêu cầu chủ dự án: toàn bộ `/admin`, `/dang-nhap`, `/phieu/[id]`, API phiếu và Excel rời `apps/catalogue`. Thay các mục 73, 75, 94, 112, 120 ở phần đường dẫn: `/admin/ban-hang` thành `/ban-hang` trên cổng 4311 (dev) hoặc `quanly.<tên miền>` (VPS). Địa chỉ `/admin/...` cũ được chuyển hướng ở Caddy và khi `pnpm dev`.
+133. **Phần dùng chung để ở catalogue**, khai trong `exports` của `package.json`, không tách thêm package: trang quản lý sửa đúng nội dung và dùng đúng design token của catalogue nên catalogue là nơi giữ bản gốc.
+134. **Trang khách nhận bản sửa bằng cách hỏi database mỗi 2 giây** (`watchStore`), vì hai ứng dụng là hai tiến trình nên không nạp lại trực tiếp được như trước. Database lỗi hoặc dữ liệu sai thì trang khách giữ bản đang có.
+135. **Trang khách không còn tạo bảng tài khoản, bảng bán hàng**, không cần `ADMIN_USERNAME`, `ADMIN_PASSWORD`, không cài Chromium trong image.
+136. **Docker chưa build thử**: môi trường làm việc không có Docker. Bản standalone của hai ứng dụng đã chạy thử trực tiếp bằng Node.

@@ -196,7 +196,8 @@ function checkButtonLabels(file, text) {
 
 function checkTokenDrift() {
   const cssPath = join(root, "src/app/globals.css");
-  if (!existsSync(cssPath)) return;
+  // apps/admin lấy màu từ globals.css của catalogue, không khai lại nên không có gì để đối chiếu
+  if (!existsSync(cssPath) || !readFileSync(cssPath, "utf8").includes("--color-")) return;
   const tokensPath = join(root, "design/tokens.json");
   if (!existsSync(tokensPath)) return report(cssPath, 1, "token-drift", "thiếu design/tokens.json để đối chiếu màu");
   const tokens = readJson(tokensPath);

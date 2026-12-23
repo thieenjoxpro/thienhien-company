@@ -1,4 +1,4 @@
-// Dữ kiện của xưởng: phần sửa được nằm ở src/data/site.json (sửa qua /admin/xuong khi chạy dev).
+// Dữ kiện của xưởng: phần sửa được nằm ở src/data/site.json (sửa ở trang quản lý, mục Thông tin xưởng).
 // Trường nào còn null thì phần tử dùng nó không được render;
 // check:slop --production chặn build khi district hoặc zaloWholesale còn null (docs/PLAN.md mục 4.4).
 // Không parse bằng zod ở đây: file này vào cả component client, zod sẽ thêm khoảng 30 KB JS cho mọi trang.
@@ -15,7 +15,7 @@ const bundled = {
 
 type Site = { readonly [K in keyof typeof bundled]: (typeof bundled)[K] };
 
-// Chế độ máy chủ: thông tin xưởng sửa ở /admin nằm trong database, src/lib/server/store.ts nạp vào
+// Chế độ máy chủ: thông tin xưởng sửa ở trang quản lý nằm trong database, src/lib/server/store.ts nạp vào
 // globalThis.__thStore. Đọc qua Proxy để mọi chỗ dùng site.phone, site.district thấy bản mới mà không
 // phải đổi thành hàm async. Trên trình duyệt không có store nên component client chỉ được dùng các hằng
 // (name, mainAction); dữ kiện sửa được (phone, zalo, địa chỉ) phải nhận qua props từ component server.

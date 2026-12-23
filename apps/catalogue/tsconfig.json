@@ -37,9 +37,7 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     ".next-fixtures/types/**/*.ts",
-    ".next-fixtures/dev/types/**/*.ts",
-    ".next-sales/types/**/*.ts",
-    ".next-sales/dev/types/**/*.ts"
+    ".next-fixtures/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

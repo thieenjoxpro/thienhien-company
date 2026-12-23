@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: `Catalogue pano, bản lề, tôn và mâm cầu thang của xưởng ${site.name}.`,
 };
 
-// Khung site nằm ở (site)/layout.tsx; /admin có khung riêng
+// Khung site nằm ở (site)/layout.tsx; trang quản lý là ứng dụng riêng (apps/admin)
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi" className={fontVariables}>
