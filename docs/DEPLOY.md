@@ -84,6 +84,15 @@ Khu bán hàng (`/ban-hang`, `/don-hang`, `/khach-hang`, `/kho`) nằm trong tra
 
 Chạy thử trên máy: `pnpm dev:admin`; Chromium lấy từ bản Playwright đã cài cho e2e (`pnpm --filter admin exec playwright install chromium`).
 
+## Bản xem thử trang quản lý trên Vercel
+
+Dự án Vercel `thienhien-quanly`, thư mục gốc `apps/admin`, mỗi lần push nhánh có một bản xem thử. Biến môi trường: `CATALOGUE_SERVER=1`, `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `UPLOAD_DIR=/tmp/uploads`, `SITE_URL`.
+
+- `DATABASE_URL=pglite://memory`: dữ liệu mất khi máy chủ khởi động lại, trang có dòng cảnh báo. Muốn giữ dữ liệu thì thay bằng PostgreSQL thật (ví dụ Neon).
+- Ảnh tải lên nằm ở `/tmp` nên cũng mất theo; dùng thật trên Vercel thì phải chuyển ảnh sang kho lưu trữ riêng.
+- Chưa có Chromium: nút Tải PDF, Gửi Zalo báo lỗi, nút In phiếu vẫn dùng được.
+- Trang khách trên Vercel là bản tĩnh từ JSON trong repo, không nhận bản sửa từ đây.
+
 ## Bảo mật đã có
 
 - Mật khẩu băm bằng scrypt có salt; database không lưu mật khẩu gốc.

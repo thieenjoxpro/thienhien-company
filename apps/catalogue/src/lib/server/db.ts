@@ -127,6 +127,9 @@ export async function writeContent(db: Db, name: string, data: unknown): Promise
   );
 }
 
+/** Database chỉ nằm trong bộ nhớ (e2e, bản xem thử trên cloud): khởi động lại là mất. */
+export const temporaryDb = () => process.env.DATABASE_URL === "pglite://memory";
+
 /** Đổi mỗi khi bất kỳ bộ dữ liệu nào được ghi (ghép giờ sửa của mọi dòng, không chỉ lấy giờ mới nhất). */
 export async function contentVersion(db: Db): Promise<string> {
   const [row] = await db.query<{ version: string | null }>("SELECT string_agg(name || updated_at::text, ',' ORDER BY name) AS version FROM content");
