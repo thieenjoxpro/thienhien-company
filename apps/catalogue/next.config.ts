@@ -25,6 +25,7 @@ const config: NextConfig = {
         "@/data/categories.json": "./tests/fixtures/categories.json",
         "@/data/products.json": "./tests/fixtures/products.json",
         "@/data/policies.json": "./tests/fixtures/policies.json",
+        "@/data/showcase.json": "./tests/fixtures/showcase.json",
         "@/lib/site.config": "./tests/fixtures/site.config.ts",
       },
     },

@@ -20,7 +20,7 @@ export async function Header() {
   const [groups, products] = await Promise.all([getMenuGroups(), getProducts()]);
   const zalo = zaloLink(site.zaloWholesale);
   return (
-    <header>
+    <header className="print:hidden">
       <TopBar />
       <div className="border-b border-line bg-ground">
         <Container className="flex flex-wrap items-center gap-x-8 gap-y-3 py-3 lg:py-4">

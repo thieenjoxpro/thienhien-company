@@ -436,6 +436,17 @@
   print-color-adjust: exact;
 }
 
+/* Bảng mẫu của trang khách (/bang-mau) in khổ A4 dọc */
+@page bang-mau {
+  size: a4 portrait;
+  margin: 10mm;
+}
+
+@utility sheet-page {
+  page: bang-mau;
+  print-color-adjust: exact;
+}
+
 /* Dấu ĐÃ HUỶ to, nằm chéo giữa phiếu của đơn đã huỷ */
 @utility stamp-cancelled {
   transform: translate(-50%, -50%) rotate(-24deg);

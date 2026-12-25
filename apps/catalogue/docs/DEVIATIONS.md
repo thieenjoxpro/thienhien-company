@@ -270,3 +270,14 @@ Chủ dự án muốn giao diện thường theo đúng cỡ chữ của design 
 185. **Chữ lớn đổi cả bố cục**: trang chủ mở đầu bằng sáu ô việc hay làm, bỏ khối "Trang web"; menu còn sáu mục, phần còn lại trong "Mục khác". Không bớt chức năng nào.
 186. **`setTypeSize` không gọi `assertAdmin`**: trang đăng nhập cũng cần nút này và nó chỉ đặt cookie cỡ chữ cho chính người bấm.
 187. **Tổng tiền ở màn bán hàng 24px**, lớn hơn số liệu 20 của design gốc: đây là con số người bán đọc cho khách.
+
+## Trưng bày sản phẩm (26/12/2026)
+
+Chủ dự án muốn có trang trưng bày sản phẩm và tự sắp được từ trang quản lý.
+
+188. **Trang `/trung-bay`** (ngoài plan mục 5): các bộ chủ xưởng tự xếp (`showcase.json`, sửa ở trang quản lý mục "Trưng bày"), sau đó từng nhóm hàng, 5 mẫu mỗi nhóm. Ảnh là chính, không ghi giá. Chưa có bộ nào thì chỉ còn các nhóm hàng.
+189. **"Đưa lên trang chủ" nay có tác dụng**: trước đây trang chủ luôn lấy 6 mẫu đầu file của mỗi nhóm, ô này chỉ đổi mẫu trong menu. Nay mẫu được tick đứng đầu nhóm ở trang chủ và trang trưng bày, rồi tới mẫu mới.
+190. **Phóng to ảnh ở trang chi tiết**, khác design 3 ("không zoom, không lightbox"): hoa văn dập nhỏ, khách cần nhìn gần. Dùng `<dialog>` gốc, không thêm thư viện, ảnh lớn chỉ tải khi mở.
+191. **Lật mẫu trước, mẫu sau** dưới ảnh trang chi tiết, theo đúng thứ tự trang danh mục khi chưa đổi cách sắp xếp. Đổi cách sắp xếp hay lọc ở danh sách thì hàng này không theo.
+192. **Bảng mẫu `/bang-mau`** in khổ A4: chọn nhóm, có hoặc không có giá lẻ, lưu PDF bằng hộp in của trình duyệt nên máy chủ không phải dựng file. Ảnh ở đây tải ngay (`Photo eager`), nút in chờ đủ ảnh, vì ảnh lười sẽ in ra ô trống. Trang không đưa lên máy tìm kiếm.
+193. **Mã hàng trong bộ trưng bày**: đổi mã hay xoá sản phẩm thì các bộ đi theo; mẫu đang ẩn hoặc chưa có ảnh vẫn nằm trong bộ nhưng khách không thấy.

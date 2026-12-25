@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: absolute("/"), lastModified: latest },
     { url: absolute("/san-pham"), lastModified: latest },
+    { url: absolute("/trung-bay"), lastModified: latest },
     { url: absolute("/gioi-thieu") },
     { url: absolute("/lien-he") },
     ...categories.map((c) => ({ url: absolute(`/danh-muc/${c.slug}`), lastModified: newestIn(c.slug) })),

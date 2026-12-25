@@ -6,7 +6,7 @@ test("khung trang quản lý: menu tới đủ các mục, mục đang mở đư
   await expectPageBasics(page);
   await page.screenshot({ path: `test-results/review/tong-quan-${info.project.name}.png`, fullPage: true });
   const nav = page.getByRole("navigation", { name: "Khu quản trị" });
-  for (const [label, path] of [["Đơn hàng", "/don-hang"], ["Công nợ", "/cong-no"], ["Kho", "/kho"], ["Hoá đơn", "/hoa-don"], ["Sản phẩm", "/san-pham"], ["Danh mục", "/danh-muc"], ["Chính sách", "/chinh-sach"], ["Thông tin xưởng", "/xuong"]] as const) {
+  for (const [label, path] of [["Đơn hàng", "/don-hang"], ["Công nợ", "/cong-no"], ["Kho", "/kho"], ["Hoá đơn", "/hoa-don"], ["Sản phẩm", "/san-pham"], ["Danh mục", "/danh-muc"], ["Trưng bày", "/trung-bay"], ["Chính sách", "/chinh-sach"], ["Thông tin xưởng", "/xuong"]] as const) {
     if (info.project.name === "mobile") {
       await expect(nav).toBeHidden(); // bấm link xong menu tự đóng
       await page.getByRole("button", { name: "Mở menu" }).click();

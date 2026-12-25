@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { CategorySchema, ProductSchema } from "../src/lib/schema";
+import { ShowcaseSetSchema } from "../src/lib/showcase-schema";
 import { SiteDataSchema } from "../src/lib/site-schema";
 
 const TOP_LEVEL = ["pano", "ban-le", "ton", "mam-cau-thang"];
@@ -46,11 +47,17 @@ const categories = load("categories.json", z.array(CategorySchema)) ?? [];
 // Thông tin xưởng: site.config.ts chỉ ép kiểu (không kéo zod xuống trình duyệt), nên kiểm ở đây
 if (existsSync(join(dataDir, "site.json"))) load("site.json", SiteDataSchema);
 const products = load("products.json", z.array(ProductSchema)) ?? [];
+const showcase = existsSync(join(dataDir, "showcase.json")) ? (load("showcase.json", z.array(ShowcaseSetSchema)) ?? []) : [];
 
 const duplicates = (values: string[]) => values.filter((value, i) => values.indexOf(value) !== i);
 for (const slug of duplicates(categories.map((c) => c.slug))) fail(`categories.json: slug "${slug}" trùng`);
 for (const sku of duplicates(products.map((p) => p.sku))) fail(`products.json: sku "${sku}" trùng`);
 for (const slug of duplicates(products.map((p) => p.slug))) fail(`products.json: slug "${slug}" trùng`);
+
+for (const slug of duplicates(showcase.map((set) => set.slug))) fail(`showcase.json: slug "${slug}" trùng`);
+for (const set of showcase) {
+  for (const sku of set.skus) if (!products.some((p) => p.sku === sku)) fail(`showcase.json "${set.title}": không có mã ${sku}`);
+}
 
 const bySlug = new Map(categories.map((c) => [c.slug, c]));
 for (const category of categories) {

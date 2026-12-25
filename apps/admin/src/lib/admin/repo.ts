@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { PolicySchema } from "catalogue/policy-schema";
 import { CategorySchema, ProductSchema } from "catalogue/schema";
+import { ShowcaseSetSchema } from "catalogue/showcase-schema";
 import { SiteDataSchema } from "catalogue/site-schema";
 import { readData } from "./files";
 import { requireAdmin } from "./guard";
@@ -15,4 +16,5 @@ async function load<T extends z.ZodType>(file: string, schema: T) {
 export const loadProducts = () => load("products.json", z.array(ProductSchema));
 export const loadCategories = () => load("categories.json", z.array(CategorySchema));
 export const loadPolicies = () => load("policies.json", z.array(PolicySchema));
+export const loadShowcase = () => load("showcase.json", z.array(ShowcaseSetSchema));
 export const loadSite = () => load("site.json", SiteDataSchema);

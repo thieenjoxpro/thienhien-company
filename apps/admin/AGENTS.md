@@ -6,6 +6,7 @@
 - Luật chữ, nút, khả năng dùng bàn phím theo `../catalogue/AGENTS.md`; ESLint, Stylelint, check-slop dùng chung cấu hình với catalogue.
 - Trang ghép từ `src/components/ui/`: `PageHead`, `FilterForm`, `List`/`Row`/`Cell`, `Card`/`Section`/`DangerZone`, `FormSection`/`FormBar`, `Chip`/`Alert`/`Empty`, `Button`, ô nhập trong `Field`. Thiếu kiểu nào thì thêm vào đây rồi mới dùng ở trang.
 - Page trả về fragment gồm các khối; `(quan-ly)/layout.tsx` lo khoảng cách giữa các khối.
+- Bộ trưng bày (`showcase.json`, trang `/trung-bay`) giữ mã hàng: action nào đổi mã hay xoá sản phẩm thì gọi `syncShowcase` (`src/actions/products.ts`).
 - Dùng lại từ catalogue chỉ qua `catalogue/...` (mục `exports` trong `../catalogue/package.json`), không import đường dẫn tương đối sang app kia (trừ test).
 - Trang mới nằm trong `src/app/(quan-ly)/` (riêng màn bán hàng ở `(quay)` vì có khung không menu trái, DEVIATIONS 176) và tự gọi `requireAdmin` hoặc `lib/admin/repo` trước khi đọc dữ liệu (layout và page render song song). Server action nằm trong `src/actions/`, dòng đầu là `assertAdmin` (trừ `display.ts`: đổi cỡ chữ, dùng cả ở trang đăng nhập), hoặc `assertSales` cho phần cần database (kiểm quyền, kiểm database, trả tên người làm). Thêm trang thì thêm đường dẫn vào test chống lộ dữ liệu trong `tests/e2e/ban-hang.spec.ts`.
 - `pnpm dev`: không đăng nhập, ghi thẳng vào `../catalogue/src/data` và `../catalogue/public`. Chế độ máy chủ (`CATALOGUE_SERVER=1`): ghi PostgreSQL, bắt buộc đăng nhập. Bản build thường trả 404 mọi trang.

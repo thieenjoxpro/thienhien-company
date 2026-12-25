@@ -12,6 +12,7 @@
     "./schema": "./src/lib/schema.ts",
     "./site-schema": "./src/lib/site-schema.ts",
     "./policy-schema": "./src/lib/policy-schema.ts",
+    "./showcase-schema": "./src/lib/showcase-schema.ts",
     "./server/db": "./src/lib/server/db.ts",
     "./server/mode": "./src/lib/server/mode.ts",
     "./server/uploads": "./src/lib/server/uploads.ts"

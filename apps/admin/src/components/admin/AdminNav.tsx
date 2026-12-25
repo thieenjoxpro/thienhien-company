@@ -33,6 +33,7 @@ const GROUPS: { title: string; links: NavLink[] }[] = [
     links: [
       { href: "/san-pham", label: "Sản phẩm", icon: "package" },
       { href: "/danh-muc", label: "Danh mục", icon: "folder-tree" },
+      { href: "/trung-bay", label: "Trưng bày", icon: "layout-grid" },
       { href: "/chinh-sach", label: "Chính sách", icon: "scroll-text" },
       { href: "/xuong", label: "Thông tin xưởng", icon: "store" },
     ],

@@ -47,7 +47,7 @@ test("chữ lớn: trang chủ là các ô việc hay làm, menu gọn, trang n�
   await expectPageBasics(page);
   await nav.getByRole("link", { name: "Hoá đơn" }).click();
   await expect(page).toHaveURL(/\/hoa-don$/);
-  for (const path of ["/", "/cong-no", "/khach-hang", "/khach-hang/moi", "/kho", "/kho/nhap", "/don-hang", "/san-pham/TH-BL03", "/tong-ket", "/xuong"]) {
+  for (const path of ["/", "/cong-no", "/khach-hang", "/khach-hang/moi", "/kho", "/kho/nhap", "/don-hang", "/san-pham/TH-BL03", "/tong-ket", "/xuong", "/trung-bay", "/trung-bay/moi"]) {
     await page.goto(path);
     await expectPageBasics(page);
   }

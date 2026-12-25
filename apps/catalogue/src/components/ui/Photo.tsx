@@ -17,6 +17,8 @@ interface PhotoProps {
   sizes: string;
   /** Ảnh LCP (hero): tải trước. Next 16 gọi là preload. */
   priority?: boolean;
+  /** Tải ngay cả khi nằm dưới màn hình đầu: trang để in, ảnh lười sẽ in ra ô trống. */
+  eager?: boolean;
   /** Ảnh sản phẩm: contain trên nền photo (ảnh chụp nền sáng hoặc hình vẽ). Ảnh xưởng: cover. */
   fit?: "contain" | "cover";
   /** Bỏ nền photo (hình vẽ nền trong đặt trên khối tối hoặc khối màu). */
@@ -25,10 +27,10 @@ interface PhotoProps {
 }
 
 /** Ô ảnh nền photo, không chú thích. img là con trực tiếp để lớp phóng ảnh của thẻ bắt được. */
-export function Photo({ src, alt, ratio, sizes, priority = false, fit = "contain", bare = false, className }: PhotoProps) {
+export function Photo({ src, alt, ratio, sizes, priority = false, eager = false, fit = "contain", bare = false, className }: PhotoProps) {
   return (
     <div className={cn("relative overflow-hidden", !bare && "bg-photo", ratios[ratio], className)}>
-      <Image src={src} alt={alt} fill sizes={sizes} preload={priority} className={fit === "cover" ? "object-cover" : "object-contain"} />
+      <Image src={src} alt={alt} fill sizes={sizes} preload={priority} loading={eager ? "eager" : undefined} className={fit === "cover" ? "object-cover" : "object-contain"} />
     </div>
   );
 }
