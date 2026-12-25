@@ -32,10 +32,16 @@ Plan đầy đủ: `../../docs/PLAN.md`. Chỗ lệch so với plan: `docs/DEVIA
 - Trang công khai nằm trong `src/app/(site)/`; `/admin` có layout riêng.
 - `src/data/DEMO.md` còn nghĩa là dữ liệu và ảnh đang là demo; xoá khi đã thay hàng thật.
 
-## Khu bán hàng (bán, đơn, khách, sổ nợ, kho, phiếu)
+## Khu xưởng (bán, đơn, khách, công nợ, kho, hoá đơn, phiếu)
 
 - Chỉ chạy khi có database (`DATABASE_URL`); trên máy: `DATABASE_URL=pglite://.data/pg pnpm dev`. Không có thì các trang hiện hướng dẫn bật.
 - Người dùng chính là ba mẹ chủ xưởng, lớn tuổi: chữ từ `text-sale` (18px), tổng tiền `text-sale-total`, nút chính `size="xl"` (56px), nút phụ `size="sale"` (48px), mọi nút có chữ, lỗi nằm cạnh ô tới khi sửa, không hộp thoại "Bạn có chắc không?" ở luồng bán.
+- Đổi bảng: thêm một bước mới trong `src/lib/server/migrations/` và khai ở `run.ts`; không sửa bước đã merge.
+- Tồn kho là tổng `stock_moves`: mọi thay đổi tồn đi qua `addMove`, không có chỗ nào ghi đè số tồn. Nợ luôn tính qua `debtOf`, `listCustomers`, `ledger`, `listDebtors`; không tự cộng ở nơi khác.
+- Trang mới trong `/admin` tự gọi `requireAdmin()` rồi kiểm `salesEnabled()` trước khi truy vấn; thêm đường dẫn vào test chống lộ dữ liệu trong `tests/e2e-sales/ban-hang.spec.ts`.
+- Khối dùng chung ở `src/components/crm/` (`PageHead`, `Stats`, `FilterForm`); ô nhập dùng `big`. Danh sách trên điện thoại xếp thành dòng, không để bảng cuộn ngang.
+- Luật về mặt hàng chỉ nằm ở `productFromForm` (`src/lib/admin/product-form.ts`), dùng chung cho form và nhập Excel. Số đo sửa ở các ô quy cách, không ghi thẳng vào `specs`, `filters`, `mainSpec`. Thêm cột Excel: khai ở `import-columns.ts`; test xuất rồi nhập lại phải ra không đổi gì.
+- App không phát hành hoá đơn điện tử, chỉ ghi số và giữ file PDF (DEVIATIONS 130).
 - SQL nằm trong `src/lib/server/sales/`; tính tiền và kiểm đơn dùng chung client và máy chủ ở `src/lib/sales/order.ts`. Máy chủ tự tính tổng, không nhận tổng từ client.
 - Phiếu: một template duy nhất `components/sales/Receipt.tsx`, trang trơn `/phieu/[id]`; PDF, PNG do Chromium chụp chính trang này (`src/lib/server/sales/render.ts`).
 - Ghi chú triển khai và quyết định: `docs/DEVIATIONS.md`, mục "Bán hàng và phiếu".
@@ -45,3 +51,13 @@ Plan đầy đủ: `../../docs/PLAN.md`. Chỗ lệch so với plan: `docs/DEVIA
 Mỗi luật chặn có một file sai mẫu trong `tests/slop-fixtures/` (`eslint/`, `stylelint/`, `check-slop/`).
 `tests/unit/*-rules.test.ts` chạy luật trên từng file mẫu và đòi luật đó phải bắt được.
 Thêm hoặc sửa luật thì thêm file mẫu tương ứng.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

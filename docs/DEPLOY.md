@@ -34,7 +34,7 @@ git pull
 docker compose up -d --build
 ```
 
-Dữ liệu và ảnh nằm trong volume nên không mất khi build lại.
+Dữ liệu và ảnh nằm trong volume nên không mất khi build lại. Thay đổi cấu trúc bảng (migration) tự chạy khi `web` khởi động; không quay lại bản cũ được sau khi đã chạy, nên sao lưu trước khi cập nhật.
 
 ## Sao lưu
 
@@ -42,6 +42,8 @@ Dữ liệu và ảnh nằm trong volume nên không mất khi build lại.
 docker compose exec db pg_dump -U thienhien thienhien > sao-luu.sql
 docker run --rm -v ecomerce_uploads:/data -v "$PWD":/out alpine tar czf /out/anh.tgz -C /data .
 ```
+
+File PDF hoá đơn nằm trong cùng volume `uploads` (thư mục `invoices`) nên `anh.tgz` đã gồm cả hoá đơn; giữ file sao lưu này như giấy tờ, không đưa lên nơi công khai.
 
 Tên volume có tiền tố là tên thư mục chứa `docker-compose.yml` (xem bằng `docker volume ls`).
 
@@ -68,12 +70,12 @@ CATALOGUE_SERVER=1 DATABASE_URL=pglite://.data/pg UPLOAD_DIR=.data/uploads ADMIN
 
 ## Bán hàng, phiếu, Excel
 
-Khu bán hàng (`/admin/ban-hang`, `/admin/don-hang`, `/admin/khach-hang`, `/admin/kho`) dùng chung database và đăng nhập với `/admin`.
+Khu xưởng (`/admin/ban-hang`, `/admin/don-hang`, `/admin/khach-hang`, `/admin/cong-no`, `/admin/kho`, `/admin/hoa-don`) dùng chung database và đăng nhập với `/admin`.
 
 - **Phiếu PDF, ảnh PNG** do Chromium headless trong container chụp từ trang `/phieu/<số đơn>`. Image cài sẵn Chromium khớp `playwright-core` (lệnh `playwright-core install --with-deps chromium-headless-shell` trong `Dockerfile`), nên image nặng thêm khoảng 300 MB. Chromium chỉ mở khi có người bấm Gửi Zalo hoặc Tải PDF lần đầu, dùng chung một trình duyệt, tối đa 2 phiếu cùng lúc; RAM thêm khoảng 150 đến 250 MB khi đang chạy.
 - **Mã VietQR trên phiếu**: điền Mã ngân hàng (BIN), Số tài khoản, Tên chủ tài khoản ở `/admin/xuong`. Thiếu thì phiếu không có QR. QR sinh ngay trong máy chủ, không gọi dịch vụ ngoài, nên VPS chặn mạng vẫn in được.
 - **In phiếu** dùng hộp in của trình duyệt, khổ A5 dọc; máy in A4 thì chọn "Vừa trang" hoặc in 2 phiếu trên một tờ.
-- **Excel**: nút "Tải file Excel" ở danh sách khách, sổ nợ của từng khách, danh sách đơn.
+- **Excel**: nút "Tải file Excel" ở danh sách khách, sổ nợ của từng khách, danh sách đơn, công nợ, hoá đơn đã xuất.
 
 Chạy thử trên máy không cần Docker: `DATABASE_URL=pglite://.data/pg pnpm dev` (hoặc cấu hình `catalogue-ban-hang` trong `.claude/launch.json`); Chromium lấy từ bản Playwright đã cài cho e2e (`pnpm exec playwright install chromium`).
 

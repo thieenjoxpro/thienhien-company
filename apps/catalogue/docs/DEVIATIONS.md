@@ -159,10 +159,29 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 124. **Khách vãng lai phải trả đủ** (kiểm ở cả màn bán và máy chủ): "Khách lẻ" dùng chung không có sổ nợ để thu lại, nên trả thiếu thì báo cạnh ô Khách trả; muốn ghi nợ thì chọn hoặc thêm tên khách. Khách lẻ có tên vẫn ghi nợ được.
 125. **Chống lưu trùng**: lưu xong thì nút chốt giữ "Đang lưu" tới khi sang màn phiếu; gửi lỗi (mất mạng, hết phiên) thì báo trên thanh chốt, đơn còn nguyên, bấm lại được. Trang đơn, khách, kho tự gọi `requireAdmin` (không dựa vào layout); e2e kiểm cả request RSC khi chưa đăng nhập.
 
+### CRM: khách, công nợ, kho, hoá đơn, sản phẩm (24/12/2026)
+
+126. **Migration** thay cho `CREATE TABLE IF NOT EXISTS`: `src/lib/server/migrations/`, bảng `schema_migrations`, tự chạy khi khởi động, mỗi bước một transaction, có khoá để hai tiến trình không chạy trùng. Bước đã merge thì không sửa, chỉ thêm bước mới. Các lệnh trong một bước ngăn nhau bằng dấu chấm phẩy, không đặt dấu chấm phẩy trong thân lệnh.
+127. **Tồn kho tính từ phát sinh** (`stock_moves`), không còn số cứng: xưởng làm ra, mua về, bán, trả về do huỷ đơn, đếm lại kho. Bảng `stock` cũ chuyển thành dòng "Tồn ban đầu" rồi bỏ. Đếm kho ghi phần chênh, khớp thì không ghi. Bán vượt tồn vẫn chỉ cảnh báo.
+128. **Nợ cũ từ sổ tay** là hai trường trên khách (số tiền, ngày chốt), không phải "đơn giả": doanh thu tháng đầu không bị sai. Vào nợ của khách, sổ nợ, phiếu và Excel.
+129. **Tuổi nợ**: khoản trả ngay trừ vào chính đơn đó; tiền trả nợ riêng và phần trả dư trừ vào khoản cũ nhất trước. Ba nhóm: trong 30 ngày, 31 đến 60, trên 60. Tính lúc xem, không lưu.
+130. **Hoá đơn**: app không phát hành hoá đơn điện tử (việc đó cần nhà cung cấp được cơ quan thuế chấp nhận). App chỉ theo dõi: đơn chờ xuất, số, ngày, số tiền, file PDF. File nằm ở `UPLOAD_DIR/invoices`, chỉ `/api/hoa-don/[id]` đọc sau khi kiểm đăng nhập. Bỏ hoá đơn ghi nhầm thì giữ dòng và file cũ trong database để tra.
+131. **`showOnWeb`** trên sản phẩm (mặc định bật): một danh sách sản phẩm dùng cho cả xưởng và trang web; tắt thì chỉ bán trong khu quản trị. Vẫn cần có ảnh mới lên web. Mã đã có đơn hoặc phát sinh kho thì không đổi, không xoá được, vì sổ nối theo mã.
+132. **Mức tồn tối thiểu** nằm ở bảng `stock_minimums` theo mã, không thêm vào `ProductSchema`: đây là số nội bộ, không được lọt ra trang công khai.
+133. **`Input`, `Select`, `Textarea` có thêm `big`** (chữ 18px, ô 56px) cho khu xưởng; mặc định không đổi nên form trang web giữ nguyên.
+134. **Chưa làm ở đợt này**: nhiều tài khoản, nhật ký thao tác riêng (mới ghi người làm trên đơn, phát sinh kho, khoản thu, huỷ đơn, hoá đơn, ghi chú), chi tiêu. Xem `../../docs/PLAN-VAN-HANH.md`.
+135. **Quy chuẩn mặt hàng tự đặt** (chủ dự án: "Tự thêm luôn", không gửi mẫu master data). Mã `TH-` rồi 2 chữ nhóm và số, ví dụ `TH-PN07`, như đang dùng, để trống thì cấp số kế tiếp của nhóm; tên không trùng nhau vì phiếu chỉ in tên; vật liệu, bề mặt gõ kiểu nào cũng về đúng cách viết đang dùng. Vẫn 5 đơn vị tính. Nằm ở `src/lib/admin/standards.ts`.
+136. **Quy cách nhập thành từng ô** (đường kính, khổ ngang, dài, dày, vật liệu, bề mặt, khối lượng, đóng gói). Bảng thông số, bộ lọc, dòng ngắn trên thẻ và mô tả đều sinh từ các ô này, thay cho việc gõ cùng một số ở 3 chỗ. **Không đổi `ProductSchema`**: `readSpec` đọc ngược từ dữ liệu đã lưu, nên dữ liệu cũ và trang công khai không phải sửa. Dòng thông số viết tay ("Theo yêu cầu") vẫn được giữ và được ưu tiên hiện.
+137. **Nhập mặt hàng từ Excel** ở `/admin/san-pham/nhap` (không phải `/admin/nhap-du-lieu` như plan V4.1, vì mới có mặt hàng). Hai bước: xem trước rồi mới ghi; còn một dòng sai thì không ghi dòng nào. Bước ghi tính lại từ đầu trên máy chủ, dữ liệu vừa bị người khác sửa thì cho xem lại. Ô trống giữ như cũ nên **không xoá được giá trị bằng Excel**, phải sửa trong form. Ngoại lệ là ba cột kích thước: một ô có số thì ô trống còn lại coi như không có (đổi từ khổ ngang sang đường kính), cột không có trong file thì giữ. Mẫu vắng mặt trong file không bị xoá. Ảnh vẫn thêm từng mẫu trong form.
+138. **Chặn đổi đơn vị tính** của mã đã có đơn hoặc phát sinh kho, cả ở form lẫn khi nhập Excel: 50 tấm không thể thành 50 kg.
+139. **Chưa nhập được từ Excel**: khách kèm nợ cũ, tồn ban đầu. Hiện nhập khách ở `/admin/khach-hang`, tồn ở `/admin/kho/nhap`.
+
 ### Trạng thái
 
 | Phần | Trạng thái | Kiểm bằng |
 |---|---|---|
+| CRM: khách, công nợ, kho, hoá đơn, sản phẩm lên web | Xong trên máy, chưa chạy với PostgreSQL thật | `crm-db`, `migrations`, `aging` (PGlite), e2e `crm.spec.ts` 390×844 và 1280×800, axe |
+| Quy cách mặt hàng, nhập và xuất Excel | Xong trên máy | `quy-cach`, `product-import` (xuất rồi nhập lại không đổi gì), e2e `nhap-excel.spec.ts` 390×844 và 1280×800, axe |
 | M1 đến M4 bản gọn (khách, đơn, thanh toán, sổ nợ, kho) | Xong | `sales-db.test.ts` (PGlite), e2e |
 | A. Màn `/admin/ban-hang` cho người lớn tuổi | Xong | RTL `sale-screen.test.tsx`, e2e 390×844 và 1280×800, axe |
 | Milestone 5 (B1 đến B6): phiếu A5, in, PNG, PDF, VietQR, số thành chữ | Xong | unit `so-thanh-chu`, `vietqr`, e2e PDF A5, PNG, bản in một trang |
