@@ -13,31 +13,46 @@ interface Shared {
   className?: string;
 }
 
-/** Kiểu của mọi ô nhập: cao 56px, chữ 18px, viền đỏ khi có lỗi. */
-export const control = (error?: string) => cn("h-14 w-full rounded-input border bg-ground px-4 text-sale text-ink", error ? "border-brand-red" : "border-ink-subtle");
+/**
+ * Chỗ đặt nhãn. stack: trên ô (mặc định, mọi form). side: bên trái ô, cho các hàng tiền ở màn bán hàng.
+ * column: ô nằm trong bảng, bảng đủ rộng thì tiêu đề cột nói thay nhãn, hẹp thì nhãn hiện lại trên ô.
+ */
+export type FieldLayout = "stack" | "side" | "column";
+
+/** Kiểu của mọi ô nhập: cao 56px, chữ 18px, viền đỏ khi có lỗi. Ô xếp side, column thấp hơn: 48px. */
+export const control = (error?: string, layout: FieldLayout = "stack") =>
+  cn("w-full rounded-input border bg-ground text-sale text-ink", layout === "stack" ? "h-14 px-4" : "h-12 px-3", error ? "border-brand-red" : "border-ink-subtle");
+
+const LAYOUTS = {
+  stack: { frame: "", label: "mb-2 block", box: "" },
+  side: { frame: "flex flex-wrap items-center gap-x-3", label: "w-24 shrink-0", box: "min-w-0 grow basis-0" },
+  column: { frame: "", label: "mb-1 block @3xl:sr-only", box: "" },
+} as const satisfies Record<FieldLayout, object>;
 
 interface FrameProps extends Shared {
+  layout?: FieldLayout;
   children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: true }) => ReactNode;
 }
 
 /** Khung chung: nhãn, ô, lỗi, gợi ý, theo đúng thứ tự đó. */
-export function Field({ label, hint, error, required, className, children }: FrameProps) {
+export function Field({ label, hint, error, required, layout = "stack", className, children }: FrameProps) {
   const id = useId();
+  const at = LAYOUTS[layout];
   const described = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ");
   return (
-    <div className={cn("min-w-0 text-sale", className)} data-error={error ? "" : undefined}>
-      <label htmlFor={id} className={cn("mb-2 block font-semibold text-ink", required && "required-mark")}>
+    <div className={cn("min-w-0 text-sale", at.frame, className)} data-error={error ? "" : undefined}>
+      <label htmlFor={id} className={cn("font-semibold text-ink", at.label, required && "required-mark")}>
         {label}
       </label>
-      {children({ id, "aria-describedby": described || undefined, "aria-invalid": error ? true : undefined })}
+      <div className={at.box}>{children({ id, "aria-describedby": described || undefined, "aria-invalid": error ? true : undefined })}</div>
       {error ? (
-        <p id={`${id}-error`} className="mt-2 flex items-start gap-2 font-semibold text-danger">
+        <p id={`${id}-error`} className="mt-2 flex w-full items-start gap-2 font-semibold text-danger">
           <Icon name="circle-alert" className="mt-1 size-5" />
           <span>{error}</span>
         </p>
       ) : null}
       {hint ? (
-        <div id={`${id}-hint`} className="mt-2 text-ink-muted">
+        <div id={`${id}-hint`} className={cn("w-full text-ink-muted", layout === "stack" ? "mt-2" : "mt-1")}>
           {hint}
         </div>
       ) : null}

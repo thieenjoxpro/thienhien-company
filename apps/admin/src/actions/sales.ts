@@ -27,6 +27,7 @@ export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
     lines: (Array.isArray(input.lines) ? input.lines : []).slice(0, 200).map((l) => ({ sku: String(l.sku), quantity: Number(l.quantity), unitPrice: Number(l.unitPrice) })),
     discount: Number(input.discount) || 0,
     paid: Number(input.paid) || 0,
+    method: input.method === "chuyen-khoan" ? "chuyen-khoan" : "tien-mat",
     note: typeof input.note === "string" ? input.note.slice(0, 200) : "",
   };
   const result = await createOrder(clean, await loadProducts(), user);

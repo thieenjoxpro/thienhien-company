@@ -1,13 +1,13 @@
 "use client";
 
 import { formatNumber, formatPrice } from "@thien-hien/shared";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { parseQuantity } from "@/lib/sales/money";
 import type { SaleLine } from "@/lib/sales/sale-state";
 import type { ReceiptErrors } from "@/lib/sales/stock-receipt";
 import type { SaleProduct } from "@/lib/sales/types";
 import { MoneyInput } from "./MoneyInput";
-import { LineHead } from "./SaleLineRow";
 
 interface RowProps {
   index: number;
@@ -52,5 +52,19 @@ export function ReceiptLineRow({ index, line, product, withCost, lastCost, error
         ) : null}
       </div>
     </li>
+  );
+}
+
+/** Đầu của một dòng: số thứ tự, tên, nút xoá dòng. */
+function LineHead({ index, name, onRemove }: { index: number; name: string; onRemove: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="min-w-0 grow basis-36 text-sale-lg font-semibold wrap-anywhere">
+        {index + 1}. {name}
+      </p>
+      <Button variant="danger" icon="x" fit onClick={onRemove} aria-label={`Xoá dòng ${name}`}>
+        Xoá dòng
+      </Button>
+    </div>
   );
 }

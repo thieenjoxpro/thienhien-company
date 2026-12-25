@@ -39,11 +39,11 @@ export function NewCustomerForm({ initialName, initialPhone, onDone, onCancel }:
       <h3 id="khach-moi" className="text-sale-lg font-semibold">
         Khách mới
       </h3>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <TextField label="Tên khách" value={name} onChange={setName} error={errors.name} autoComplete="off" />
         <TextField label="Số điện thoại (có thể bỏ trống)" value={phone} onChange={setPhone} error={errors.phone} inputMode="tel" autoComplete="off" />
       </div>
-      <div role="radiogroup" aria-label="Loại khách" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <div role="radiogroup" aria-label="Loại khách" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:flex-col">
         {KINDS.map(([value, label]) => (
           <ChoiceRadio key={value} name="loai-khach" value={value} checked={kind === value} onChange={() => setKind(value)}>
             {label}

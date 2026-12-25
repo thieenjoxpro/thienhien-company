@@ -16,7 +16,7 @@ Dựa trên một design system chủ dự án đưa ngày 25/12/2026. Trang kh�
 | Thẻ trắng bo 16 trên nền xám, ô nhập bo 12, chip tròn | Giữ |
 | Ô trống: một câu và một việc làm tiếp | Giữ (`Empty`) |
 | Chữ thân 14 đến 15, tiêu đề 18 đến 22 | Chữ thân 18, tiêu đề 22 và 26: người dùng lớn tuổi |
-| Ô nhập 44 đến 48 | 56, riêng ô lọc 48 |
+| Ô nhập 44 đến 48 | 56, riêng ô lọc và ô ở màn bán hàng (`layout="side"`, `"column"`) 48 |
 | Viền ô nhập `border` | `ink-subtle`: chuẩn gốc tự ghi viền này chỉ đạt 1,33:1 |
 | Select, DatePicker tự dựng, cần React trên `window` | Ô chọn, ô ngày của trình duyệt: điện thoại mở đúng bảng chọn quen tay |
 | Logo của chuẩn gốc | Không dùng. Logo Thiện Hiền, màu vàng `accent` chỉ nằm ở logo |
@@ -31,4 +31,5 @@ Component nằm ở `src/components/ui/`.
 - **Danh sách:** `PageHead` (tên, một nút chính) → `FilterForm` → `List` + `Row` + `Cell`, hoặc `Empty`. Đủ rộng thì các dòng thẳng cột như bảng, hẹp thì xếp dòng; tính theo bề ngang của chính danh sách.
 - **Xem:** `PageHead` có `back` và chip trạng thái → `Card`, `Section`.
 - **Thêm, sửa:** trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`) → các `FormSection` (tên nhóm bên trái, ô bên phải) → `FormBar` dính đáy với nút lưu.
+- **Quầy bán hàng:** trang duy nhất có khung riêng (`CounterBar`, không menu trái). Trái là danh sách dòng, phải là một thẻ gồm các `CounterPart` và chân thẻ có nút đỏ. Trên nền navy, đơn đang mở là ô trắng, các đơn khác là ô viền trắng.
 - **Huỷ, xoá, tắt:** `DangerZone`, luôn nằm cuối trang, nói rõ hậu quả trước nút.

@@ -32,7 +32,7 @@ describe("migration", () => {
   it("database trống chạy đủ, chạy lại không làm gì thêm", async () => {
     await prepare(db, {});
     await prepare(db, {});
-    expect(await ids()).toEqual(["001-khoi-tao", "002-crm", "003-tai-khoan-chi-tieu"]);
+    expect(await ids()).toEqual(["001-khoi-tao", "002-crm", "003-tai-khoan-chi-tieu", "004-cach-tra"]);
     expect(await tables()).toEqual(expect.arrayContaining(["content", "admin_users", "customers", "stock_moves", "invoices"]));
     expect(await stockMap()).toEqual({});
   });
@@ -113,7 +113,7 @@ describe("migration", () => {
     expect(await oldStock()).toEqual(before); // bảng cũ còn nguyên
     expect(await tables()).not.toEqual(expect.arrayContaining(["thu"]));
     await prepare(db, {});
-    expect(await ids()).toEqual(["001-khoi-tao", "002-crm", "003-tai-khoan-chi-tieu"]);
+    expect(await ids()).toEqual(["001-khoi-tao", "002-crm", "003-tai-khoan-chi-tieu", "004-cach-tra"]);
     expect(await stockMap()).toEqual(before);
   });
 });

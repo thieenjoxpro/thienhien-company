@@ -18,7 +18,7 @@ async function openCustomer(page: Page, name: string) {
 
 /** Chọn mặt hàng trong ô tìm của phiếu nhập rồi gõ số lượng vào dòng vừa thêm. */
 async function addLine(page: Page, search: string, quantity: string) {
-  await page.getByLabel("Tìm hàng khác (tên không dấu hoặc mã)").fill(search);
+  await page.getByLabel("Tìm hàng").fill(search);
   await page.getByRole("list", { name: "Mặt hàng tìm được" }).getByRole("button").first().click();
   await page.getByLabel(/^Số lượng nhập/).last().fill(quantity);
 }
@@ -143,7 +143,7 @@ test("hoá đơn: đơn chờ xuất, ghi số kèm PDF, xem lại file, bỏ ho
   await openCustomer(page, names(info).customer);
   await page.getByRole("link", { name: "Bán cho khách này" }).click();
   await expect(page.getByText(/Nợ cũ: 3\.500\.000 đ/)).toBeVisible();
-  await page.getByLabel("Tìm hàng khác (tên không dấu hoặc mã)").fill("ban le coi 16");
+  await page.getByLabel("Tìm hàng").fill("ban le coi 16");
   await page.getByRole("list", { name: "Mặt hàng tìm được" }).getByRole("button").first().click();
   await page.getByRole("button", { name: "Xong, in phiếu" }).click();
   await expect(page.getByRole("heading", { name: "Đã lưu đơn" })).toBeVisible();
@@ -207,7 +207,7 @@ test("sản phẩm: lọc, ẩn khỏi web, đưa lên lại; hàng ẩn vẫn b
   await expect(page.getByRole("link", { name: "Xem trên trang khách" })).toHaveCount(0);
   // vẫn bán được ở xưởng
   await page.goto("/ban-hang");
-  await page.getByLabel("Tìm hàng khác (tên không dấu hoặc mã)").fill("ban le coi 16");
+  await page.getByLabel("Tìm hàng").fill("ban le coi 16");
   await expect(page.getByRole("list", { name: "Mặt hàng tìm được" }).getByRole("button").first()).toContainText("Bản lề cối 16 ly");
   await page.goto("/san-pham?web=an");
   await page.getByRole("button", { name: "Đưa lên web: Bản lề cối 16 ly" }).click();

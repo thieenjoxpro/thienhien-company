@@ -1,55 +1,78 @@
 "use client";
 
-import { docSoThanhChu, formatPrice } from "@thien-hien/shared";
-import { cn } from "catalogue/cn";
-import { Section } from "@/components/ui/Card";
+import { docSoThanhChu, formatNumber, formatPrice } from "@thien-hien/shared";
+import type { Dispatch } from "react";
 import { ChoiceButton, choice } from "@/components/ui/Choice";
-import { moneyText } from "@/lib/sales/money";
-import type { PaidMode } from "@/lib/sales/sale-state";
+import { appendThousand, cashOptions, moneyText } from "@/lib/sales/money";
+import { PAY_METHOD, type OrderErrors, type PayMethod } from "@/lib/sales/order";
+import { saleNumbers, type SaleAction, type SaleState } from "@/lib/sales/sale-state";
 import { MoneyInput } from "./MoneyInput";
 
 interface Props {
-  subtotal: number;
-  total: number;
-  paid: number;
-  discountText: string;
-  paidText: string;
-  paidMode: PaidMode;
-  errors: Record<string, string>;
-  onDiscount: (text: string) => void;
-  onPaid: (text: string) => void;
-  onPaidMode: (mode: PaidMode) => void;
-  onThousand: () => void;
+  state: SaleState;
+  errors: OrderErrors;
+  /** Khách có sổ nợ (không phải khách vãng lai): phần đưa dư được trừ vào nợ thay vì thối lại. */
+  hasLedger: boolean;
+  dispatch: Dispatch<SaleAction>;
 }
 
-/** Giảm giá, tổng tiền, khách trả; mỗi ô tiền có số bằng chữ ngay dưới. */
-export function PaymentBox({ subtotal, total, paid, discountText, paidText, paidMode, errors, onDiscount, onPaid, onPaidMode, onThousand }: Props) {
-  const change = total - paid;
+/** Tiền của đơn: tiền hàng, giảm giá, khách cần trả, khách đưa bao nhiêu. Còn nợ hay tiền thừa nằm ở SaleBar. */
+export function PaymentBox({ state, errors, hasLedger, dispatch }: Props) {
+  const { subtotal, total, given } = saleNumbers(state);
+  const mode = state.paidMode;
+  const givenText = mode === "custom" ? state.paid : moneyText(given);
+  // chuyển khoản thì khách chuyển đúng số, chỉ tiền mặt mới đưa tờ chẵn rồi lấy tiền thừa
+  const notes = state.method === "tien-mat" ? cashOptions(total) : [];
   return (
-    <Section id="buoc-tien" title="Tiền" card>
-      <p className="tabular-nums">Tiền hàng: {formatPrice(subtotal)}</p>
-      <MoneyInput label="Giảm giá (nếu có)" value={discountText} onChange={onDiscount} error={errors.discount} />
-      <div className="rounded-input bg-surface p-4">
-        <p className="font-semibold">Tổng tiền</p>
-        <p className="text-sale-total font-bold tabular-nums" data-testid="tong-tien">
-          {formatPrice(total)}
+    <>
+      <p className="flex justify-between gap-3 tabular-nums">
+        <span>Tiền hàng ({state.lines.length} món)</span>
+        <span className="font-semibold">{formatPrice(subtotal)}</span>
+      </p>
+      <MoneyInput label="Giảm giá" layout="side" value={state.discount} onChange={(text) => dispatch({ type: "discount", text })} error={errors.discount} />
+      <div className="border-y border-line py-2">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-bold text-brand-navy">
+          <span>Khách cần trả</span>
+          <span className="text-sale-total tabular-nums" data-testid="tong-tien">
+            {formatPrice(total)}
+          </span>
         </p>
         <p className="text-ink-muted">{docSoThanhChu(total)}</p>
       </div>
-      <MoneyInput label="Khách trả" value={paidMode === "full" ? moneyText(total) : paidMode === "none" ? "" : paidText} onChange={onPaid} error={errors.paid}>
-        <button type="button" className={choice(false)} onClick={onThousand} aria-label="Thêm 000">
-          000
-        </button>
-        <ChoiceButton active={paidMode === "full"} onClick={() => onPaidMode("full")}>
+      <MoneyInput label="Khách trả" layout="side" value={givenText} onChange={(text) => dispatch({ type: "paid", text })} error={errors.paid} words={mode === "custom"} />
+      <div role="group" aria-label="Cách trả" className="grid grid-cols-2 gap-2">
+        {(Object.keys(PAY_METHOD) as PayMethod[]).map((method) => (
+          <ChoiceButton key={method} size="sm" active={state.method === method} onClick={() => dispatch({ type: "method", method })}>
+            {PAY_METHOD[method]}
+          </ChoiceButton>
+        ))}
+      </div>
+      <div role="group" aria-label="Chọn nhanh số tiền" className="flex flex-wrap gap-2">
+        <ChoiceButton size="sm" active={mode === "full"} onClick={() => dispatch({ type: "paidMode", mode: "full" })}>
           Trả đủ
         </ChoiceButton>
-        <ChoiceButton active={paidMode === "none"} onClick={() => onPaidMode("none")}>
+        <ChoiceButton size="sm" active={mode === "none"} onClick={() => dispatch({ type: "paidMode", mode: "none" })}>
           Chưa trả
         </ChoiceButton>
-      </MoneyInput>
-      <p className={cn("text-sale-lg font-bold tabular-nums", change > 0 ? "text-danger" : "text-success")} aria-live="polite">
-        {change > 0 ? `Còn nợ thêm: ${formatPrice(change)}` : change < 0 ? `Trả dư: ${formatPrice(-change)}` : "Trả đủ, không nợ thêm"}
-      </p>
-    </Section>
+        <button type="button" className={choice(false, "sm")} onClick={() => dispatch({ type: "paid", text: appendThousand(givenText) })} aria-label="Thêm 000">
+          000
+        </button>
+        {notes.map((amount) => (
+          <ChoiceButton key={amount} size="sm" active={mode === "custom" && given === amount} onClick={() => dispatch({ type: "paid", text: moneyText(amount) })} className="tabular-nums">
+            {formatNumber(amount)}
+          </ChoiceButton>
+        ))}
+      </div>
+      {given > total && hasLedger ? (
+        <div role="group" aria-label="Phần khách đưa dư" className="flex flex-wrap gap-2">
+          <ChoiceButton size="sm" active={!state.keepChange} onClick={() => dispatch({ type: "keepChange", keep: false })}>
+            Trả lại khách
+          </ChoiceButton>
+          <ChoiceButton size="sm" active={state.keepChange} onClick={() => dispatch({ type: "keepChange", keep: true })}>
+            Trừ vào nợ
+          </ChoiceButton>
+        </div>
+      ) : null}
+    </>
   );
 }

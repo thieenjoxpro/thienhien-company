@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin/guard";
+import { Container } from "catalogue/ui/Container";
+import { AdminLinks, TemporaryNotice } from "@/components/admin/AdminFrame";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { SaleScreen } from "@/components/sales/SaleScreen";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { PageHead } from "@/components/ui/PageHead";
 import { loadProducts } from "@/lib/admin/repo";
 import { emptySale, type SaleState } from "@/lib/sales/sale-state";
 import { moneyText, quantityText } from "@/lib/sales/money";
@@ -13,14 +15,24 @@ import { customerContext, stockMap, topSkus } from "@/lib/server/sales/stock";
 import { currentUser } from "@/lib/server/sales/user";
 
 export const metadata: Metadata = { title: "Bán hàng" };
+export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
+// Nằm ngoài (quan-ly) vì có khung riêng: không có menu trái, hai khung vừa khít màn hình.
 export default async function SalePage({ searchParams }: Props) {
-  await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
-  if (!salesEnabled()) return <SalesOff />;
+  await requireAdmin();
+  if (!salesEnabled()) {
+    return (
+      <AdminShell links={<AdminLinks />}>
+        <Container className="flex flex-col gap-6 py-6">
+          <SalesOff />
+        </Container>
+      </AdminShell>
+    );
+  }
   const params = await searchParams;
-  const [catalogue, rows, frequentIds, top, stock, user] = await Promise.all([loadProducts(), listCustomers(), frequentCustomerIds(8), topSkus(8), stockMap(), currentUser()]);
+  const [catalogue, rows, frequentIds, top, stock, user] = await Promise.all([loadProducts(), listCustomers(), frequentCustomerIds(6), topSkus(8), stockMap(), currentUser()]);
   const products: SaleProduct[] = catalogue
     .map((p) => ({ sku: p.sku, name: p.name, unit: p.unit, price: p.priceFrom, stock: stock[p.sku] ?? 0 }))
     .toSorted((a, b) => a.name.localeCompare(b.name, "vi"));
@@ -34,17 +46,16 @@ export default async function SalePage({ searchParams }: Props) {
     .slice(0, 8);
 
   return (
-    <>
-      <PageHead title="Bán hàng" />
-      <SaleScreen
-        products={products}
-        customers={customers}
-        frequent={frequentIds.flatMap((id) => byId.get(id) ?? [])}
-        top={topProducts}
-        user={user}
-        initial={(await fromOrder(params.tu, bySku)) ?? forCustomer(byId.get(Number(params.khach)))}
-      />
-    </>
+    <SaleScreen
+      products={products}
+      customers={customers}
+      frequent={frequentIds.flatMap((id) => byId.get(id) ?? [])}
+      top={topProducts}
+      user={user}
+      initial={(await fromOrder(params.tu, bySku)) ?? forCustomer(byId.get(Number(params.khach)))}
+      links={<AdminLinks />}
+      notice={<TemporaryNotice />}
+    />
   );
 }
 
@@ -59,14 +70,12 @@ async function fromOrder(param: string | string[] | undefined, bySku: Map<string
   if (!order) return null;
   const { lastPrices } = await customerContext(order.customer.id);
   return {
+    ...emptySale,
     customerId: order.customer.id,
     lines: order.lines.flatMap((l) => {
       const product = bySku.get(l.sku);
       return product ? [{ sku: l.sku, quantity: quantityText(l.quantity), price: moneyText(suggestPrice(product, order.customer.kind, lastPrices)) }] : [];
     }),
-    discount: "",
     paidMode: order.customer.kind === "le" ? "full" : "none",
-    paid: "",
-    note: "",
   };
 }

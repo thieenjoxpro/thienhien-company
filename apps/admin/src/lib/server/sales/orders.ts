@@ -1,6 +1,6 @@
 // Lưu, đọc, huỷ đơn. Tiền là số nguyên đồng; nợ cũ của đơn tính theo created_at < created_at của đơn.
 import type { Product } from "catalogue/schema";
-import { orderTotals, validateOrder, type OrderErrors, type OrderInput } from "@/lib/sales/order";
+import { orderTotals, validateOrder, type OrderErrors, type OrderInput, type PayMethod } from "@/lib/sales/order";
 import { getDb } from "../db";
 import { debtOf, getCustomer, type Customer } from "./customers";
 import { iso } from "./sql";
@@ -51,13 +51,14 @@ export async function createOrder(input: OrderInput, products: Product[], user: 
       await addMove(tx, { sku: line.sku, quantity: -line.quantity, kind: "ban", orderId, user, at: createdAt });
     }
     if (input.paid > 0) {
-      await tx.query("INSERT INTO payments (customer_id, order_id, amount, note, created_at, created_by) VALUES ($1, $2, $3, $4, $5, $6)", [
+      await tx.query("INSERT INTO payments (customer_id, order_id, amount, note, created_at, created_by, method) VALUES ($1, $2, $3, $4, $5, $6, $7)", [
         customer.id,
         orderId,
         input.paid,
         "Trả khi mua",
         createdAt,
         user,
+        input.method ?? null,
       ]);
     }
     return orderId;
@@ -82,6 +83,8 @@ export interface OrderDetail {
   discount: number;
   total: number;
   paid: number;
+  /** Cách trả của số tiền trả ngay; null: chưa trả gì hoặc đơn cũ không ghi. */
+  method: PayMethod | null;
   note: string | null;
   createdBy: string | null;
   cancelledAt: string | null;
@@ -99,7 +102,8 @@ export async function getOrder(id: number): Promise<OrderDetail | null> {
   const [row] = await db.query<Record<string, unknown>>(
     `SELECT o.id, o.created_at AS "createdAt", o.subtotal::float8 AS subtotal, o.discount::float8 AS discount, o.total::float8 AS total,
        o.paid::float8 AS paid, o.note, o.created_by AS "createdBy", o.cancelled_at AS "cancelledAt", o.cancelled_by AS "cancelledBy",
-       o.invoice_wanted AS "invoiceWanted", o.customer_id AS "customerId"
+       o.invoice_wanted AS "invoiceWanted", o.customer_id AS "customerId",
+       (SELECT method FROM payments WHERE order_id = o.id ORDER BY id LIMIT 1) AS method
      FROM orders o WHERE o.id = $1`,
     [id],
   );
@@ -119,6 +123,7 @@ export async function getOrder(id: number): Promise<OrderDetail | null> {
     discount: row.discount as number,
     total: row.total as number,
     paid: row.paid as number,
+    method: (row.method as PayMethod | null) ?? null,
     note: (row.note as string | null) ?? null,
     createdBy: (row.createdBy as string | null) ?? null,
     cancelledAt: iso(row.cancelledAt),

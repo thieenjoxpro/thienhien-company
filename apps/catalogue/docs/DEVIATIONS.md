@@ -248,3 +248,15 @@ Chủ dự án duyệt thêm thư viện để khách xoay được cửa ở he
 173. **CSS vẫn là nơi duy nhất quyết định cỡ, góc nhìn, quãng tháo rời và màu khi rê chuột**: bản WebGL dùng cùng số đo px và đọc lại các giá trị đó mỗi lần vẽ, nên hai bản trùng cạnh nhau và chỉnh một chỗ là đủ. Vì vậy cảnh CSS bị ẩn chứ không gỡ. `scale` của cảnh đổi thành `scale3d` để độ sâu hai bản bằng nhau.
 174. **Kéo dọc trên điện thoại vẫn là cuộn trang** (`touch-action: pan-y`) và không tải gì, không có phóng to bằng lăn chuột hay chụm tay. Có hai nút "Xoay cửa sang trái", "Xoay cửa sang phải" cho người không kéo được và cho bàn phím. Giảm chuyển động thì xoay ngay, không trôi theo đà.
 175. **Mặt tròn (trụ, cối, cánh hoa) sáng tối dần theo đèn**, khác luật tô phẳng ba tông: để xoay thì thấy ánh thép. Mặt phẳng vẫn một tông. Bản in dùng cửa CSS.
+
+## Màn bán hàng kiểu quầy (25/12/2026)
+
+Chủ dự án đưa ảnh màn bán hàng của một phần mềm quầy và muốn bố cục như vậy, giữ design system của trang quản lý. Thay bố cục "Khách, Hàng, Tiền xếp dọc" của mục 106 đến 125; các luật cho người lớn tuổi (chữ 18px, nút có chữ, lỗi cạnh ô, không hỏi lại) giữ nguyên.
+
+176. **Màn bán hàng có khung riêng** (`src/app/(quay)/ban-hang`), không có menu trái: đầu trang là nút menu, ô tìm hàng, các đơn đang mở. Từ 1024px trang vừa khít màn hình, bên trái là các dòng của đơn, bên phải là khách, tiền và nút chốt, mỗi bên tự cuộn. Dưới 1024px xếp dọc theo thứ tự Khách, Hàng, Tiền; cuộn xuống thì ô tìm dính lại trên cùng, nút chốt dính dưới đáy.
+177. **Tối đa 4 đơn mở cùng lúc**, mỗi đơn giữ khách, hàng, tiền riêng (`src/lib/sales/sale-book.ts`). Nháp trong localStorage lên bản 2, vẫn đọc được bản 1. "Tạo lại từ đơn này" và "Bán cho khách này" mở thành đơn mới cạnh đơn dở, trước đây đè lên. "Bỏ đơn này" không hỏi lại mà cho lấy lại đơn vừa bỏ.
+178. **Khách đưa dư là thối lại**: đơn chỉ ghi đúng số cần trả, màn hình hiện "Tiền thừa trả khách". Trước đây phần dư luôn thành nợ âm (mục 109), kể cả với Khách lẻ dùng chung. Khách có sổ nợ thì người bán chọn được "Trừ vào nợ" để giữ cách cũ. Có nút số tiền chẵn tròn 10, 50, 100, 500 nghìn.
+179. **Chọn hàng trước rồi mới chọn khách** cũng ra đúng giá: có khách thì các dòng chưa tự gõ giá được điền lại theo mục 110, dòng đã gõ giá thì giữ.
+180. **Cách trả** là Tiền mặt hoặc Chuyển khoản, ghi vào `payments.method` (migration 004), in trên phiếu. Đơn cũ và khoản thu nợ riêng để trống. Không có "Thẻ" vì xưởng chưa nói có máy quẹt thẻ.
+181. **Ghi chú đơn in trên phiếu**. Cột `orders.note` có từ M15 nhưng chưa có chỗ nhập và chỗ hiện.
+182. **Không làm theo ảnh mẫu**: bảng giá, bán giao hàng, nút quét mã vạch (chưa có dữ liệu hay nghiệp vụ phía sau, không đặt nút không chạy). Ô tìm nhận Enter và ưu tiên đúng mã hàng.

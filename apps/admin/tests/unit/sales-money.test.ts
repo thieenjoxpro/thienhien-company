@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appendThousand, formatMoneyInput, moneyText, parseMoney, parseQuantity, quantityText } from "../../src/lib/sales/money";
 import { lineAmount, orderTotals, receiptCode, validateOrder } from "../../src/lib/sales/order";
+import { cashOptions } from "../../src/lib/sales/money";
 import { emptySale, saleNumbers, saleReducer, toOrderInput, type SaleState } from "../../src/lib/sales/sale-state";
 import { suggestPrice } from "../../src/lib/sales/types";
 
@@ -81,8 +82,32 @@ describe("trạng thái form bán hàng", () => {
     expect(saleNumbers(saleReducer(base, { type: "paidMode", mode: "none" })).debtChange).toBe(90_000);
     const custom = saleReducer(base, { type: "paid", text: "100000" });
     expect(custom.paid).toBe("100.000");
-    expect(saleNumbers(custom).debtChange).toBe(-10_000);
-    expect(toOrderInput(custom)).toEqual({ customerId: 1, lines: [{ sku: "A", quantity: 1, unitPrice: 100_000 }], discount: 10_000, paid: 100_000, note: "" });
+    // khách đưa 100.000 cho đơn 90.000: thối lại 10.000, đơn chỉ ghi 90.000
+    expect(saleNumbers(custom)).toMatchObject({ given: 100_000, paid: 90_000, change: 10_000, debtChange: 0 });
+    expect(toOrderInput(custom)).toEqual({ customerId: 1, lines: [{ sku: "A", quantity: 1, unitPrice: 100_000 }], discount: 10_000, paid: 90_000, method: "tien-mat", note: "" });
+    // chọn trừ vào nợ thì ghi đủ số khách đưa, phần dư thành trả bớt nợ
+    const kept = saleReducer(custom, { type: "keepChange", keep: true });
+    expect(saleNumbers(kept)).toMatchObject({ paid: 100_000, change: 0, debtChange: -10_000 });
+    expect(saleReducer(kept, { type: "customer", id: 2 }).keepChange).toBe(false); // khách khác thì hỏi lại từ đầu
+  });
+
+  it("đổi khách: số khách trả đã gõ tay thì giữ, chưa gõ thì theo mặc định của loại khách", () => {
+    expect(run({ type: "paid", text: "50000" }, { type: "customer", id: 1, paidMode: "none" })).toMatchObject({ paidMode: "custom", paid: "50.000" });
+    expect(run({ type: "customer", id: 1, paidMode: "none" }).paidMode).toBe("none");
+  });
+
+  it("điền lại giá gợi ý: chỉ dòng người bán chưa tự gõ giá", () => {
+    const lines = run({ type: "add", sku: "A", price: 10_000 }, { type: "add", sku: "B", price: 20_000 }, { type: "add", sku: "C", price: 30_000 }, { type: "price", index: 1, text: "19000" });
+    const next = saleReducer(lines, { type: "suggest", priceOf: (sku) => ({ A: 9000, B: 18_000 })[sku] ?? null });
+    expect(next.lines.map((l) => l.price)).toEqual(["9.000", "19.000", "30.000"]);
+  });
+
+  it("số tiền chẵn khách hay đưa: lớn hơn tổng, không trùng nhau", () => {
+    expect(cashOptions(13_819_000)).toEqual([13_820_000, 13_850_000, 13_900_000, 14_000_000]);
+    expect(cashOptions(36_000)).toEqual([40_000, 50_000, 100_000, 500_000]);
+    expect(cashOptions(480_000)).toEqual([500_000]);
+    expect(cashOptions(500_000)).toEqual([]);
+    expect(cashOptions(0)).toEqual([]);
   });
 
   it("đổi khách giữ nguyên các dòng hàng", () => {

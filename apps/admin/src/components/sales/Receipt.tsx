@@ -4,7 +4,7 @@ import { docSoThanhChu } from "@thien-hien/shared";
 import { LogoMark } from "catalogue/LogoMark";
 import { formatNumber, formatPrice } from "@thien-hien/shared";
 import { dateTimeVN } from "@/lib/sales/dates";
-import { receiptCode } from "@/lib/sales/order";
+import { PAY_METHOD, receiptCode } from "@/lib/sales/order";
 import type { ReceiptData } from "@/lib/server/sales/receipt";
 import { BRAND } from "@/lib/brand";
 
@@ -95,7 +95,7 @@ export function Receipt({ data }: { data: ReceiptData }) {
       </dl>
       <p className="mt-1">Bằng chữ: {docSoThanhChu(order.total)}</p>
       <dl className="mt-2 flex flex-col gap-1">
-        <Row label="Khách trả" value={formatPrice(order.paid)} />
+        <Row label={order.method ? `Khách trả (${PAY_METHOD[order.method].toLowerCase()})` : "Khách trả"} value={formatPrice(order.paid)} />
         {showDebt ? (
           <>
             <Row label="Nợ cũ" value={formatPrice(order.debtBefore)} />
@@ -104,6 +104,7 @@ export function Receipt({ data }: { data: ReceiptData }) {
           </>
         ) : null}
       </dl>
+      {order.note ? <p className="mt-2 wrap-anywhere">Ghi chú: {order.note}</p> : null}
       {qr ? (
         <div className="mt-4 flex items-center gap-4 border-t border-line pt-3">
           {/* SVG do thư viện qrcode sinh từ chuỗi VietQR của chính máy chủ, không có dữ liệu người dùng gõ */}

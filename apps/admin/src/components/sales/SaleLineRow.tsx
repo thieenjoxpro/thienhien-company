@@ -1,12 +1,13 @@
 "use client";
 
 import { formatNumber, formatPrice } from "@thien-hien/shared";
+import { useEffect, useRef } from "react";
 import { cn } from "catalogue/cn";
 import { Button } from "@/components/ui/Button";
 import { Field, control } from "@/components/ui/Field";
-import { Alert } from "@/components/ui/Status";
+import { Icon } from "@/components/ui/Icon";
 import { parseMoney, parseQuantity } from "@/lib/sales/money";
-import { lineAmount } from "@/lib/sales/order";
+import { lineAmount, type OrderErrors } from "@/lib/sales/order";
 import type { SaleLine } from "@/lib/sales/sale-state";
 import type { SaleProduct } from "@/lib/sales/types";
 import { MoneyInput } from "./MoneyInput";
@@ -15,31 +16,68 @@ interface Props {
   index: number;
   line: SaleLine;
   product: SaleProduct | undefined;
+  /** Giá đã bán cho khách này lần trước. */
   lastPrice: number | undefined;
-  errors: Record<string, string>;
+  /** Dòng vừa thêm hoặc vừa đổi số: có viền navy. */
+  current: boolean;
+  errors: OrderErrors;
   onQuantity: (text: string) => void;
   onStep: (delta: 1 | -1) => void;
   onPrice: (text: string) => void;
   onRemove: () => void;
 }
 
-const stepClass = "flex size-14 shrink-0 items-center justify-center rounded-input border border-ink-subtle bg-ground text-sale-total font-bold text-brand-navy hover:bg-surface active:bg-surface";
+const STEP = "flex size-12 shrink-0 items-center justify-center rounded-input border border-ink-subtle bg-ground text-heading text-brand-navy hover:bg-surface active:bg-surface";
 
-export function SaleLineRow({ index, line, product, lastPrice, errors, onQuantity, onStep, onPrice, onRemove }: Props) {
+/** Dòng phụ về giá: giá đã bán cho khách này lần trước, không có thì giá bảng khi đang bán khác giá bảng. */
+function priceNote(price: number, listPrice: number | null | undefined, lastPrice: number | undefined): string | null {
+  if (lastPrice !== undefined) return `Lần trước: ${formatPrice(lastPrice)}`;
+  if (!listPrice) return "Chưa có giá bảng";
+  return price === listPrice ? null : `Giá bảng: ${formatPrice(listPrice)}`;
+}
+
+/** Một dòng của đơn. Khung đủ rộng (@3xl) thì thẳng cột như bảng, hẹp thì tên ở trên, số lượng và đơn giá ở dưới. */
+export function SaleLineRow({ index, line, product, lastPrice, current, errors, onQuantity, onStep, onPrice, onRemove }: Props) {
+  const row = useRef<HTMLLIElement>(null);
   const quantity = parseQuantity(line.quantity);
-  const amount = lineAmount(quantity, parseMoney(line.price));
+  const price = parseMoney(line.price);
   const quantityError = errors[`line-${index}-quantity`];
   const over = product && Number.isFinite(quantity) && quantity > product.stock;
   const name = product?.name ?? line.sku;
+  const unit = product?.unit ?? "";
+  const note = priceNote(price, product?.price, lastPrice);
+
+  // Đơn dài thì khung tự cuộn tới dòng vừa đổi. Điện thoại cuộn cả trang nên đứng yên, không giật ô đang chạm
+  useEffect(() => {
+    const list = row.current?.parentElement;
+    if (current && list && list.scrollHeight > list.clientHeight) row.current?.scrollIntoView({ block: "nearest" });
+  }, [current, line.quantity]);
 
   return (
-    <li className="flex flex-col gap-4 py-6 first:pt-0 last:pb-0">
-      <LineHead index={index} name={name} onRemove={onRemove} />
-      <div className="grid gap-4 md:grid-cols-2 md:gap-6">
-        <Field label="Số lượng" error={quantityError}>
+    <li ref={row} className={cn("flex flex-wrap items-start gap-2 rounded-input border px-3 py-2 @3xl:sale-cols", current ? "border-brand-navy" : "border-line")}>
+      <span className="hidden text-ink-muted tabular-nums @3xl:block">{index + 1}</span>
+      <div className="min-w-0 grow basis-1/2">
+        <p className="font-semibold wrap-anywhere">
+          <span className="@3xl:hidden">{index + 1}. </span>
+          <span>{name}</span>
+        </p>
+        <p className="flex flex-wrap gap-x-3 text-ink-muted">
+          <span>{product ? `${line.sku} · ${unit}` : line.sku}</span>
+          {note ? <span>{note}</span> : null}
+          {over ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-warning">
+              <Icon name="triangle-alert" className="size-5" />
+              {product.stock > 0 ? `Kho chỉ còn ${formatNumber(product.stock)} ${unit}` : "Kho đã hết"}
+            </span>
+          ) : null}
+        </p>
+      </div>
+      {/* hẹp: số lượng và đơn giá chung một hàng, điện thoại nhỏ quá thì đơn giá tự xuống hàng */}
+      <div className="order-1 flex w-full flex-wrap gap-2 @3xl:contents">
+        <Field label="Số lượng" layout="column" error={quantityError} className="grow basis-40">
           {(a11y) => (
-            <div className="flex items-center gap-3">
-              <button type="button" className={stepClass} onClick={() => onStep(-1)} aria-label={`Bớt 1 ${product?.unit ?? ""}`}>
+            <div className="flex items-center gap-1">
+              <button type="button" className={STEP} onClick={() => onStep(-1)} aria-label={`Bớt 1 ${unit}`}>
                 −
               </button>
               <input
@@ -48,44 +86,23 @@ export function SaleLineRow({ index, line, product, lastPrice, errors, onQuantit
                 autoComplete="off"
                 value={line.quantity}
                 onChange={(event) => onQuantity(event.target.value)}
-                className={cn(control(quantityError), "w-24 min-w-0 px-3 text-center text-sale-lg font-semibold tabular-nums")}
+                className={cn(control(quantityError, "column"), "min-w-0 text-center font-semibold tabular-nums")}
               />
-              <button type="button" className={stepClass} onClick={() => onStep(1)} aria-label={`Thêm 1 ${product?.unit ?? ""}`}>
+              <button type="button" className={STEP} onClick={() => onStep(1)} aria-label={`Thêm 1 ${unit}`}>
                 +
               </button>
-              <span>{product?.unit}</span>
             </div>
           )}
         </Field>
-        <MoneyInput
-          label="Đơn giá"
-          value={line.price}
-          onChange={onPrice}
-          error={errors[`line-${index}-price`]}
-          words={false}
-          hint={lastPrice !== undefined ? `Lần trước bán: ${formatPrice(lastPrice)}` : product?.price ? `Giá bảng: ${formatPrice(product.price)}` : "Chưa có giá bảng, nhập đơn giá."}
-        />
+        <MoneyInput label="Đơn giá" layout="column" value={line.price} onChange={onPrice} error={errors[`line-${index}-price`]} words={false} className="grow basis-32" />
       </div>
-      {over ? (
-        <Alert tone="warning">
-          {product.stock > 0 ? `Kho chỉ còn ${formatNumber(product.stock)} ${product.unit}.` : "Kho đã hết hàng này."} Vẫn bán được, nhớ nhập thêm hàng.
-        </Alert>
-      ) : null}
-      <p className="text-sale-lg font-semibold tabular-nums">Thành tiền: {formatPrice(amount)}</p>
-    </li>
-  );
-}
-
-/** Đầu của một dòng hàng, dùng chung cho đơn bán và phiếu nhập kho: số thứ tự, tên, nút xoá dòng. */
-export function LineHead({ index, name, onRemove }: { index: number; name: string; onRemove: () => void }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="min-w-0 grow basis-36 text-sale-lg font-semibold wrap-anywhere">
-        {index + 1}. {name}
+      <p className="order-1 flex w-full justify-between gap-3 font-bold tabular-nums @3xl:order-none @3xl:w-auto @3xl:justify-end">
+        <span className="@3xl:sr-only">Thành tiền</span>
+        <span>{formatPrice(lineAmount(quantity, price))}</span>
       </p>
-      <Button variant="danger" icon="x" fit onClick={onRemove} aria-label={`Xoá dòng ${name}`}>
-        Xoá dòng
+      <Button variant="danger" icon="trash" fit onClick={onRemove} aria-label={`Xoá dòng ${name}`}>
+        Xoá
       </Button>
-    </div>
+    </li>
   );
 }

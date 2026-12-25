@@ -1,22 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { submitOrder } from "@/actions/sales";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { Section } from "@/components/ui/Card";
-import { Alert } from "@/components/ui/Status";
 import { draftKey } from "@/lib/sales/draft";
-import { appendThousand, moneyText } from "@/lib/sales/money";
-import { validateOrder, type OrderErrors } from "@/lib/sales/order";
-import { saleNumbers, toOrderInput, type SaleState } from "@/lib/sales/sale-state";
+import type { BookAction } from "@/lib/sales/sale-book";
+import { hasContent, type SaleState } from "@/lib/sales/sale-state";
 import { suggestPrice, type SaleCustomer, type SaleProduct } from "@/lib/sales/types";
+import { CounterBar } from "./CounterBar";
+import { CounterPart } from "./CounterPart";
 import { CustomerPicker } from "./CustomerPicker";
 import { PaymentBox } from "./PaymentBox";
-import { ProductPicker } from "./ProductPicker";
+import { ProductSearch } from "./ProductSearch";
 import { SaleBar } from "./SaleBar";
-import { SaleLineRow } from "./SaleLineRow";
-import { useCustomerContext, useSaleState } from "./use-sale";
+import { SaleCart } from "./SaleCart";
+import { SaleTabs } from "./SaleTabs";
+import { useCustomerContext, useSaleBook } from "./use-sale";
+import { useSubmit } from "./use-submit";
 
 interface Props {
   products: SaleProduct[];
@@ -24,30 +23,47 @@ interface Props {
   frequent: SaleCustomer[];
   top: SaleProduct[];
   user: string;
-  /** Tạo lại từ đơn cũ (?tu=). */
+  /** Tạo lại từ đơn cũ (?tu=) hoặc bán cho một khách (?khach=). */
   initial: SaleState | null;
+  links?: ReactNode;
+  notice?: ReactNode;
 }
 
-/** Màn bán hàng: Khách, Hàng, Tiền, nút chốt. Một màn, không hộp thoại, không bước. */
-export function SaleScreen({ products, customers: initialCustomers, frequent, top, user, initial }: Props) {
-  const router = useRouter();
-  const { state, dispatch, restored, discard, finish } = useSaleState(draftKey(user), initial);
+const STATUS = "flex flex-wrap items-center justify-between gap-3 rounded-input bg-booked-tint px-4 py-2 font-semibold text-booked";
+
+/** Màn bán hàng kiểu quầy: trái là hàng của đơn, phải là khách, tiền và nút chốt. Một màn, không hộp thoại, không bước. */
+export function SaleScreen({ products, customers: initialCustomers, frequent, top, user, initial, links, notice }: Props) {
+  const { book, state, dispatch, restored, dropped, drop, undo, finish } = useSaleBook(draftKey(user), initial);
   const [customers, setCustomers] = useState(initialCustomers);
-  const [tried, setTried] = useState(false);
-  const [serverErrors, setServerErrors] = useState<OrderErrors>({});
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [current, setCurrent] = useState<string | null>(null);
+  const picked = useRef<number | null>(null); // khách vừa chọn, đang chờ tải giá đã bán cho họ
   const context = useCustomerContext(state.customerId);
   const bySku = new Map(products.map((p) => [p.sku, p]));
   const customer = customers.find((c) => c.id === state.customerId) ?? null;
-  const numbers = saleNumbers(state);
-  const errors = tried ? { ...validateOrder(toOrderInput(state), customer?.walkIn), ...serverErrors } : {};
+  const { errors, saving, failure, submit, reset } = useSubmit(state, customer?.walkIn ?? false, finish);
   const priceOf = (p: SaleProduct) => suggestPrice(p, customer?.kind ?? null, context?.lastPrices ?? {});
 
-  useEffect(() => setServerErrors({}), [state]);
+  // Chọn hàng trước, chọn khách sau: có giá của khách rồi thì điền lại các dòng người bán chưa tự gõ giá
+  useEffect(() => {
+    if (!context || !customer || picked.current !== customer.id) return;
+    picked.current = null;
+    const prices = new Map(products.map((p) => [p.sku, suggestPrice(p, customer.kind, context.lastPrices)]));
+    dispatch({ type: "suggest", priceOf: (sku) => prices.get(sku) ?? null });
+  }, [context, customer, products, dispatch]);
 
+  const move = (action: BookAction | (() => void)) => {
+    reset();
+    setCurrent(null);
+    if (typeof action === "function") action();
+    else dispatch(action);
+  };
+  const add = (p: SaleProduct) => {
+    setCurrent(p.sku);
+    dispatch({ type: "add", sku: p.sku, price: priceOf(p) });
+  };
   const pick = (c: SaleCustomer) => {
     if (!customers.some((x) => x.id === c.id)) setCustomers([...customers, c]);
+    picked.current = c.id;
     dispatch({ type: "customer", id: c.id, paidMode: c.kind === "le" ? "full" : "none" });
   };
   const repeat = () => {
@@ -57,101 +73,58 @@ export function SaleScreen({ products, customers: initialCustomers, frequent, to
     });
     dispatch({ type: "replace", lines });
   };
-  const submit = async () => {
-    const input = toOrderInput(state);
-    setTried(true);
-    if (Object.keys(validateOrder(input, customer?.walkIn)).length) return scrollToError();
-    setSaving(true);
-    setFailure(null);
-    try {
-      const result = await submitOrder(input);
-      if (!result.ok) {
-        setSaving(false);
-        setServerErrors(result.errors);
-        return scrollToError();
-      }
-      // lưu xong: nút giữ "Đang lưu" tới khi sang màn phiếu, không bấm lần hai được
-      finish();
-      router.push(`/don-hang/${result.id}?moi=1`);
-    } catch {
-      setSaving(false);
-      setFailure("Chưa lưu được đơn. Kiểm tra mạng hoặc đăng nhập lại, rồi bấm lại. Đơn vẫn còn trên màn hình.");
-    }
-  };
 
   return (
-    <>
-      {restored ? (
-        <Alert
-          tone="booked"
-          role="status"
-          action={
-            <Button variant="secondary" onClick={discard}>
-              Bỏ đơn này
-            </Button>
-          }
-        >
-          Đang tiếp tục đơn chưa xong.
-        </Alert>
-      ) : null}
-      <CustomerPicker
-        customers={customers}
-        frequent={frequent}
-        selected={customer}
-        context={context}
-        error={errors.customer}
-        onPick={pick}
-        onClear={() => dispatch({ type: "customer", id: null })}
-        onRepeat={repeat}
+    <div className="min-h-dvh bg-surface text-sale">
+      <CounterBar
+        links={links}
+        search={<ProductSearch products={products} priceOf={priceOf} onAdd={add} />}
+        tabs={<SaleTabs book={book} locked={saving} onSwitch={(id) => move({ type: "switch", id })} onOpen={() => move({ type: "open" })} />}
       />
-      <div data-error={errors.lines ? "" : undefined}>
-        <Section id="buoc-hang" title="Hàng" card>
-          <ProductPicker products={products} top={top} lines={state.lines} onAdd={(p) => dispatch({ type: "add", sku: p.sku, price: priceOf(p) })} />
-          {errors.lines ? <p className="font-semibold text-danger">{errors.lines}</p> : null}
-          {state.lines.length ? (
-            <ol aria-label="Hàng trong đơn" className="divide-y divide-line border-t border-line pt-6">
-              {state.lines.map((line, index) => (
-                <SaleLineRow
-                  key={line.sku}
-                  index={index}
-                  line={line}
-                  product={bySku.get(line.sku)}
-                  lastPrice={context?.lastPrices[line.sku]}
-                  errors={errors}
-                  onQuantity={(text) => dispatch({ type: "quantity", index, text })}
-                  onStep={(delta) => dispatch({ type: "step", index, delta })}
-                  onPrice={(text) => dispatch({ type: "price", index, text })}
-                  onRemove={() => dispatch({ type: "remove", index })}
-                />
-              ))}
-            </ol>
-          ) : null}
-        </Section>
-      </div>
-      <PaymentBox
-        subtotal={numbers.subtotal}
-        total={numbers.total}
-        paid={numbers.paid}
-        discountText={state.discount}
-        paidText={state.paid}
-        paidMode={state.paidMode}
-        errors={errors}
-        onDiscount={(text) => dispatch({ type: "discount", text })}
-        onPaid={(text) => dispatch({ type: "paid", text })}
-        onPaidMode={(mode) => dispatch({ type: "paidMode", mode })}
-        onThousand={() => dispatch({ type: "paid", text: appendThousand(state.paidMode === "custom" ? state.paid : moneyText(numbers.paid)) })}
-      />
-      <div aria-hidden="true" className="h-48" />
-      <SaleBar customerName={customer?.name ?? null} count={state.lines.length} total={numbers.total} paid={numbers.paid} saving={saving} failure={failure} onSubmit={submit} />
-    </>
+      <main id="noi-dung" className="flex flex-col gap-4 p-4 lg:counter-main">
+        {notice}
+        <div className="flex flex-col gap-4 lg:counter-panes">
+          <section aria-label="Hàng" className="@container flex flex-col gap-4 rounded-card bg-ground p-3 lift-card max-lg:order-2 lg:p-4">
+            {dropped ? (
+              <div role="status" className={STATUS}>
+                Đã bỏ Đơn {dropped.id}.
+                <Button variant="secondary" icon="undo" fit onClick={() => move(undo)}>
+                  Lấy lại đơn này
+                </Button>
+              </div>
+            ) : restored ? (
+              <p role="status" className={STATUS}>
+                Đang tiếp tục đơn chưa xong.
+              </p>
+            ) : null}
+            <SaleCart
+              state={state}
+              products={bySku}
+              top={top}
+              lastPrices={customer && !customer.walkIn && context ? context.lastPrices : {}}
+              current={current}
+              errors={errors}
+              priceOf={priceOf}
+              dispatch={dispatch}
+              onAdd={add}
+              onTouch={setCurrent}
+              onDrop={hasContent(state) || book.tabs.length > 1 ? () => move(drop) : null}
+            />
+          </section>
+          <div className="max-lg:contents lg:flex lg:min-h-0 lg:flex-col lg:rounded-card lg:bg-ground lg:lift-card">
+            <div key={book.active} className="max-lg:contents lg:relative lg:flex lg:min-h-0 lg:grow lg:flex-col lg:gap-4 lg:overflow-y-auto lg:p-4">
+              <CounterPart id="buoc-khach" title="Khách" aside={<p className="text-ink-muted">Người bán: {user}</p>} className="max-lg:order-1">
+                <CustomerPicker customers={customers} frequent={frequent} selected={customer} context={context} error={errors.customer} onPick={pick} onClear={() => dispatch({ type: "customer", id: null })} onRepeat={repeat} />
+              </CounterPart>
+              <CounterPart id="buoc-tien" title="Tiền" quiet className="max-lg:order-3 lg:border-t lg:border-line lg:pt-4">
+                <PaymentBox state={state} errors={errors} hasLedger={customer !== null && !customer.walkIn} dispatch={dispatch} />
+              </CounterPart>
+            </div>
+            <SaleBar customerName={customer?.name ?? null} state={state} saving={saving} failure={failure} onSubmit={submit} />
+          </div>
+        </div>
+        <div aria-hidden="true" className="h-40 lg:hidden" />
+      </main>
+    </div>
   );
-}
-
-/** Cuộn tới lỗi đầu tiên và đặt con trỏ vào ô đó. */
-function scrollToError() {
-  window.requestAnimationFrame(() => {
-    const first = document.querySelector<HTMLElement>("[data-error]");
-    first?.scrollIntoView({ block: "center" });
-    first?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
-  });
 }

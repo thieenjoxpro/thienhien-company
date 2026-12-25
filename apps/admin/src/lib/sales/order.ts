@@ -7,12 +7,17 @@ export interface OrderLineInput {
   unitPrice: number;
 }
 
+/** Cách trả của số tiền trả ngay; khoá phải khớp ràng buộc ở migration 004. */
+export const PAY_METHOD = { "tien-mat": "Tiền mặt", "chuyen-khoan": "Chuyển khoản" } as const;
+export type PayMethod = keyof typeof PAY_METHOD;
+
 export interface OrderInput {
   customerId: number | null;
   lines: OrderLineInput[];
   discount: number;
   /** Số khách trả ngay. */
   paid: number;
+  method?: PayMethod;
   note?: string;
 }
 

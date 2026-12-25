@@ -43,6 +43,13 @@ export function appendThousand(text: string): string {
   return digits ? groupDigits(digitsOnly(`${digits}000`)) : "";
 }
 
+/** Số tiền chẵn khách hay đưa, lớn hơn tổng: tròn 10, 50, 100, 500 nghìn. 13.819.000 -> 13.820.000, 13.850.000, 13.900.000, 14.000.000 */
+export function cashOptions(total: number): number[] {
+  if (total <= 0) return [];
+  const rounded = [10_000, 50_000, 100_000, 500_000].map((step) => Math.ceil(total / step) * step);
+  return [...new Set(rounded)].filter((amount) => amount > total);
+}
+
 /** Số lượng kiểu Việt: "1,5" hoặc "1.5" -> 1.5; rỗng hoặc sai -> NaN. Tối đa 3 số lẻ. */
 export function parseQuantity(text: string): number {
   const raw = text.trim().replace(",", ".");
