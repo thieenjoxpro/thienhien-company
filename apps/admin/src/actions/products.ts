@@ -6,7 +6,8 @@ import { checkUpload, removePublic, renamePublic, saveUpload, writeData } from "
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { assertAdmin } from "@/lib/admin/guard";
 import { move, productFromForm, upsert } from "@/lib/admin/product-form";
-import { loadCategories, loadProducts } from "@/lib/admin/repo";
+import { loadCategories, loadProducts, loadShowcase } from "@/lib/admin/repo";
+import { replaceSku } from "@/lib/admin/showcase-form";
 import { logAction } from "@/lib/server/audit";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { skuInUse } from "@/lib/server/sales/stock-moves";
@@ -18,6 +19,13 @@ const done = (path: string) => {
 
 /** Sổ kho và đơn cũ nối theo mã: mã đã dùng thì không đổi mã, đổi đơn vị tính, hay xoá sản phẩm. */
 const locked = async (sku: string) => salesEnabled() && (await skuInUse(sku));
+
+/** Đổi mã hay xoá sản phẩm thì các bộ trưng bày đang có mã đó đi theo. */
+async function syncShowcase(from: string, to: string | null) {
+  const sets = await loadShowcase();
+  const next = replaceSku(sets, from, to);
+  if (next !== sets) await writeData("showcase.json", next);
+}
 
 /** Nút "Đưa lên web", "Ẩn khỏi web" ở danh sách sản phẩm: ở lại danh sách đang lọc. */
 export async function toggleProductWeb(formData: FormData): Promise<void> {
@@ -47,6 +55,7 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
     if (renamed && renamed.src !== image.src) await renamePublic(image.src, renamed.src);
   }
   await writeData("products.json", upsert(products, product, (p) => p.sku === originalSku));
+  if (before) await syncShowcase(before.sku, product.sku);
   await logAction("san-pham.luu", { target: product.sku, detail: `${before ? "Sửa" : "Hàng mới"}: ${product.name}` });
   done(`/san-pham/${product.sku}?luu=1`);
   return null;
@@ -61,6 +70,7 @@ export async function deleteProduct(formData: FormData): Promise<void> {
   if (await locked(sku)) return done(`/san-pham/${sku}`);
   for (const image of product.images) await removePublic(image.src);
   await writeData("products.json", products.filter((p) => p.sku !== sku));
+  await syncShowcase(sku, null);
   await logAction("san-pham.xoa", { target: sku, detail: product.name });
   done("/san-pham?xoa=1");
 }

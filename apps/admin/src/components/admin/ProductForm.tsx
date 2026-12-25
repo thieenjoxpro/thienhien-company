@@ -65,7 +65,7 @@ export function ProductForm({ product, categories, materials, finishes }: Props)
       <FormSection title="Trên trang khách" note="Có ảnh và bật Hiện trên trang web thì khách mới thấy.">
         <div className="grid gap-x-6 sm:grid-cols-2">
           <Checkbox label="Hiện trên trang web" {...box("showOnWeb")} />
-          <Checkbox label="Đưa lên trang chủ" {...box("isFeatured")} />
+          <Checkbox label="Đưa lên trang chủ (đứng đầu nhóm)" {...box("isFeatured")} />
           <Checkbox label="Hiện giá (tắt: Liên hệ báo giá)" {...box("showPrice")} />
           <Checkbox label="Hàng mới" {...box("isNew")} />
         </div>

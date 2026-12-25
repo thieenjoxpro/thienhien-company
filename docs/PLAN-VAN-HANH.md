@@ -8,7 +8,7 @@ Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0
 - File `src/app/admin/...` thành `apps/admin/src/app/(quan-ly)/...`, `_actions/` thành `apps/admin/src/actions/`; các file `src/lib/admin`, `src/lib/sales`, `src/lib/server` của phần quản lý cũng ở `apps/admin`.
 - Luật cho phần quản lý: `apps/admin/AGENTS.md`. DEVIATIONS đánh số tiếp từ 152.
 
-## Đã làm (cập nhật 25/12/2026)
+## Đã làm (cập nhật 26/12/2026)
 
 Đợt CRM làm trước một phần plan, trên nhánh `thieenjoxpro/crm-admin-requirements-review`. Khi đọc các mốc bên dưới thì trừ ra những việc này:
 
@@ -23,7 +23,7 @@ Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0
 | V4.0 | Chủ dự án giao tự đặt quy chuẩn: DEVIATIONS 146, 147 | Có mẫu thật thì đối chiếu lại cột trước khi nhập |
 | V4.1 | Nhập, xuất Excel cho mặt hàng ở `/san-pham/nhap` | Nhập khách kèm nợ đầu kỳ, tồn đầu kỳ; nhật ký `nhap.<loại>` |
 | V6 | `/chi-tieu`, `/tong-ket`, Excel chi tiêu (DEVIATIONS 154) | Excel cho trang tổng kết |
-| Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan | không |
+| Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan; màn bán hàng kiểu quầy (DEVIATIONS 176 đến 183); hai cỡ chữ (184 đến 187); trang trưng bày, bảng mẫu in, phóng to ảnh (188 đến 193) | không |
 
 Tên thật trong code khác bản nháp ở V1: migration là `002-crm`; loại phát sinh là `dau-ky`, `xuong-lam`, `mua-ve`, `huy-nhap`, `ban`, `huy-don`, `dem-kho`.
 
