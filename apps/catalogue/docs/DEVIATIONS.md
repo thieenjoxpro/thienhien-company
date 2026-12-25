@@ -238,3 +238,13 @@ Chủ dự án yêu cầu tìm web xây dựng, trang trí, thiết kế có 3D 
 168. **Hero đứng yên thêm 560px cuộn** trên máy tính cao từ 720px để xem cửa tháo rời; chữ và hai nút vẫn trong màn hình. Điện thoại không giữ hero lại, cửa tháo rời trong lúc cảnh trôi qua, nên trang không dài thêm vì hiệu ứng. Bật giảm chuyển động hoặc trình duyệt chưa có scroll-driven animation thì cửa đứng yên, ráp nguyên.
 169. **Lỗi có từ mục 87**: ảnh trong `m-reveal` chưa bao giờ mờ dần, vì `view()` đặt trên ảnh đo theo ô ảnh `overflow: hidden` chứ không theo trang. Giờ ảnh dùng mốc cuộn của khối (`--reveal`) và dựng đứng dần lên trong không gian 3D. Bản in bỏ mọi hiệu ứng, nếu không ảnh chưa cuộn tới sẽ in ra trống.
 170. **Thêm `m-draw`** (vạch vàng dưới tiêu đề khối kéo dài) và **`m-flip`** (ô số của ba bước hỏi giá lật lên); `m-zoom` nghiêng ảnh theo phối cảnh khi rê chuột (điện thoại không có, vì chạm xong ảnh sẽ kẹt ở dáng nghiêng). Chữ, link và nút không bị xoay hay đổi độ mờ, để tương phản và vùng chạm 44px luôn đúng.
+
+## Cửa 3D xoay bằng tay (25/12/2026)
+
+Chủ dự án duyệt thêm thư viện để khách xoay được cửa ở hero.
+
+171. **Thêm `three` 0.187.0** (và `@types/three`), khác luật "không thêm thư viện chuyển động". Bản 0.188.0 mới ra 4 ngày nên chưa lấy. Chỉ `gate-model.ts` (dựng khối) và `gate-view.ts` (vẽ) được import, ESLint chặn chỗ khác.
+172. **three.js chỉ tải khi khách đưa chuột vào cửa, kéo ngang hoặc bấm nút xoay** (khoảng 145 KB). Mở trang vẫn là cửa CSS của mục 165, JS lượt đầu tăng khoảng 1,1 KB, còn dưới trần 168 KiB khoảng 0,8 KB nên trần giữ nguyên. Máy không có WebGL thì ở lại cửa CSS và nút xoay ẩn đi.
+173. **CSS vẫn là nơi duy nhất quyết định cỡ, góc nhìn, quãng tháo rời và màu khi rê chuột**: bản WebGL dùng cùng số đo px và đọc lại các giá trị đó mỗi lần vẽ, nên hai bản trùng cạnh nhau và chỉnh một chỗ là đủ. Vì vậy cảnh CSS bị ẩn chứ không gỡ. `scale` của cảnh đổi thành `scale3d` để độ sâu hai bản bằng nhau.
+174. **Kéo dọc trên điện thoại vẫn là cuộn trang** (`touch-action: pan-y`) và không tải gì, không có phóng to bằng lăn chuột hay chụm tay. Có hai nút "Xoay cửa sang trái", "Xoay cửa sang phải" cho người không kéo được và cho bàn phím. Giảm chuyển động thì xoay ngay, không trôi theo đà.
+175. **Mặt tròn (trụ, cối, cánh hoa) sáng tối dần theo đèn**, khác luật tô phẳng ba tông: để xoay thì thấy ánh thép. Mặt phẳng vẫn một tông. Bản in dùng cửa CSS.
