@@ -1,4 +1,4 @@
-import { cn } from "@/lib/cn";
+import { cn } from "../../lib/cn";
 
 // Logo A "Khối thép" đã chốt trong design: chữ T và H trên hai mặt một khối lập phương nhìn đẳng cự,
 // mặt trên vàng. Hình lục giác như đầu bu lông, đọc được tới cỡ 20px. Bản nền tối đảo hai mặt bên.

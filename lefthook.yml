@@ -11,6 +11,15 @@ pre-commit:
     - name: typecheck
       root: apps/catalogue/
       run: pnpm typecheck
+    - name: lint-admin
+      root: apps/admin/
+      run: pnpm lint
+    - name: check-slop-admin
+      root: apps/admin/
+      run: pnpm check:slop
+    - name: typecheck-admin
+      root: apps/admin/
+      run: pnpm typecheck
 
 pre-push:
   jobs:

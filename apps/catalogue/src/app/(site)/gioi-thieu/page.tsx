@@ -5,7 +5,7 @@ import { Section } from "@/components/ui/Section";
 import { site } from "@/lib/site.config";
 import { PageTitle } from "@/components/ui/PageTitle";
 
-// Hàm chứ không phải hằng: ở chế độ máy chủ quận và đoạn giới thiệu sửa được trong /admin
+// Hàm chứ không phải hằng: ở chế độ máy chủ quận và đoạn giới thiệu sửa được ở trang quản lý
 export const generateMetadata = (): Metadata => ({
   title: `Xưởng ${site.name}${site.district ? ` ở ${site.district}` : ""}`,
   description: site.aboutText ?? undefined,

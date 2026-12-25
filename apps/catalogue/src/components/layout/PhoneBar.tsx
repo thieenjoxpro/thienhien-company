@@ -17,7 +17,7 @@ import { usePrimaryInView } from "@/lib/use-primary-in-view";
 export function PhoneBar({ phone, zaloWholesale }: { phone: string | null; zaloWholesale: string | null }) {
   const bar = useRef<HTMLDivElement>(null);
   const primaryInView = usePrimaryInView("[data-primary-action]", bar);
-  // Số Zalo, số gọi nhận từ SiteChrome (server): ở chế độ máy chủ chúng sửa được trong /admin
+  // Số Zalo, số gọi nhận từ SiteChrome (server): ở chế độ máy chủ chúng sửa được ở trang quản lý
   const zalo = zaloLink(zaloWholesale);
   const tel = telLink(phone);
   const pathname = usePathname();
