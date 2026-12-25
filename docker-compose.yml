@@ -1,7 +1,13 @@
 # Chạy trên VPS: PostgreSQL + web (trang khách) + admin (trang quản lý) + Caddy (HTTPS tự động). Hướng dẫn: docs/DEPLOY.md.
 # Các biến lấy từ file .env cạnh file này (mẫu: .env.example; tạo nhanh: node scripts/make-env.mjs).
+x-log: &log
+  # Log của mỗi container tối đa 30 MB, không để đầy ổ đĩa VPS
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
 services:
   db:
+    logging: *log
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -30,6 +36,12 @@ services:
       DATABASE_URL: postgres://thienhien:${POSTGRES_PASSWORD}@db:5432/thienhien
     volumes:
       - uploads:/data/uploads
+    logging: *log
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
 
   admin:
     build:
@@ -45,11 +57,21 @@ services:
       # Tài khoản quản trị đầu tiên, chỉ dùng khi database chưa có tài khoản nào
       ADMIN_USERNAME: ${ADMIN_USERNAME:?thiếu ADMIN_USERNAME trong .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?thiếu ADMIN_PASSWORD trong .env}
+      # Quên mật khẩu: docs/DEPLOY.md, mục Tài khoản
+      ADMIN_RESET: ${ADMIN_RESET:-}
     volumes:
       - uploads:/data/uploads
+    logging: *log
+    # Lần hỏi đầu cũng là lúc migration chạy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
 
   caddy:
     image: caddy:2-alpine
+    logging: *log
     restart: unless-stopped
     depends_on:
       - web

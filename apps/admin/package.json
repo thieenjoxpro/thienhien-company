@@ -13,6 +13,7 @@
     "check:dead": "knip",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "thu-khoi": "node scripts/thu-khoi.mjs",
     "verify": "pnpm lint && pnpm lint:css && pnpm typecheck && pnpm check:slop && pnpm check:dead && pnpm test",
     "verify:full": "pnpm verify && pnpm test:e2e"
   },

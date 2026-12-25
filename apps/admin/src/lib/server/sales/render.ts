@@ -1,13 +1,14 @@
 // Chụp phiếu thành PDF A5 và ảnh PNG bằng Chromium headless mở chính trang /phieu/[id], để in, ảnh, PDF khớp nhau.
 // VPS 2 GB RAM: một trình duyệt dùng chung cả tiến trình, mỗi yêu cầu một trang rồi đóng, tối đa 2 yêu cầu cùng lúc,
-// mỗi lần tối đa 20 giây. Docker đặt CHROMIUM_PATH tới Chromium của hệ điều hành; trên máy dev dùng Chromium của Playwright.
+// mỗi lần tối đa 20 giây, 5 phút không ai cần thì tắt để trả RAM. Docker đặt CHROMIUM_PATH tới Chromium của hệ điều hành; trên máy dev dùng Chromium của Playwright.
 import type { Browser } from "playwright-core";
 import { receiptHeader, receiptToken } from "./access";
 
 const MAX_PARALLEL = 2;
 const TIMEOUT_MS = 20_000;
+const IDLE_MS = 5 * 60_000;
 
-const shared = globalThis as { __thBrowser?: Promise<Browser>; __thRenderSlots?: { busy: number; queue: (() => void)[] } };
+const shared = globalThis as { __thBrowser?: Promise<Browser>; __thRenderSlots?: { busy: number; queue: (() => void)[] }; __thIdle?: NodeJS.Timeout };
 const slots = (shared.__thRenderSlots ??= { busy: 0, queue: [] });
 
 const launch = async (): Promise<Browser> => {
@@ -28,6 +29,17 @@ async function browser(): Promise<Browser> {
   return shared.__thBrowser;
 }
 
+/** Tắt Chromium khi rảnh đủ lâu. Bỏ tham chiếu trước khi đóng, nên yêu cầu tới đúng lúc đó tự mở Chromium mới. */
+function closeWhenIdle() {
+  clearTimeout(shared.__thIdle);
+  shared.__thIdle = setTimeout(() => {
+    if (slots.busy > 0) return;
+    const pending = shared.__thBrowser;
+    delete shared.__thBrowser;
+    pending?.then((idle) => idle.close()).catch(() => undefined);
+  }, IDLE_MS).unref();
+}
+
 async function withSlot<T>(run: () => Promise<T>): Promise<T> {
   if (slots.busy >= MAX_PARALLEL) await new Promise<void>((resolve) => slots.queue.push(resolve));
   slots.busy += 1;
@@ -36,6 +48,7 @@ async function withSlot<T>(run: () => Promise<T>): Promise<T> {
   } finally {
     slots.busy -= 1;
     slots.queue.shift()?.();
+    closeWhenIdle();
   }
 }
 

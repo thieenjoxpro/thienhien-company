@@ -1,4 +1,5 @@
-# docs/PLAN.md mục 9.7: verify:full trên mọi PR; luật --production chỉ trên main.
+# docs/PLAN.md mục 9.7: verify:full trên mọi PR; luật --production chỉ trên main, ở job riêng để nhìn là biết
+# main đỏ vì còn dữ liệu mẫu (job production) hay vì hỏng thật (job verify).
 name: CI
 
 on:
@@ -27,8 +28,19 @@ jobs:
       - name: verify:full (trang quản lý)
         working-directory: apps/admin
         run: pnpm verify:full
+
+  production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Luật production
-        if: github.ref == 'refs/heads/main'
         working-directory: apps/catalogue
         run: |
           pnpm check:slop --production

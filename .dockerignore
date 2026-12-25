@@ -10,3 +10,4 @@
 .env
 *.md
 !apps/catalogue/src/data/*.md
+sao-luu

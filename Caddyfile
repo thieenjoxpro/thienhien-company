@@ -12,5 +12,11 @@
 # Trang quản lý
 {$ADMIN_DOMAIN} {
 	encode zstd gzip
+	# Không cho trang khác nhúng trang quản lý vào khung để lừa bấm
+	header {
+		X-Frame-Options DENY
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
 	reverse_proxy admin:3000
 }

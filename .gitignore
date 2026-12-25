@@ -16,3 +16,6 @@ blob-report/
 Thumbs.db
 .data/
 .env
+
+# Bản sao lưu dữ liệu thật (scripts/sao-luu.sh)
+sao-luu

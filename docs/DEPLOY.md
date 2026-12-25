@@ -37,27 +37,41 @@ git pull
 docker compose up -d --build
 ```
 
-Dữ liệu và ảnh nằm trong volume nên không mất khi build lại. Thay đổi cấu trúc bảng (migration) tự chạy khi `admin` khởi động; đã chạy rồi thì không quay lại bản cũ được, nên sao lưu trước khi cập nhật.
+Muốn biết bản vừa chạy có ổn không: `docker compose ps` (cả ba dịch vụ phải `healthy`). Trước khi giao cho xưởng dùng thì chạy thêm `pnpm --filter admin thu-khoi`, lệnh này bán thử một đơn rồi huỷ; các biến cần đặt ghi ở đầu `apps/admin/scripts/thu-khoi.mjs`.
 
-## Sao lưu
+Dữ liệu và ảnh nằm trong volume nên không mất khi build lại. Thay đổi cấu trúc bảng (migration) tự chạy khi `admin` khởi động; đã chạy rồi thì không quay lại bản cũ được, nên chạy `scripts/sao-luu.sh` trước khi cập nhật.
 
-```bash
-docker compose exec db pg_dump -U thienhien thienhien > sao-luu.sql
-docker run --rm -v ecomerce_uploads:/data -v "$PWD":/out alpine tar czf /out/anh.tgz -C /data .
-```
-
-File PDF hoá đơn nằm trong cùng volume `uploads` (thư mục `invoices`) nên `anh.tgz` đã gồm cả hoá đơn; giữ file sao lưu này như giấy tờ, không đưa lên nơi công khai.
-
-Tên volume có tiền tố là tên thư mục chứa `docker-compose.yml` (xem bằng `docker volume ls`).
-
-## Đổi mật khẩu quản trị
-
-`ADMIN_USERNAME`, `ADMIN_PASSWORD` chỉ có tác dụng khi database chưa có tài khoản. Để đặt lại: sửa `ADMIN_PASSWORD` trong `.env`, rồi
+## Sao lưu và khôi phục
 
 ```bash
-docker compose exec db psql -U thienhien -d thienhien -c "DELETE FROM admin_users"
-docker compose up -d --force-recreate admin
+scripts/sao-luu.sh
 ```
+
+Mỗi lần chạy tạo một thư mục `sao-luu/<ngày-giờ>` gồm `database.dump` (PostgreSQL) và `anh.tgz` (ảnh sản phẩm, PDF hoá đơn), đọc thử lại rồi mới tính là xong, và giữ 14 bản gần nhất. Đổi chỗ để bằng `BACKUP_DIR`, số bản giữ bằng `BACKUP_KEEP`. Chạy mỗi đêm lúc 2 giờ: `crontab -e` rồi thêm dòng
+
+```
+0 2 * * * /đường/dẫn/tới/repo/scripts/sao-luu.sh >> /var/log/thienhien-sao-luu.log 2>&1
+```
+
+Bản sao lưu nằm cùng VPS thì mất VPS là mất cả hai: mỗi tuần chép thư mục `sao-luu` về máy khác. Trong đó có tên, số điện thoại, công nợ của khách, nên giữ như giấy tờ, không đưa lên nơi công khai.
+
+Khôi phục, thay toàn bộ dữ liệu đang có:
+
+```bash
+scripts/khoi-phuc.sh sao-luu/20261225-020000
+```
+
+Lệnh hỏi lại trước khi làm, tự sao lưu dữ liệu đang có, tắt `web` và `admin` trong lúc nạp rồi bật lại. `scripts/thu-sao-luu.sh` thử cả hai chiều trên một stack thử (CI chạy file này); đừng chạy nó trên VPS đang dùng thật.
+
+## Tài khoản
+
+Thêm người, đổi mật khẩu, tắt tài khoản ở mục **Tài khoản** của trang quản lý. `ADMIN_USERNAME`, `ADMIN_PASSWORD` trong `.env` chỉ có tác dụng khi database chưa có tài khoản nào.
+
+Quên mật khẩu mà không còn ai đăng nhập được:
+
+1. Thêm vào `.env` dòng `ADMIN_RESET=<tên>:<mật khẩu mới>` (mật khẩu từ 8 ký tự). Tên chưa có thì được tạo, tài khoản đang tắt thì được bật lại.
+2. `docker compose up -d admin`, rồi đăng nhập bằng mật khẩu mới.
+3. Xoá dòng đó khỏi `.env` và chạy lại `docker compose up -d admin`. Còn dòng này thì mỗi lần khởi động mật khẩu lại bị đặt về như trong `.env`.
 
 ## Chạy trên máy, không cần Docker
 
@@ -77,9 +91,9 @@ CATALOGUE_SERVER=1 DATABASE_URL=pglite://.data/pg UPLOAD_DIR=.data/uploads ADMIN
 
 ## Bán hàng, phiếu, Excel
 
-Khu xưởng (`/ban-hang`, `/don-hang`, `/khach-hang`, `/cong-no`, `/kho`, `/hoa-don`) nằm trong trang quản lý, dùng chung đăng nhập.
+Khu xưởng (`/ban-hang`, `/don-hang`, `/khach-hang`, `/cong-no`, `/kho`, `/hoa-don`, `/chi-tieu`, `/tong-ket`) nằm trong trang quản lý, dùng chung đăng nhập.
 
-- **Phiếu PDF, ảnh PNG** do Chromium headless trong container chụp từ trang `/phieu/<số đơn>`. Image `admin` cài sẵn Chromium khớp `playwright-core` (lệnh `playwright-core install --with-deps chromium-headless-shell` trong `Dockerfile`), nên image nặng thêm khoảng 300 MB. Chromium chỉ mở khi có người bấm Gửi Zalo hoặc Tải PDF lần đầu, dùng chung một trình duyệt, tối đa 2 phiếu cùng lúc; RAM thêm khoảng 150 đến 250 MB khi đang chạy.
+- **Phiếu PDF, ảnh PNG** do Chromium headless trong container chụp từ trang `/phieu/<số đơn>`. Image `admin` cài sẵn Chromium khớp `playwright-core` (lệnh `playwright-core install --with-deps chromium-headless-shell` trong `Dockerfile`), nên image nặng thêm khoảng 300 MB. Chromium chỉ mở khi có người bấm Gửi Zalo hoặc Tải PDF lần đầu, dùng chung một trình duyệt, tối đa 2 phiếu cùng lúc; RAM thêm khoảng 150 đến 250 MB khi đang chạy; 5 phút không ai cần thì tự tắt.
 - **Mã VietQR trên phiếu**: điền Mã ngân hàng (BIN), Số tài khoản, Tên chủ tài khoản ở trang quản lý, mục Thông tin xưởng. Thiếu thì phiếu không có QR. QR sinh ngay trong máy chủ, không gọi dịch vụ ngoài, nên VPS chặn mạng vẫn in được.
 - **In phiếu** dùng hộp in của trình duyệt, khổ A5 dọc; máy in A4 thì chọn "Vừa trang" hoặc in 2 phiếu trên một tờ.
 - **Excel**: nút "Tải file Excel" ở danh sách khách, sổ nợ của từng khách, danh sách đơn, công nợ, hoá đơn đã xuất, sản phẩm. Nhập mặt hàng từ Excel ở `/san-pham/nhap`.
@@ -98,7 +112,7 @@ Dự án Vercel `thienhien-quanly`, thư mục gốc `apps/admin`, mỗi lần p
 ## Bảo mật đã có
 
 - Mật khẩu băm bằng scrypt có salt; database không lưu mật khẩu gốc.
-- Phiên đăng nhập là token ngẫu nhiên trong cookie `httpOnly`, `SameSite=Lax`, `Secure`; database chỉ lưu SHA-256 của token; hết hạn sau 14 ngày.
+- Phiên đăng nhập là token ngẫu nhiên trong cookie `httpOnly`, `SameSite=Lax`, `Secure`; database chỉ lưu SHA-256 của token; hết hạn sau 90 ngày, hoặc ngay khi đổi mật khẩu hay tắt tài khoản.
 - Sai mật khẩu 5 lần thì khoá tên đăng nhập đó 10 phút.
 - Mọi server action của trang quản lý kiểm phiên trước khi ghi.
 - PostgreSQL không mở cổng ra ngoài, chỉ `web` và `admin` trong mạng nội bộ của compose gọi được.
