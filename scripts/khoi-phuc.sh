@@ -13,7 +13,7 @@ if [ "${2:-}" != "--co" ]; then
 fi
 
 echo "Sao lưu dữ liệu đang có trước."
-scripts/sao-luu.sh
+BACKUP_KEEP=100000 scripts/sao-luu.sh # chưa dọn bản cũ: bản sắp khôi phục có thể chính là bản cũ nhất
 docker compose stop web admin
 trap 'docker compose up -d web admin' EXIT # dù khôi phục lỗi thì cũng bật trang trở lại
 docker compose exec -T db psql -q -U thienhien -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS thienhien WITH (FORCE)" -c "CREATE DATABASE thienhien OWNER thienhien"

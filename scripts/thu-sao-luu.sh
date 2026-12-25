@@ -4,12 +4,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export BACKUP_DIR="$(mktemp -d)"
+export BACKUP_KEEP=1 # bản đem khôi phục luôn là bản cũ nhất sắp bị dọn
 sql() { docker compose exec -T db psql -qtA -U thienhien -d thienhien -v ON_ERROR_STOP=1 -c "$1"; }
 upload() { docker compose exec -T admin sh -c "$1"; }
 
 sql "INSERT INTO customers (name, kind, opening_debt, opening_at) VALUES ('Khách thử sao lưu', 'si', 123456, now())"
 upload "echo dau-thu > /data/uploads/dau-thu.txt"
-scripts/sao-luu.sh
+# Chiếm sẵn tên của giây này và hai giây sau: bản sao lưu phải ra thư mục riêng, không lồng vào thư mục đã có
+taken=()
+for i in 0 1 2; do taken+=("$BACKUP_DIR/$(date -d "+$i sec" +%Y%m%d-%H%M%S)"); done
+mkdir -p "${taken[@]}"
+BACKUP_KEEP=10 scripts/sao-luu.sh
+rmdir "${taken[@]}" || { echo "RỚT: bản sao lưu nằm lồng trong thư mục đã có"; exit 1; }
 saved="$(ls -d "$BACKUP_DIR"/20*)"
 sql "UPDATE customers SET opening_debt = 1 WHERE name = 'Khách thử sao lưu'"
 upload "rm /data/uploads/dau-thu.txt && echo thua > /data/uploads/thua.txt"
