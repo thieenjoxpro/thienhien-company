@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SaleScreen } from "../../src/components/sales/SaleScreen";
+import { emptySale, type SaleState } from "../../src/lib/sales/sale-state";
 import type { CustomerContext, SaleCustomer, SaleProduct } from "../../src/lib/sales/types";
 
 const server = vi.hoisted(() => ({
@@ -10,7 +11,7 @@ const server = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: server.push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: server.push }), usePathname: () => "/ban-hang" }));
 vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("../../src/actions/sales", () => ({
   loadCustomerContext: vi.fn(async () => server.context),
@@ -26,8 +27,15 @@ const products: SaleProduct[] = [
 const walkIn: SaleCustomer = { id: 1, name: "Khách lẻ", phone: null, kind: "le", walkIn: true };
 const hung: SaleCustomer = { id: 2, name: "Anh Hùng", phone: "0901 234 567", kind: "si", walkIn: false };
 
-const renderScreen = () =>
-  render(<SaleScreen products={products} customers={[walkIn, hung]} frequent={[walkIn, hung]} top={products} user="chu-xuong" initial={null} />);
+const renderScreen = (initial: SaleState | null = null) =>
+  render(<SaleScreen products={products} customers={[walkIn, hung]} frequent={[walkIn, hung]} top={products} user="chu-xuong" initial={initial} />);
+
+const KEY = "th-ban-hang-nhap:chu-xuong";
+const cart = () => screen.getByRole("list", { name: "Hàng trong đơn" });
+/** Dòng của một mặt hàng trong đơn. */
+const row = (name: string) => within(within(cart()).getByText(name).closest("li") as HTMLElement);
+const tile = (name: string) => fireEvent.click(within(screen.getByRole("list", { name: "Mặt hàng hay bán" })).getByText(name));
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 const flush = () => act(async () => {});
 
@@ -54,20 +62,22 @@ describe("màn bán hàng", () => {
     expect(screen.getByRole("button", { name: "Đổi khách" })).toBeTruthy();
   });
 
-  it("Bán giống lần trước điền đúng dòng, giá theo giá gợi ý, hiện Lần trước bán", async () => {
+  it("Bán giống lần trước điền đúng dòng, giá theo giá gợi ý, hiện giá lần trước", async () => {
     renderScreen();
     fireEvent.click(screen.getByText("Anh Hùng"));
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Bán giống lần trước" }));
-    const lines = within(screen.getByRole("list", { name: "Hàng trong đơn" })).getAllByRole("listitem");
-    expect(lines).toHaveLength(2);
-    expect(within(lines[0] as HTMLElement).getByLabelText("Số lượng")).toHaveProperty("value", "5");
-    expect(within(lines[0] as HTMLElement).getByLabelText("Đơn giá")).toHaveProperty("value", "17.000");
-    expect(within(lines[0] as HTMLElement).getByText("Lần trước bán: 17.000 đ")).toBeTruthy();
+    // dòng mới nhất nằm trên cùng, số thứ tự vẫn theo lúc thêm
+    expect(within(cart()).getAllByRole("listitem").map((li) => li.textContent?.slice(0, 1))).toEqual(["2", "1"]);
+    const hinge = row("Bản lề cối 16 ly");
+    expect(hinge.getByLabelText("Số lượng")).toHaveProperty("value", "5");
+    expect(hinge.getByLabelText("Đơn giá")).toHaveProperty("value", "17.000");
+    expect(hinge.getByText("Lần trước: 17.000 đ")).toBeTruthy();
     // pano không có trong lastPrices của khách: dùng giá bảng
-    expect(within(lines[1] as HTMLElement).getByLabelText("Đơn giá")).toHaveProperty("value", "120.000");
+    const pano = row("Pano dập trống đồng");
+    expect(pano.getByLabelText("Đơn giá")).toHaveProperty("value", "120.000");
     // pano bán 2 tấm, kho còn 1: cảnh báo vàng, không chặn
-    expect(within(lines[1] as HTMLElement).getByText(/Kho chỉ còn 1 tấm/)).toBeTruthy();
+    expect(pano.getByText("Kho chỉ còn 1 tấm")).toBeTruthy();
   });
 
   it("nút cộng trừ đổi số lượng và thành tiền ngay", () => {
@@ -78,15 +88,15 @@ describe("màn bán hàng", () => {
     expect(screen.getByLabelText("Số lượng")).toHaveProperty("value", "3");
     fireEvent.click(screen.getByRole("button", { name: "Bớt 1 cái" }));
     expect(screen.getByLabelText("Số lượng")).toHaveProperty("value", "2");
-    expect(screen.getByText("Thành tiền: 36.000 đ")).toBeTruthy();
+    expect(row("Bản lề cối 16 ly").getByText("36.000 đ")).toBeTruthy();
   });
 
   it("số bằng chữ hiện ngay dưới ô tiền và dưới tổng tiền", () => {
     renderScreen();
     fireEvent.click(screen.getByText("Khách lẻ"));
     fireEvent.click(screen.getByText("Tôn phẳng 1 ly"));
-    fireEvent.change(screen.getByLabelText("Giảm giá (nếu có)"), { target: { value: "20000", selectionStart: 5 } });
-    expect(screen.getByLabelText("Giảm giá (nếu có)")).toHaveProperty("value", "20.000");
+    fireEvent.change(screen.getByLabelText("Giảm giá"), { target: { value: "20000", selectionStart: 5 } });
+    expect(screen.getByLabelText("Giảm giá")).toHaveProperty("value", "20.000");
     expect(screen.getByText("Hai mươi nghìn đồng")).toBeTruthy();
     expect(screen.getAllByText("Năm trăm nghìn đồng").length).toBeGreaterThanOrEqual(1);
     fireEvent.click(screen.getByRole("button", { name: "Chưa trả" }));
@@ -99,13 +109,106 @@ describe("màn bán hàng", () => {
     fireEvent.click(screen.getByText("Tôn phẳng 1 ly"));
     await act(async () => vi.advanceTimersByTime(600));
     first.unmount();
-    expect(window.localStorage.getItem("th-ban-hang-nhap:chu-xuong")).toContain("TH-TN02");
+    expect(window.localStorage.getItem(KEY)).toContain("TH-TN02");
     renderScreen();
     await flush();
     expect(screen.getByText("Đang tiếp tục đơn chưa xong.")).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "Hàng trong đơn" })).getByText(/Tôn phẳng 1 ly/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Bỏ đơn này" }));
     expect(screen.queryByRole("list", { name: "Hàng trong đơn" })).toBeNull();
+    expect(window.localStorage.getItem(KEY)).toBeNull(); // xoá ngay, không đợi hẹn giờ
+    // bỏ nhầm thì lấy lại được, không cần hỏi trước khi bỏ
+    press("Lấy lại đơn này");
+    expect(row("Tôn phẳng 1 ly").getByLabelText("Số lượng")).toHaveProperty("value", "1");
+  });
+
+  it("nháp kiểu cũ (một đơn) vẫn mở lại được", () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ v: 1, state: { customerId: 1, lines: [{ sku: "TH-TN02", quantity: "2", price: "520.000" }], discount: "", paidMode: "full", paid: "", note: "" } }));
+    renderScreen();
+    expect(screen.getByText("Đang tiếp tục đơn chưa xong.")).toBeTruthy();
+    expect(row("Tôn phẳng 1 ly").getByLabelText("Số lượng")).toHaveProperty("value", "2");
+  });
+
+  it("nhiều đơn cùng lúc: mỗi đơn giữ hàng, khách và lỗi riêng; chốt một đơn thì đơn kia còn nguyên", async () => {
+    server.submit.mockResolvedValue({ ok: true, id: 8, warnings: [] });
+    renderScreen();
+    tile("Tôn phẳng 1 ly");
+    press("Xong, in phiếu"); // thiếu khách: Đơn 1 có lỗi
+    expect(screen.getByText("Chưa chọn khách.")).toBeTruthy();
+    press("Thêm đơn");
+    expect(screen.getByRole("button", { name: "Đơn 2" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("Chưa chọn khách.")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Hàng trong đơn" })).toBeNull();
+    fireEvent.click(screen.getByText("Khách lẻ"));
+    tile("Bản lề cối 16 ly");
+    press("Đơn 1");
+    expect(within(cart()).queryByText("Bản lề cối 16 ly")).toBeNull();
+    expect(row("Tôn phẳng 1 ly")).toBeTruthy();
+    press("Đơn 2");
+    press("Xong, in phiếu");
+    await flush();
+    await act(async () => vi.advanceTimersByTime(600));
+    expect(server.submit).toHaveBeenCalledWith(expect.objectContaining({ lines: [{ sku: "TH-BL03", quantity: 1, unitPrice: 18_000 }] }));
+    const draft = window.localStorage.getItem(KEY);
+    expect(draft).toContain("TH-TN02");
+    expect(draft).not.toContain("TH-BL03");
+  });
+
+  it("tạo lại từ đơn cũ khi đang có đơn dở: mở thành đơn mới, không đè nháp", () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ v: 2, book: { active: 1, tabs: [{ id: 1, state: { ...emptySale, customerId: 1, lines: [{ sku: "TH-TN02", quantity: "2", price: "520.000" }] } }] } }));
+    renderScreen({ ...emptySale, customerId: 2, lines: [{ sku: "TH-PN04", quantity: "3", price: "120.000" }] });
+    expect(row("Pano dập trống đồng").getByLabelText("Số lượng")).toHaveProperty("value", "3");
+    press("Đơn 1");
+    expect(row("Tôn phẳng 1 ly").getByLabelText("Số lượng")).toHaveProperty("value", "2");
+  });
+
+  it("chọn hàng trước, chọn khách sau: điền lại giá của khách, giá người bán tự gõ thì giữ", async () => {
+    renderScreen();
+    tile("Bản lề cối 16 ly");
+    tile("Tôn phẳng 1 ly");
+    expect(row("Bản lề cối 16 ly").getByLabelText("Đơn giá")).toHaveProperty("value", "18.000");
+    fireEvent.change(row("Tôn phẳng 1 ly").getByLabelText("Đơn giá"), { target: { value: "500000", selectionStart: 6 } });
+    fireEvent.click(screen.getByText("Anh Hùng"));
+    await flush();
+    expect(row("Bản lề cối 16 ly").getByLabelText("Đơn giá")).toHaveProperty("value", "17.000");
+    expect(row("Tôn phẳng 1 ly").getByLabelText("Đơn giá")).toHaveProperty("value", "500.000");
+  });
+
+  it("khách đưa tờ chẵn: hiện tiền thừa, đơn chỉ ghi đúng tổng; khách sỉ được chọn trừ vào nợ", async () => {
+    server.submit.mockResolvedValue({ ok: false, errors: {} });
+    renderScreen();
+    fireEvent.click(screen.getByText("Khách lẻ"));
+    tile("Bản lề cối 16 ly");
+    press("50.000");
+    expect(screen.getByText("Tiền thừa trả khách: 32.000 đ")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Trừ vào nợ" })).toBeNull(); // khách vãng lai không có sổ nợ
+    press("Xong, in phiếu");
+    await flush();
+    expect(server.submit).toHaveBeenLastCalledWith(expect.objectContaining({ paid: 18_000, method: "tien-mat" }));
+    press("Đổi khách");
+    fireEvent.click(screen.getByText("Anh Hùng"));
+    await flush();
+    press("50.000"); // giá của khách này là 17.000
+    press("Trừ vào nợ");
+    expect(screen.getByText("Trừ vào nợ: 33.000 đ")).toBeTruthy();
+    press("Chuyển khoản");
+    expect(screen.queryByRole("button", { name: "50.000" })).toBeNull();
+    press("Xong, in phiếu");
+    await flush();
+    expect(server.submit).toHaveBeenLastCalledWith(expect.objectContaining({ paid: 50_000, method: "chuyen-khoan" }));
+  });
+
+  it("ô Tìm hàng: Enter thêm kết quả trên cùng, gõ đúng mã thì ra đúng mặt hàng đó", () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+    renderScreen();
+    const search = screen.getByLabelText("Tìm hàng");
+    fireEvent.change(search, { target: { value: "th-tn02" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(row("Tôn phẳng 1 ly").getByLabelText("Số lượng")).toHaveProperty("value", "1");
+    expect(search).toHaveProperty("value", "");
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: "khong co gi" } });
+    expect(screen.getByText("Không thấy mặt hàng nào như vậy.")).toBeTruthy();
   });
 
   it("lỗi hiện cạnh trường, không tự mất, hết khi đã sửa; không gọi máy chủ khi còn lỗi", async () => {
@@ -137,7 +240,7 @@ describe("màn bán hàng", () => {
     fireEvent.click(screen.getByRole("button", { name: "Đang lưu" }));
     await flush();
     expect(server.submit).toHaveBeenCalledTimes(1);
-    expect(window.localStorage.getItem("th-ban-hang-nhap:chu-xuong")).toBeNull();
+    expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
   it("máy chủ không trả lời: báo lỗi nằm yên, đơn còn nguyên, bấm lại được", async () => {
@@ -171,8 +274,8 @@ describe("màn bán hàng", () => {
     await act(async () => vi.advanceTimersByTime(600));
     fireEvent.click(screen.getByRole("button", { name: "Xong, in phiếu" }));
     await flush();
-    expect(server.submit).toHaveBeenCalledWith({ customerId: 1, lines: [{ sku: "TH-BL03", quantity: 1, unitPrice: 18_000 }], discount: 0, paid: 18_000, note: "" });
+    expect(server.submit).toHaveBeenCalledWith({ customerId: 1, lines: [{ sku: "TH-BL03", quantity: 1, unitPrice: 18_000 }], discount: 0, paid: 18_000, method: "tien-mat", note: "" });
     expect(server.push).toHaveBeenCalledWith("/don-hang/42?moi=1");
-    expect(window.localStorage.getItem("th-ban-hang-nhap:chu-xuong")).toBeNull();
+    expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 });

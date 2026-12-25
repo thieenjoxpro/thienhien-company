@@ -42,7 +42,7 @@ describe("bán hàng trên database (PGlite)", () => {
     await createStockReceipt({ source: "xuong-lam", supplier: "", note: "", lines: [{ sku: a.sku, quantity: 10, unitCost: 0 }] }, products, "chu-xuong");
     const t1 = new Date("2026-11-01T03:00:00Z");
     const result = await createOrder(
-      { customerId: hung, lines: [{ sku: a.sku, quantity: 4, unitPrice: 250_000 }, { sku: b.sku, quantity: 1.5, unitPrice: 100_001 }], discount: 50_000, paid: 500_000 },
+      { customerId: hung, lines: [{ sku: a.sku, quantity: 4, unitPrice: 250_000 }, { sku: b.sku, quantity: 1.5, unitPrice: 100_001 }], discount: 50_000, paid: 500_000, method: "chuyen-khoan" },
       products,
       "chu-xuong",
       t1,
@@ -51,7 +51,7 @@ describe("bán hàng trên database (PGlite)", () => {
     if (!result.ok) return;
     expect(result.warnings).toEqual([expect.stringContaining(b.name)]); // b chưa có tồn
     const order = await getOrder(result.id);
-    expect(order).toMatchObject({ subtotal: 1_150_002, discount: 50_000, total: 1_100_002, paid: 500_000, debtBefore: 0 });
+    expect(order).toMatchObject({ subtotal: 1_150_002, discount: 50_000, total: 1_100_002, paid: 500_000, method: "chuyen-khoan", debtBefore: 0 });
     expect(order?.lines.map((l) => [l.name, l.unit, l.quantity, l.amount])).toEqual([
       [a.name, a.unit, 4, 1_000_000],
       [b.name, b.unit, 1.5, 150_002],
@@ -67,6 +67,7 @@ describe("bán hàng trên database (PGlite)", () => {
     if (!result.ok) throw new Error("không lưu được");
     const order = await getOrder(result.id);
     expect(order?.debtBefore).toBe(600_002);
+    expect(order?.method).toBeNull(); // không ghi cách trả, như các đơn có trước bước 004
     expect(await debtOf(hung)).toBe(600_002);
   });
 

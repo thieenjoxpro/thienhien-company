@@ -15,3 +15,14 @@ export function matchCustomer(customer: { name: string; phone: string | null; co
 /** Các khu vực đang dùng, không trùng, theo vần. */
 export const areasOf = (customers: { area: string | null }[]): string[] =>
   [...new Set(customers.flatMap((c) => c.area ?? []))].toSorted((a, b) => a.localeCompare(b, "vi"));
+
+/** Tìm mặt hàng theo tên không dấu hoặc mã; gõ đúng mã thì mã đó đứng đầu. Ô trống thì không ra gì. */
+export function findProducts<P extends { sku: string; name: string }>(products: P[], query: string, limit = 12): P[] {
+  const needle = normalizeVietnamese(query);
+  if (!needle) return [];
+  const exact = (p: P) => Number(normalizeVietnamese(p.sku) === needle);
+  return products
+    .filter((p) => normalizeVietnamese(`${p.sku} ${p.name}`).includes(needle))
+    .toSorted((a, b) => exact(b) - exact(a))
+    .slice(0, limit);
+}

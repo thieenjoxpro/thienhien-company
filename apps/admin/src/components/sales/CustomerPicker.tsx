@@ -3,7 +3,6 @@
 import { formatPrice } from "@thien-hien/shared";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Section } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Status";
 import { dateVN } from "@/lib/sales/dates";
 import { matchCustomer } from "@/lib/sales/search";
@@ -25,13 +24,12 @@ interface Props {
 
 const kindOf = (c: SaleCustomer) => (c.kind === "si" ? "Khách sỉ" : "Khách lẻ");
 
+/** Chọn khách: chưa chọn thì hiện khách quen và ô tìm, chọn rồi thì gọn lại còn tên, nợ cũ và hai nút. */
 export function CustomerPicker({ customers, frequent, selected, context, error, onPick, onClear, onRepeat }: Props) {
   return (
-    <div data-error={error ? "" : undefined}>
-      <Section id="buoc-khach" title="Khách" card>
-        {selected ? <Selected customer={selected} context={context} onClear={onClear} onRepeat={onRepeat} /> : <Choose customers={customers} frequent={frequent} onPick={onPick} />}
-        {error ? <p className="font-semibold text-danger">{error}</p> : null}
-      </Section>
+    <div data-error={error ? "" : undefined} className="flex flex-col gap-3">
+      {error ? <p className="font-semibold text-danger">{error}</p> : null}
+      {selected ? <Selected customer={selected} context={context} onClear={onClear} onRepeat={onRepeat} /> : <Choose customers={customers} frequent={frequent} onPick={onPick} />}
     </div>
   );
 }
@@ -46,30 +44,30 @@ function Selected({ customer, context, onClear, onRepeat }: { customer: SaleCust
   const last = customer.walkIn ? null : context?.lastOrder;
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <p className="text-sale-total font-bold wrap-anywhere">{customer.name}</p>
-        <p className="text-ink-muted">{customer.walkIn ? "Khách vãng lai, trả đủ khi mua" : [kindOf(customer), customer.phone].filter(Boolean).join(" · ")}</p>
-        {customer.walkIn ? null : (
-          <p aria-live="polite">
-            <DebtChip context={context} />
-          </p>
-        )}
-        {last ? (
-          <p id="lan-truoc" className="text-ink-muted">
-            Lần mua trước: ngày {dateVN(last.createdAt)}, {last.lines.length} món
-          </p>
-        ) : null}
-      </div>
-      <div className="action-row">
-        {last ? (
-          <Button variant="secondary" icon="history" onClick={onRepeat} aria-describedby="lan-truoc">
-            Bán giống lần trước
-          </Button>
-        ) : null}
-        <Button variant="secondary" onClick={onClear}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sale-lg font-bold wrap-anywhere">{customer.name}</p>
+          <p className="text-ink-muted">{customer.walkIn ? "Khách vãng lai, trả đủ khi mua" : [kindOf(customer), customer.phone].filter(Boolean).join(" · ")}</p>
+        </div>
+        <Button variant="secondary" fit onClick={onClear}>
           Đổi khách
         </Button>
       </div>
+      {customer.walkIn ? null : (
+        <p aria-live="polite">
+          <DebtChip context={context} />
+        </p>
+      )}
+      {last ? (
+        <div>
+          <Button variant="secondary" icon="history" onClick={onRepeat} aria-describedby="lan-truoc" className="lg:w-full">
+            Bán giống lần trước
+          </Button>
+          <p id="lan-truoc" className="mt-1 text-ink-muted">
+            Lần trước: ngày {dateVN(last.createdAt)}, {last.lines.length} món
+          </p>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -80,18 +78,19 @@ function Choose({ customers, frequent, onPick }: Pick<Props, "customers" | "freq
   const typed = query.trim();
   const found = typed ? customers.filter((c) => matchCustomer(c, query)).slice(0, 8) : [];
   const hasDigit = /\d/.test(query);
+  if (adding) return <NewCustomerForm initialName={hasDigit ? "" : query} initialPhone={hasDigit ? query : ""} onDone={onPick} onCancel={() => setAdding(false)} />;
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Khách hay mua">
+      <ul className="grid grid-cols-2 gap-3" aria-label="Khách hay mua">
         {frequent.map((c) => (
           <li key={c.id}>
             <PickButton title={c.name} note={c.walkIn ? "Không ghi nợ" : (c.phone ?? kindOf(c))} onClick={() => onPick(c)} />
           </li>
         ))}
       </ul>
-      <SearchField label="Tìm khách khác (tên không dấu hoặc số điện thoại)" value={query} onChange={setQuery} />
+      <SearchField label="Tìm khách (tên hoặc số điện thoại)" value={query} onChange={setQuery} />
       {typed && found.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2" aria-label="Khách tìm được">
+        <ul className="grid grid-cols-2 gap-3" aria-label="Khách tìm được">
           {found.map((c) => (
             <li key={c.id}>
               <PickButton title={c.name} note={c.phone ?? kindOf(c)} onClick={() => onPick(c)} />
@@ -100,15 +99,9 @@ function Choose({ customers, frequent, onPick }: Pick<Props, "customers" | "freq
         </ul>
       ) : null}
       {typed && !found.length ? <p>Không thấy khách nào tên hoặc số như vậy.</p> : null}
-      {adding ? (
-        <NewCustomerForm initialName={hasDigit ? "" : query} initialPhone={hasDigit ? query : ""} onDone={onPick} onCancel={() => setAdding(false)} />
-      ) : (
-        <div className="action-row">
-          <Button variant="secondary" icon="plus" onClick={() => setAdding(true)}>
-            Thêm khách mới
-          </Button>
-        </div>
-      )}
+      <Button variant="secondary" icon="plus" onClick={() => setAdding(true)} className="lg:w-full">
+        Thêm khách mới
+      </Button>
     </>
   );
 }

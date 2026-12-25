@@ -161,3 +161,74 @@
     color: var(--color-brand-red);
   }
 }
+
+/*
+ * Màn bán hàng kiểu quầy, dùng từ 1024px (lg:): vừa khít màn hình, bên dưới đầu trang 64px là hai khung tự cuộn riêng.
+ * Hẹp hơn thì các khối xếp dọc, cuộn cả trang.
+ */
+@utility counter-main {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 64px);
+  min-height: 560px;
+}
+
+@utility counter-panes {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 400px);
+  min-height: 0;
+}
+
+/* Đầu màn bán hàng trên điện thoại: cuộn xuống thì chỉ còn hàng cuối (ô tìm hàng) dính lại trên cùng */
+@utility counter-bar {
+  position: sticky;
+  top: -112px;
+  z-index: 40;
+}
+
+/* Menu mở đè lên khung trái của màn bán hàng */
+@utility counter-menu {
+  position: fixed;
+  inset-block: 64px 0;
+  left: 0;
+  z-index: 45;
+  overflow-y: auto;
+}
+
+/* Ô tìm trên nền navy, nhãn nằm trong ô: viền focus ôm cả ô thay vì chỉ ôm phần gõ */
+@utility search-box {
+  &:focus-within {
+    outline: 3px solid var(--color-on-ink);
+    outline-offset: 2px;
+  }
+
+  & > input {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+/* Kết quả tìm hàng: dài quá thì tự cuộn */
+@utility counter-hits {
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+
+/* Hàng hay bán: màn hình thấp thì chỉ hiện một hàng để nhường chỗ cho các dòng của đơn */
+@utility counter-tiles {
+  & > :nth-child(n + 5) {
+    @media (width >= 1024px) and (height < 900px) {
+      display: none;
+    }
+  }
+}
+
+/* Cột của một dòng hàng khi khung đủ rộng: số thứ tự, hàng, số lượng, đơn giá, thành tiền, nút xoá */
+@utility sale-cols {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 168px 140px 124px 96px;
+  column-gap: 12px;
+  align-items: center;
+}

@@ -67,7 +67,7 @@ test("khách sỉ còn nợ: phiếu in nợ cũ, nợ mới, tổng nợ và Vi
   await page.getByLabel("Tên khách").fill(name);
   await page.getByRole("button", { name: "Lưu khách này" }).click();
   await expect(page.getByText("Không nợ cũ")).toBeVisible();
-  await page.getByLabel("Tìm hàng khác (tên không dấu hoặc mã)").fill("ban le coi 16");
+  await page.getByLabel("Tìm hàng").fill("ban le coi 16");
   await page.getByRole("list", { name: "Mặt hàng tìm được" }).getByRole("button").first().click();
   await page.getByLabel("Số lượng").fill("10");
   await expect(page.getByText("Còn nợ thêm: 180.000 đ")).toBeVisible(); // khách sỉ mặc định chưa trả
@@ -77,15 +77,19 @@ test("khách sỉ còn nợ: phiếu in nợ cũ, nợ mới, tổng nợ và Vi
   await page.getByRole("link", { name: "Tạo lại từ đơn này" }).click();
   await expect(page.getByText("Nợ cũ: 180.000 đ")).toBeVisible();
   await page.getByRole("button", { name: "Xoá dòng Bản lề cối 16 ly" }).click();
-  await page.getByLabel("Tìm hàng khác (tên không dấu hoặc mã)").fill("ton phang 1 ly");
-  await page.getByRole("list", { name: "Mặt hàng tìm được" }).getByRole("button").first().click();
+  await page.getByLabel("Tìm hàng").fill("ton phang 1 ly");
+  await page.getByLabel("Tìm hàng").press("Enter");
   await page.getByLabel("Khách trả").fill("200");
   await page.getByRole("button", { name: "Thêm 000" }).click();
   await expect(page.getByLabel("Khách trả")).toHaveValue("200.000");
   await expect(page.getByText("Hai trăm nghìn đồng")).toBeVisible();
+  await page.getByRole("button", { name: "Chuyển khoản" }).click();
+  await page.getByLabel("Ghi chú").fill("Giao sáng mai");
   await page.getByRole("button", { name: "Xong, in phiếu" }).click();
 
   const receipt = page.locator("[data-receipt]");
+  await expect(receipt).toContainText("Khách trả (chuyển khoản)200.000 đ");
+  await expect(receipt).toContainText("Ghi chú: Giao sáng mai");
   await expect(receipt).toContainText("Nợ cũ180.000 đ");
   await expect(receipt).toContainText("Nợ mới (đơn này)320.000 đ");
   await expect(receipt).toContainText("Tổng nợ500.000 đ");
@@ -109,6 +113,81 @@ test("nháp: điền dở, tải lại trang, dữ liệu còn nguyên", async (
   await page.getByRole("button", { name: "Bỏ đơn này" }).click();
   await page.reload();
   await expect(page.getByText("Đang tiếp tục đơn chưa xong.")).toHaveCount(0);
+});
+
+test("quầy: đơn dài vẫn thấy nút chốt và ô tìm hàng, không cuộn ngang, không thừa khoảng trống", async ({ page }, info) => {
+  await page.goto("/ban-hang");
+  const search = page.getByLabel("Tìm hàng");
+  for (const word of ["ban le", "ton", "pano", "mam"]) {
+    for (const i of [0, 1]) {
+      await search.fill(word);
+      await page.getByRole("list", { name: "Mặt hàng tìm được" }).getByRole("button").nth(i).click();
+    }
+  }
+  const lines = page.getByRole("list", { name: "Hàng trong đơn" }).getByRole("listitem");
+  await expect(lines).toHaveCount(8);
+  const submit = page.getByRole("button", { name: "Xong, in phiếu" });
+  if (info.project.name === "desktop") {
+    await expect(lines.first()).toBeInViewport({ ratio: 1 }); // dòng vừa thêm nằm trên cùng
+    await expect(submit).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), "cả trang vừa khít màn hình").toBeLessThanOrEqual(0);
+  }
+  // điện thoại cuộn cả trang, máy tính cuộn trong khung: tới dòng cuối thì ô tìm và nút chốt vẫn còn đó
+  await lines.last().scrollIntoViewIfNeeded();
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  await expectPageBasics(page);
+  await page.screenshot({ path: `test-results/review/ban-hang-dai-${info.project.name}.png` });
+  await page.getByRole("button", { name: "Mở menu" }).click();
+  await expect(page.locator("nav [aria-current=page]")).toHaveText("Bán hàng");
+  await expectPageBasics(page);
+});
+
+/** Phần giữa của nút nằm trên cùng, không bị thanh chốt đơn đè lên. */
+const uncovered = (button: Locator) =>
+  button.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return [0.1, 0.5, 0.9].every((part) => el.contains(document.elementFromPoint(left + width / 2, top + height * part)));
+  });
+
+test("chọn nhanh số tiền: thanh chốt không che nút vừa chạm, và khách có sổ nợ thấy ngay nút Trừ vào nợ", async ({ page }, info) => {
+  await page.goto("/ban-hang");
+  await page.getByRole("button", { name: "Thêm khách mới" }).click();
+  await page.getByLabel("Tên khách").fill(`Chị Lan ${info.project.name}`);
+  await page.getByRole("button", { name: "Lưu khách này" }).click();
+  await expect(page.getByText("Không nợ cũ")).toBeVisible();
+  for (const i of [0, 1, 2]) await tiles(page).nth(i).click();
+  const largest = page.getByRole("group", { name: "Chọn nhanh số tiền" }).getByRole("button").last();
+  await largest.click();
+  await expect(page.getByText(/^Tiền thừa trả khách/)).toBeVisible();
+  expect(await uncovered(largest), "nút vừa chạm").toBe(true);
+  const keep = page.getByRole("button", { name: "Trừ vào nợ" });
+  expect(await uncovered(keep), "nút Trừ vào nợ").toBe(true);
+  await keep.click();
+  await expect(page.getByText(/^Trừ vào nợ: /)).toBeVisible();
+  expect(await uncovered(keep), "nút Trừ vào nợ sau khi chạm").toBe(true);
+});
+
+test("hai đơn cùng lúc: khách sau bán trước, đơn kia còn nguyên cả khi tải lại; tiền thừa trả khách", async ({ page }) => {
+  await page.goto("/ban-hang");
+  await tiles(page).nth(0).click();
+  await page.getByRole("button", { name: "Thêm đơn" }).click();
+  await expect(page.getByRole("list", { name: "Hàng trong đơn" })).toHaveCount(0);
+  await page.getByRole("list", { name: "Khách hay mua" }).getByRole("button", { name: /Khách lẻ/ }).click();
+  await page.getByLabel("Tìm hàng").fill("ban le coi 16");
+  await page.getByLabel("Tìm hàng").press("Enter");
+  await page.getByRole("button", { name: "50.000", exact: true }).click();
+  await expect(page.getByText("Tiền thừa trả khách: 32.000 đ")).toBeVisible();
+  await expectPageBasics(page);
+  await page.getByRole("button", { name: "Xong, in phiếu" }).click();
+  await expect(page.locator("[data-receipt]")).toContainText("Khách trả (tiền mặt)18.000 đ");
+
+  await page.goto("/ban-hang");
+  await expect(page.getByText("Đang tiếp tục đơn chưa xong.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Đơn \d$/ })).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "Hàng trong đơn" }).getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Bỏ đơn này" }).click();
+  await expect(page.getByRole("button", { name: "Lấy lại đơn này" })).toBeVisible();
 });
 
 test("API: chưa đăng nhập 401, đơn không có 404, Excel đúng kiểu và số dòng", async ({ page, playwright, baseURL }) => {

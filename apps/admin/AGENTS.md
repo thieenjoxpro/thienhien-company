@@ -7,7 +7,7 @@
 - Trang ghép từ `src/components/ui/`: `PageHead`, `FilterForm`, `List`/`Row`/`Cell`, `Card`/`Section`/`DangerZone`, `FormSection`/`FormBar`, `Chip`/`Alert`/`Empty`, `Button`, ô nhập trong `Field`. Thiếu kiểu nào thì thêm vào đây rồi mới dùng ở trang.
 - Page trả về fragment gồm các khối; `(quan-ly)/layout.tsx` lo khoảng cách giữa các khối.
 - Dùng lại từ catalogue chỉ qua `catalogue/...` (mục `exports` trong `../catalogue/package.json`), không import đường dẫn tương đối sang app kia (trừ test).
-- Trang mới nằm trong `src/app/(quan-ly)/` và tự gọi `requireAdmin` hoặc `lib/admin/repo` trước khi đọc dữ liệu (layout và page render song song). Server action nằm trong `src/actions/`, dòng đầu là `assertAdmin`, hoặc `assertSales` cho phần cần database (kiểm quyền, kiểm database, trả tên người làm). Thêm trang thì thêm đường dẫn vào test chống lộ dữ liệu trong `tests/e2e/ban-hang.spec.ts`.
+- Trang mới nằm trong `src/app/(quan-ly)/` (riêng màn bán hàng ở `(quay)` vì có khung không menu trái, DEVIATIONS 176) và tự gọi `requireAdmin` hoặc `lib/admin/repo` trước khi đọc dữ liệu (layout và page render song song). Server action nằm trong `src/actions/`, dòng đầu là `assertAdmin`, hoặc `assertSales` cho phần cần database (kiểm quyền, kiểm database, trả tên người làm). Thêm trang thì thêm đường dẫn vào test chống lộ dữ liệu trong `tests/e2e/ban-hang.spec.ts`.
 - `pnpm dev`: không đăng nhập, ghi thẳng vào `../catalogue/src/data` và `../catalogue/public`. Chế độ máy chủ (`CATALOGUE_SERVER=1`): ghi PostgreSQL, bắt buộc đăng nhập. Bản build thường trả 404 mọi trang.
 - Server action nào làm đổi dữ liệu thì gọi `logAction` (`src/lib/server/audit.ts`) sau khi ghi xong; việc mới thì thêm vào `ACTIONS`. Không đưa mật khẩu, token vào nhật ký.
 - Bảng nội dung khai ở `catalogue/server/db`. Bảng tài khoản, bán hàng: thêm một bước mới trong `src/lib/server/migrations/` và khai ở `run.ts`; không sửa bước đã merge.
@@ -25,6 +25,7 @@
 - Người dùng chính là ba mẹ chủ xưởng, lớn tuổi: chữ từ `text-sale` (18px), tổng tiền `text-sale-total`, nút lưu `size="lg"` (56px), nút khác 48px, mọi nút có chữ, lỗi nằm cạnh ô tới khi sửa, không hộp thoại "Bạn có chắc không?" ở luồng bán.
 - SQL nằm trong `src/lib/server/sales/`; tính tiền và kiểm đơn dùng chung client và máy chủ ở `src/lib/sales/order.ts`. Máy chủ tự tính tổng, không nhận tổng từ client.
 - Tồn kho là tổng `stock_moves`: mọi thay đổi tồn là một phát sinh, không có chỗ nào ghi đè số tồn. Nhập kho luôn qua phiếu (`stock-receipts.ts`, kiểm chung ở `src/lib/sales/stock-receipt.ts`), nguồn "Xưởng làm ra" hoặc "Mua về".
+- Màn bán hàng: trạng thái là hàm thuần ở `src/lib/sales/sale-state.ts` (một đơn) và `sale-book.ts` (các đơn đang mở, cũng là dạng nháp). Đổi hình dạng `SaleState` thì nháp cũ trong máy người dùng phải còn đọc được (`draft.ts`).
 - Nợ luôn tính qua `debtOf`, `listCustomers`, `ledger`, `listDebtors`; không tự cộng ở nơi khác.
 - Thêm và sửa nằm ở trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`), huỷ và xoá nằm trong `DangerZone` cuối trang. Danh sách trên điện thoại xếp thành dòng, không để bảng cuộn ngang.
 - Luật về mặt hàng chỉ nằm ở `productFromForm` (`src/lib/admin/product-form.ts`), dùng chung cho form và nhập Excel. Số đo sửa ở các ô quy cách, không ghi thẳng vào `specs`, `filters`, `mainSpec`. Thêm cột Excel: khai ở `import-columns.ts`; test xuất rồi nhập lại phải ra không đổi gì.
