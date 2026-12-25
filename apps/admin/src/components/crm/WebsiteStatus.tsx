@@ -30,7 +30,7 @@ export async function WebsiteStatus() {
         <ul className="flex flex-col gap-2">
           {todo.map((item) => (
             <li key={item} className="flex items-start gap-3">
-              <Icon name="circle-dashed" className="mt-1 size-5 text-ink-muted" />
+              <Icon name="circle-dashed" className="size-5 text-ink-muted line-icon" />
               <span className="min-w-0">{item}</span>
             </li>
           ))}

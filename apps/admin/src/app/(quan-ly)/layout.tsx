@@ -3,6 +3,7 @@ import { Container } from "catalogue/ui/Container";
 import { AdminLinks, TemporaryNotice } from "@/components/admin/AdminFrame";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { requireAdmin } from "@/lib/admin/guard";
+import { largeType } from "@/lib/server/display";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await requireAdmin();
   return (
-    <AdminShell links={<AdminLinks />}>
+    <AdminShell large={await largeType()} links={<AdminLinks />}>
       <Container className="flex flex-col gap-6 py-6 lg:gap-8 lg:py-8 print:block print:p-0">
         <TemporaryNotice />
         {children}

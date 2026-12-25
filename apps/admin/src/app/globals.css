@@ -43,19 +43,48 @@
   --shadow-card: 0 2px 8px rgb(21 23 43 / 8%);
   --shadow-footer: 0 -2px 12px rgb(21 23 43 / 8%);
 
-  /* Tiêu đề Be Vietnam Pro đậm; hero, h1 đến h3 của trang khách chỉ còn dùng trong phiếu in */
-  --text-title: 26px;
-  --text-title--line-height: 34px;
+  /*
+   * Cỡ chữ thường, đúng design gốc. Chế độ chữ lớn đặt lại các biến này trong large-type ở dưới.
+   * Phiếu in dùng body, h2, h3 của trang khách nên không đổi theo chế độ nào: đừng dùng các cỡ này trong Receipt.
+   */
+  --text-title: 22px;
+  --text-title--line-height: 28px;
   --text-title--font-weight: 700;
-  --text-heading: 22px;
-  --text-heading--line-height: 30px;
+  --text-heading: 19px;
+  --text-heading--line-height: 26px;
   --text-heading--font-weight: 700;
-  --text-cta: 20px;
-  --text-cta--line-height: 28px;
+  --text-metric: 20px;
+  --text-metric--line-height: 26px;
+  --text-metric--font-weight: 700;
+  --text-cta: 17px;
+  --text-cta--line-height: 24px;
   --text-cta--font-weight: 700;
+  --text-sale: 15px;
+  --text-sale--line-height: 22px;
+  --text-sale-lg: 18px;
+  --text-sale-lg--line-height: 24px;
+  --text-sale-total: 24px;
+  --text-sale-total--line-height: 30px;
+  --text-meta: 13px;
+  --text-meta--line-height: 18px;
+  --text-field: 15px;
+  --text-field--line-height: 22px;
+
+  /* Chiều cao: field là ô nhập của form, control là nút phụ và ô nằm trong hàng, choice là ô lựa chọn */
+  --spacing-field: 44px;
+  --spacing-control: 44px;
+  --spacing-choice: 52px;
 
   /* Danh sách rộng từ đây trở lên thì thành bảng (ui/List) */
   --container-4xl: 896px;
+}
+
+/* Điện thoại: ô nhập cao 48px, chữ 16px (nhỏ hơn thì iPhone tự phóng to trang khi chạm vào ô) */
+@media (width < 768px) {
+  :root {
+    --spacing-field: 48px;
+    --text-field: 16px;
+  }
 }
 
 /* Phiếu in ra giấy không có bóng của thẻ chứa nó */
@@ -90,6 +119,46 @@
   ::placeholder {
     color: var(--color-ink-muted);
   }
+}
+
+/*
+ * Chế độ chữ lớn cho người lớn tuổi: đặt ở phần tử bọc ngoài của mỗi khung (AdminShell, SaleScreen, PlainPage),
+ * không đặt ở :root để phiếu in và file PDF giữ nguyên. Chữ phụ đậm hơn cho dễ đọc.
+ */
+@utility large-type {
+  --text-title: 26px;
+  --text-title--line-height: 34px;
+  --text-heading: 22px;
+  --text-heading--line-height: 30px;
+  --text-metric: 24px;
+  --text-metric--line-height: 32px;
+  --text-cta: 20px;
+  --text-cta--line-height: 28px;
+  --text-sale: 18px;
+  --text-sale--line-height: 28px;
+  --text-sale-lg: 22px;
+  --text-sale-lg--line-height: 30px;
+  --text-sale-total: 30px;
+  --text-sale-total--line-height: 36px;
+  --text-meta: 18px;
+  --text-meta--line-height: 28px;
+  --text-field: 18px;
+  --text-field--line-height: 28px;
+  --spacing-field: 56px;
+  --spacing-control: 48px;
+  --spacing-choice: 56px;
+  --sale-columns: 168px 140px 124px 96px;
+  --color-ink-muted: color-mix(in srgb, var(--color-ink) 60%, #5b6070);
+}
+
+/* Biểu tượng 20px đứng đầu một đoạn chữ: thẳng giữa dòng đầu ở mọi cỡ chữ */
+@utility line-icon {
+  margin-top: calc((1lh - 20px) / 2);
+}
+
+/* Chừa sẵn một dòng dù chưa có chữ, để chữ hiện ra không đẩy các ô bên dưới */
+@utility hold-line {
+  min-height: 1lh;
 }
 
 /* Bóng của thẻ và của thanh dính đáy */
@@ -228,7 +297,7 @@
 /* Cột của một dòng hàng khi khung đủ rộng: số thứ tự, hàng, số lượng, đơn giá, thành tiền, nút xoá */
 @utility sale-cols {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 168px 140px 124px 96px;
+  grid-template-columns: 28px minmax(0, 1fr) var(--sale-columns, 152px 132px 112px 88px);
   column-gap: 12px;
   align-items: center;
 }

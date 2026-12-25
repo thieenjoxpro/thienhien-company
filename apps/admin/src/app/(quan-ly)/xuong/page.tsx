@@ -35,7 +35,7 @@ export default async function AdminSite({ searchParams }: Props) {
                 <li key={slot} className="grid gap-4 py-6 last:pb-0 lg:grid-cols-3 lg:gap-8">
                   <div>
                     <h3 className="text-sale-lg font-semibold">{label}</h3>
-                    <p className="mt-1 mb-4 text-ink-muted">{note}</p>
+                    <p className="mt-1 mb-4 text-meta text-ink-muted">{note}</p>
                     {photo ? <Photo src={photo.src} alt={photo.alt} ratio={ratio} sizes="(min-width: 1024px) 320px, 100vw" className="rounded-input" /> : <p className="text-ink-muted">Chưa có ảnh; khối dùng ảnh này đang bị bỏ.</p>}
                   </div>
                   <div className="flex flex-col gap-4 lg:col-span-2">

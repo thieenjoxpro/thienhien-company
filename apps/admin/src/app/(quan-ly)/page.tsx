@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BigTasks } from "@/components/crm/BigTasks";
 import { OrderRows } from "@/components/crm/OrderRows";
 import { TodoList } from "@/components/crm/TodoList";
 import { WebsiteStatus } from "@/components/crm/WebsiteStatus";
@@ -13,6 +14,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { loadProducts } from "@/lib/admin/repo";
 import { dateVN, todayVN } from "@/lib/sales/dates";
 import { shortage, stockLevels } from "@/lib/sales/stock-status";
+import { largeType } from "@/lib/server/display";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { listDebtors } from "@/lib/server/sales/debts";
 import { waitingInvoices } from "@/lib/server/sales/invoices";
@@ -26,11 +28,12 @@ export const metadata: Metadata = { title: "Tổng quan" };
 
 /** Tổng quan: mở ra là thấy tiền bán, tiền thu, khách nợ và việc cần làm hôm nay. */
 export default async function AdminHome() {
+  const large = await largeType();
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   return (
     <>
       {salesEnabled() ? (
-        <Workshop />
+        <Workshop large={large} />
       ) : (
         <>
           <PageHead title="Tổng quan" />
@@ -39,12 +42,13 @@ export default async function AdminHome() {
           </Card>
         </>
       )}
-      <WebsiteStatus />
+      {/* Nhắc việc dựng trang web là chuyện của người bảo trì, không bày ra cho người dùng chữ lớn */}
+      {large ? null : <WebsiteStatus />}
     </>
   );
 }
 
-async function Workshop() {
+async function Workshop({ large }: { large: boolean }) {
   const now = new Date();
   const [totals, debtors, reminders, waiting, orders, products, stock, minimums] = await Promise.all([
     salesTotals(now),
@@ -64,13 +68,18 @@ async function Workshop() {
   return (
     <>
       <PageHead title={`Tổng quan ngày ${dateVN(now.toISOString())}`}>
-        <Button variant="primary" icon="shopping-cart" asChild>
-          <Link href="/ban-hang">Bán đơn mới</Link>
-        </Button>
-        <Button variant="secondary" icon="warehouse" asChild>
-          <Link href="/kho/nhap">Nhập kho</Link>
-        </Button>
+        {large ? null : (
+          <>
+            <Button variant="primary" icon="shopping-cart" asChild>
+              <Link href="/ban-hang">Bán đơn mới</Link>
+            </Button>
+            <Button variant="secondary" icon="warehouse" asChild>
+              <Link href="/kho/nhap">Nhập kho</Link>
+            </Button>
+          </>
+        )}
       </PageHead>
+      {large ? <BigTasks /> : null}
       <Stats
         items={[
           { label: "Bán hôm nay", value: formatPrice(totals.soldToday), note: `${totals.ordersToday} đơn, thu ${formatPrice(totals.paidToday)}`, href: "/don-hang" },

@@ -20,13 +20,13 @@ export function PickButton({ title, note, badge, onClick }: Props) {
       type="button"
       onClick={onClick}
       className={cn(
-        "flex h-full min-h-18 w-full flex-col items-start rounded-input border px-4 py-3 text-left text-sale",
+        "flex h-full min-h-16 w-full flex-col items-start rounded-input border px-4 py-3 text-left text-sale",
         note || badge ? "justify-start" : "justify-center",
         badge ? "border-brand-navy bg-booked-tint" : "border-ink-subtle bg-ground hover:bg-surface active:bg-surface",
       )}
     >
       <span className="font-semibold wrap-anywhere">{title}</span>
-      {note ? <span className="text-ink-muted">{note}</span> : null}
+      {note ? <span className="text-meta text-ink-muted">{note}</span> : null}
       {badge ? (
         <span className={cn("inline-flex items-center gap-1 rounded-full bg-brand-navy px-3 font-semibold whitespace-nowrap text-on-ink", note && "mt-2")}>
           <Icon name="check" className="size-4" />

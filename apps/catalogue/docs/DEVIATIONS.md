@@ -261,3 +261,12 @@ Chủ dự án đưa ảnh màn bán hàng của một phần mềm quầy và m
 181. **Ghi chú đơn in trên phiếu**. Cột `orders.note` có từ M15 nhưng chưa có chỗ nhập và chỗ hiện.
 182. **Không làm theo ảnh mẫu**: bảng giá, bán giao hàng, nút quét mã vạch (chưa có dữ liệu hay nghiệp vụ phía sau, không đặt nút không chạy). Ô tìm nhận Enter và ưu tiên đúng mã hàng.
 183. **Chạm nút chọn nhanh số tiền thì cụm nút tự kéo lên khỏi thanh chốt** (`PaymentBox`): lúc đó thanh chốt cao thêm một dòng "Tiền thừa trả khách" và hai nút "Trả lại khách", "Trừ vào nợ" hiện ra bên dưới, không kéo thì chúng nằm khuất dưới thanh chốt, ở 1280×800 lẫn trên điện thoại. Gõ tay vào ô Khách trả thì không tự cuộn.
+
+## Hai cỡ chữ của trang quản lý (26/12/2026)
+
+Chủ dự án muốn giao diện thường theo đúng cỡ chữ của design system, và có bố cục riêng cho người lớn tuổi.
+
+184. **Cỡ thường là mặc định, chữ lớn là lựa chọn của từng máy**: trước đây cả trang quản lý dùng một cỡ phóng to (mục 157 đến 164). Cỡ thường lấy đúng design gốc; cỡ phóng to cũ thành chế độ chữ lớn, chữ phụ đậm hơn. Nhớ bằng cookie chứ không theo tài khoản, vì người nhà có thể dùng chung tài khoản trên nhiều máy.
+185. **Chữ lớn đổi cả bố cục**: trang chủ mở đầu bằng sáu ô việc hay làm, bỏ khối "Trang web"; menu còn sáu mục, phần còn lại trong "Mục khác". Không bớt chức năng nào.
+186. **`setTypeSize` không gọi `assertAdmin`**: trang đăng nhập cũng cần nút này và nó chỉ đặt cookie cỡ chữ cho chính người bấm.
+187. **Tổng tiền ở màn bán hàng 24px**, lớn hơn số liệu 20 của design gốc: đây là con số người bán đọc cho khách.

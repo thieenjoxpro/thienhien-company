@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { cn } from "catalogue/cn";
 import { Button } from "@/components/ui/Button";
 import { draftKey } from "@/lib/sales/draft";
 import type { BookAction } from "@/lib/sales/sale-book";
@@ -18,6 +19,8 @@ import { useCustomerContext, useSaleBook } from "./use-sale";
 import { useSubmit } from "./use-submit";
 
 interface Props {
+  /** Máy đang bật chữ lớn. */
+  large: boolean;
   products: SaleProduct[];
   customers: SaleCustomer[];
   frequent: SaleCustomer[];
@@ -32,7 +35,7 @@ interface Props {
 const STATUS = "flex flex-wrap items-center justify-between gap-3 rounded-input bg-booked-tint px-4 py-2 font-semibold text-booked";
 
 /** Màn bán hàng kiểu quầy: trái là hàng của đơn, phải là khách, tiền và nút chốt. Một màn, không hộp thoại, không bước. */
-export function SaleScreen({ products, customers: initialCustomers, frequent, top, user, initial, links, notice }: Props) {
+export function SaleScreen({ large, products, customers: initialCustomers, frequent, top, user, initial, links, notice }: Props) {
   const { book, state, dispatch, restored, dropped, drop, undo, finish } = useSaleBook(draftKey(user), initial);
   const [customers, setCustomers] = useState(initialCustomers);
   const [current, setCurrent] = useState<string | null>(null);
@@ -75,8 +78,9 @@ export function SaleScreen({ products, customers: initialCustomers, frequent, to
   };
 
   return (
-    <div className="min-h-dvh bg-surface text-sale">
+    <div className={cn("min-h-dvh bg-surface text-sale", large && "large-type")}>
       <CounterBar
+        large={large}
         links={links}
         search={<ProductSearch products={products} priceOf={priceOf} onAdd={add} />}
         tabs={<SaleTabs book={book} locked={saving} onSwitch={(id) => move({ type: "switch", id })} onOpen={() => move({ type: "open" })} />}
@@ -113,7 +117,7 @@ export function SaleScreen({ products, customers: initialCustomers, frequent, to
           </section>
           <div className="max-lg:contents lg:flex lg:min-h-0 lg:flex-col lg:rounded-card lg:bg-ground lg:lift-card">
             <div key={book.active} className="max-lg:contents lg:relative lg:flex lg:min-h-0 lg:grow lg:flex-col lg:gap-4 lg:overflow-y-auto lg:p-4">
-              <CounterPart id="buoc-khach" title="Khách" aside={<p className="text-ink-muted">Người bán: {user}</p>} className="max-lg:order-1">
+              <CounterPart id="buoc-khach" title="Khách" aside={<p className="text-meta text-ink-muted">Người bán: {user}</p>} className="max-lg:order-1">
                 <CustomerPicker customers={customers} frequent={frequent} selected={customer} context={context} error={errors.customer} onPick={pick} onClear={() => dispatch({ type: "customer", id: null })} onRepeat={repeat} />
               </CounterPart>
               <CounterPart id="buoc-tien" title="Tiền" quiet className="max-lg:order-3 lg:border-t lg:border-line lg:pt-4">

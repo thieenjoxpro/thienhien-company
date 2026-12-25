@@ -16,7 +16,7 @@ export type Tone = keyof typeof tones;
 
 export function Chip({ tone, icon, children }: { tone: Tone; icon?: IconName; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex min-h-8 items-center gap-2 rounded-full py-1 pr-3 pl-2 text-sale font-semibold whitespace-nowrap tabular-nums", tones[tone].box)}>
+    <span className={cn("inline-flex min-h-8 items-center gap-2 rounded-full py-1 pr-3 pl-2 text-meta font-semibold whitespace-nowrap tabular-nums", tones[tone].box)}>
       <Icon name={icon ?? tones[tone].icon} className="size-5" />
       {children}
     </span>
@@ -38,7 +38,7 @@ export function Alert({ tone, role, action, className, children }: AlertProps) {
   return (
     <div role={role} className={cn("flex flex-col gap-3 rounded-input p-4 text-sale sm:flex-row sm:items-center sm:justify-between", tones[tone].box, className)}>
       <div className="flex items-start gap-3 font-semibold">
-        <Icon name={tones[tone].icon} className="mt-1 size-5" />
+        <Icon name={tones[tone].icon} className="size-5 line-icon" />
         <div className="min-w-0">{children}</div>
       </div>
       {action}

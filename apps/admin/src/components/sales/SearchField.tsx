@@ -12,7 +12,7 @@ export function SearchField({ label, value, onChange }: { label: string; value: 
         <div className="flex gap-3">
           <input {...a11y} type="search" autoComplete="off" value={value} onChange={(event) => onChange(event.target.value)} className={cn(control(), "min-w-0 grow")} />
           {value ? (
-            <Button variant="secondary" fit className="min-h-14" onClick={() => onChange("")}>
+            <Button variant="secondary" fit className="min-h-field" onClick={() => onChange("")}>
               Xoá chữ
             </Button>
           ) : null}

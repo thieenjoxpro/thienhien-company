@@ -34,7 +34,7 @@ Tên thật trong code khác bản nháp ở V1: migration là `002-crm`; loại
 3. Không thêm thư viện. Cần thêm thì ghi `apps/catalogue/docs/DEVIATIONS.md` (đánh số tiếp từ 152) kèm lý do rồi mới thêm.
 4. Giữ luật sẵn có của repo: `apps/catalogue/AGENTS.md`, file không quá 150 dòng (ESLint `max-lines`), token đóng, không emoji, nhãn nút bắt đầu bằng động từ trong `rules/button-verbs.json`. `orders.ts` đang 141 dòng, `db.ts` 124 dòng: việc mới đặt vào module mới, không nhồi thêm vào hai file này.
 5. Task ghi **(người)** là việc chủ dự án tự làm (VPS, DNS, quét QR, nhập liệu, máy in). Agent dừng và báo khi tới task đó, không làm thay, không bịa dữ liệu.
-6. Mọi màn mới theo đúng kiểu màn bán hàng hiện có: chữ `text-sale` (18px), nút cỡ `sale`/`xl`, vùng chạm từ 44px, màu `danger` chỉ cho nợ, huỷ, lỗi, hết hàng.
+6. Mọi màn mới theo đúng kiểu màn bán hàng hiện có, xem được ở cả cỡ chữ thường và chữ lớn (`apps/admin/design/README.md`), vùng chạm từ 44px, màu `danger` chỉ cho nợ, huỷ, lỗi, hết hàng.
 7. Máy dev (Windows) không có Docker. Mọi thứ về image và compose chỉ kiểm được trên GitHub Actions hoặc VPS.
 
 ## 1. Hiện trạng (đọc từ code ngày 19/12/2026)

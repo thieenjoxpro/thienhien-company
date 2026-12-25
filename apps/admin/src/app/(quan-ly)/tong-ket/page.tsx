@@ -44,7 +44,7 @@ export default async function MonthPage({ searchParams }: Props) {
         <p className="text-heading tabular-nums">
           Thu trừ chi: <span className={left < 0 ? "text-danger" : undefined}>{formatPrice(left)}</span>
         </p>
-        <p className="mt-1 max-w-prose text-ink-muted">Đây là tiền vào trừ tiền ra, chưa phải tiền lãi. Tiền chi chỉ tính các khoản ghi ở trang Chi tiêu, không tự cộng tiền hàng trên phiếu nhập kho.</p>
+        <p className="mt-1 max-w-prose text-meta text-ink-muted">Đây là tiền vào trừ tiền ra, chưa phải tiền lãi. Tiền chi chỉ tính các khoản ghi ở trang Chi tiêu, không tự cộng tiền hàng trên phiếu nhập kho.</p>
       </Card>
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
         <Section id="ban-nhieu" title="Bán nhiều nhất">

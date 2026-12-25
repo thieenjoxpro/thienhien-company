@@ -38,7 +38,7 @@ export function MoneyInput({ label, value, onChange, error, words = true, hint, 
   const dense = layout !== "stack";
   // form thường luôn chừa một dòng cho số bằng chữ: gõ số đầu tiên không làm các ô bên dưới nhảy xuống
   const inWords = amount > 0 ? docSoThanhChu(amount) : null;
-  const below = words ? (dense ? inWords : <span className="block min-h-7">{inWords}</span>) : hint;
+  const below = words ? (dense ? inWords : <span className="block hold-line">{inWords}</span>) : hint;
   return (
     <Field label={label} error={error} hint={below} layout={layout} className={className}>
       {(a11y) => (

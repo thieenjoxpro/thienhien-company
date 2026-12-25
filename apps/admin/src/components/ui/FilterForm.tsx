@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { cn } from "catalogue/cn";
 import { Button } from "./Button";
 
-export const filterBox = "h-12 w-full min-w-0 rounded-input border border-ink-subtle bg-ground px-3 text-sale";
+export const filterBox = "h-field w-full min-w-0 rounded-input border border-ink-subtle bg-ground px-3 text-field";
 
 /** wide: chiếm cả hàng trên điện thoại (ô tìm); các ô còn lại hai ô một hàng. */
 export function FilterField({ id, label, wide = false, children }: { id: string; label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div className={cn("min-w-0 sm:grow sm:basis-40", wide && "col-span-2 sm:basis-64")}>
-      <label htmlFor={id} className="mb-2 block font-semibold">
+      <label htmlFor={id} className="mb-1 block text-meta font-semibold">
         {label}
       </label>
       {children}

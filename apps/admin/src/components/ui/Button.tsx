@@ -10,7 +10,7 @@ const variants = {
   zalo: "border-zalo bg-zalo text-on-ink hover:border-zalo-strong hover:bg-zalo-strong",
 } as const;
 
-const sizes = { md: "h-12 rounded-input px-4 text-sale font-semibold", lg: "h-14 rounded-btn px-6 text-cta" } as const;
+const sizes = { md: "h-control rounded-input px-4 text-sale font-semibold", lg: "h-14 rounded-btn px-6 text-cta" } as const;
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant: keyof typeof variants;

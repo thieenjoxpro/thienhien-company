@@ -5,16 +5,24 @@ import { usePathname } from "next/navigation";
 import { cn } from "catalogue/cn";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
-const GROUPS: { title: string; links: { href: string; label: string; icon: IconName }[] }[] = [
+interface NavLink {
+  href: string;
+  label: string;
+  icon: IconName;
+  /** Việc hay làm: ở chế độ chữ lớn, chỉ các mục này nằm ngay trên menu. */
+  daily?: boolean;
+}
+
+const GROUPS: { title: string; links: NavLink[] }[] = [
   {
     title: "Xưởng",
     links: [
-      { href: "/", label: "Tổng quan", icon: "layout-dashboard" },
-      { href: "/ban-hang", label: "Bán hàng", icon: "shopping-cart" },
-      { href: "/don-hang", label: "Đơn hàng", icon: "receipt-text" },
-      { href: "/khach-hang", label: "Khách hàng", icon: "users" },
-      { href: "/cong-no", label: "Công nợ", icon: "wallet" },
-      { href: "/kho", label: "Kho", icon: "warehouse" },
+      { href: "/", label: "Tổng quan", icon: "layout-dashboard", daily: true },
+      { href: "/ban-hang", label: "Bán hàng", icon: "shopping-cart", daily: true },
+      { href: "/don-hang", label: "Đơn hàng", icon: "receipt-text", daily: true },
+      { href: "/khach-hang", label: "Khách hàng", icon: "users", daily: true },
+      { href: "/cong-no", label: "Công nợ", icon: "wallet", daily: true },
+      { href: "/kho", label: "Kho", icon: "warehouse", daily: true },
       { href: "/hoa-don", label: "Hoá đơn", icon: "file-text" },
       { href: "/chi-tieu", label: "Chi tiêu", icon: "banknote" },
       { href: "/tong-ket", label: "Tổng kết tháng", icon: "chart-column" },
@@ -38,32 +46,47 @@ const GROUPS: { title: string; links: { href: string; label: string; icon: IconN
   },
 ];
 
-/** Menu các trang, dùng chung cho khung thường và khung màn bán hàng. */
-export function AdminNav({ onPick }: { onPick?: () => void }) {
+const ALL = GROUPS.flatMap((group) => group.links);
+const ITEM = "flex min-h-control items-center gap-3 rounded-input px-3";
+
+/** Menu các trang, dùng chung cho khung thường và khung màn bán hàng. Chữ lớn: các mục ít dùng gom vào "Mục khác". */
+export function AdminNav({ large, onPick }: { large: boolean; onPick?: () => void }) {
   const path = usePathname();
-  const active = (href: string) => path === href || path.startsWith(`${href}/`);
+  const active = (href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
+  const list = (links: NavLink[]) => (
+    <ul>
+      {links.map(({ href, label, icon }) => (
+        <li key={href}>
+          <Link href={href} onClick={onPick} aria-current={active(href) ? "page" : undefined} className={cn(ITEM, active(href) ? "bg-brand-red font-semibold text-on-ink" : "hover:bg-surface")}>
+            <Icon name={icon} />
+            {label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+  const rest = ALL.filter((link) => !link.daily);
   return (
     <nav aria-label="Khu quản trị" className="flex flex-col gap-4">
-      {GROUPS.map((group) => (
-        <div key={group.title}>
-          <p className="px-3 pb-1 text-body font-semibold text-ink-muted">{group.title}</p>
-          <ul>
-            {group.links.map(({ href, label, icon }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  onClick={onPick}
-                  aria-current={active(href) ? "page" : undefined}
-                  className={cn("flex min-h-11 items-center gap-3 rounded-input px-3", active(href) ? "bg-brand-red font-semibold text-on-ink" : "hover:bg-surface")}
-                >
-                  <Icon name={icon} />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      {large ? (
+        <>
+          {list(ALL.filter((link) => link.daily))}
+          <details open={rest.some((link) => active(link.href))} className="border-t border-line pt-2">
+            <summary className={cn(ITEM, "cursor-pointer font-semibold hover:bg-surface")}>
+              <Icon name="menu" />
+              Mục khác
+            </summary>
+            {list(rest)}
+          </details>
+        </>
+      ) : (
+        GROUPS.map((group) => (
+          <div key={group.title}>
+            <p className="px-3 pb-1 text-meta font-semibold text-ink-muted">{group.title}</p>
+            {list(group.links)}
+          </div>
+        ))
+      )}
     </nav>
   );
 }

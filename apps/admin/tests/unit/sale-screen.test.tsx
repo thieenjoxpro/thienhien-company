@@ -28,7 +28,7 @@ const walkIn: SaleCustomer = { id: 1, name: "Khách lẻ", phone: null, kind: "l
 const hung: SaleCustomer = { id: 2, name: "Anh Hùng", phone: "0901 234 567", kind: "si", walkIn: false };
 
 const renderScreen = (initial: SaleState | null = null) =>
-  render(<SaleScreen products={products} customers={[walkIn, hung]} frequent={[walkIn, hung]} top={products} user="chu-xuong" initial={initial} />);
+  render(<SaleScreen large={false} products={products} customers={[walkIn, hung]} frequent={[walkIn, hung]} top={products} user="chu-xuong" initial={initial} />);
 
 const KEY = "th-ban-hang-nhap:chu-xuong";
 const cart = () => screen.getByRole("list", { name: "Hàng trong đơn" });

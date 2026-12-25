@@ -27,7 +27,7 @@ interface Props {
   onRemove: () => void;
 }
 
-const STEP = "flex size-12 shrink-0 items-center justify-center rounded-input border border-ink-subtle bg-ground text-heading text-brand-navy hover:bg-surface active:bg-surface";
+const STEP = "flex size-control shrink-0 items-center justify-center rounded-input border border-ink-subtle bg-ground text-heading text-brand-navy hover:bg-surface active:bg-surface";
 
 /** Dòng phụ về giá: giá đã bán cho khách này lần trước, không có thì giá bảng khi đang bán khác giá bảng. */
 function priceNote(price: number, listPrice: number | null | undefined, lastPrice: number | undefined): string | null {
@@ -61,7 +61,7 @@ export function SaleLineRow({ index, line, product, lastPrice, current, errors, 
           <span className="@3xl:hidden">{index + 1}. </span>
           <span>{name}</span>
         </p>
-        <p className="flex flex-wrap gap-x-3 text-ink-muted">
+        <p className="flex flex-wrap gap-x-3 text-meta text-ink-muted">
           <span>{product ? `${line.sku} · ${unit}` : line.sku}</span>
           {note ? <span>{note}</span> : null}
           {over ? (

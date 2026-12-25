@@ -33,7 +33,7 @@ export function PageHead({ title, back, chip, meta, notice, children }: Props) {
             <h1 className="text-title wrap-anywhere">{title}</h1>
             {chip}
           </div>
-          {meta ? <div className="mt-1 text-ink-muted">{meta}</div> : null}
+          {meta ? <div className="mt-1 text-meta text-ink-muted">{meta}</div> : null}
         </div>
         {children ? <div className="action-row lg:shrink-0">{children}</div> : null}
       </div>

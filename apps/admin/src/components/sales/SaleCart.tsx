@@ -35,7 +35,7 @@ export function SaleCart({ state, products, top, lastPrices, current, errors, pr
       <TopProducts top={top} state={state} priceOf={priceOf} onAdd={onAdd} />
       {state.lines.length ? (
         <div className="flex flex-col gap-2 lg:min-h-0 lg:grow">
-          <div aria-hidden="true" className="hidden border-x border-ground px-3 font-semibold text-ink-muted @3xl:sale-cols">
+          <div aria-hidden="true" className="hidden border-x border-ground px-3 text-meta font-semibold text-ink-muted @3xl:sale-cols">
             <span>Số</span>
             <span>Hàng</span>
             <span className="text-center">Số lượng</span>
@@ -99,7 +99,7 @@ function TopProducts({ top, state, priceOf, onAdd }: Pick<Props, "top" | "state"
   if (!top.length) return null;
   return (
     <div className="flex flex-col gap-2 lg:order-1">
-      <p className="font-semibold text-ink-muted">Hàng hay bán</p>
+      <p className="text-meta font-semibold text-ink-muted">Hàng hay bán</p>
       <ul className="grid grid-cols-2 gap-3 counter-tiles sm:grid-cols-4" aria-label="Mặt hàng hay bán">
         {top.map((p) => {
           const badge = chosenText(p, state.lines);

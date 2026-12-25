@@ -5,10 +5,12 @@ import { useState, type ReactNode } from "react";
 import { cn } from "catalogue/cn";
 import { LogoMark } from "catalogue/LogoMark";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { TypeSwitch } from "@/components/admin/TypeSwitch";
 import { Icon } from "@/components/ui/Icon";
 import { BRAND } from "@/lib/brand";
 
 interface Props {
+  large: boolean;
   search: ReactNode;
   tabs: ReactNode;
   /** Xem trang khách, đăng xuất: nằm cuối menu. */
@@ -16,7 +18,7 @@ interface Props {
 }
 
 /** Đầu màn bán hàng: menu gọn lại thành một nút, chỗ còn lại cho ô tìm hàng và các đơn đang mở. */
-export function CounterBar({ search, tabs, links }: Props) {
+export function CounterBar({ large, search, tabs, links }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -41,7 +43,8 @@ export function CounterBar({ search, tabs, links }: Props) {
         <div className="w-full lg:w-auto lg:shrink-0">{tabs}</div>
       </header>
       <div id="menu-quan-ly" className={cn("border-line bg-ground px-3 py-4 lg:w-64 lg:border-r lg:counter-menu", !open && "hidden")}>
-        <AdminNav />
+        <TypeSwitch large={large} className="mb-4 border-b border-line px-3 pb-4" />
+        <AdminNav large={large} />
         <div className="mt-4 border-t border-line px-3 pt-2">{links}</div>
       </div>
     </>

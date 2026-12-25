@@ -13,15 +13,15 @@ interface StatProps {
 }
 
 function Stat({ label, value, note, href, danger = false }: StatProps) {
-  const box = "flex h-full min-h-16 flex-wrap items-baseline justify-between gap-x-4 rounded-card bg-ground p-4 lift-card sm:flex-col sm:flex-nowrap sm:justify-start";
+  const box = "flex h-full min-h-14 flex-wrap items-baseline justify-between gap-x-4 rounded-card bg-ground p-4 lift-card sm:flex-col sm:flex-nowrap sm:justify-start";
   const body = (
     <>
-      <span className="flex items-center gap-1 text-ink-muted sm:w-full sm:justify-between">
+      <span className="flex min-h-5 items-center gap-1 text-meta text-ink-muted sm:w-full sm:justify-between">
         {label}
         {href ? <Icon name="chevron-right" className="size-5" /> : null}
       </span>
-      <span className={cn("text-heading tabular-nums", danger && "text-danger")}>{value}</span>
-      {note ? <span className="w-full text-ink-muted">{note}</span> : null}
+      <span className={cn("text-metric tabular-nums", danger && "text-danger")}>{value}</span>
+      {note ? <span className="w-full text-meta text-ink-muted">{note}</span> : null}
     </>
   );
   return href ? (

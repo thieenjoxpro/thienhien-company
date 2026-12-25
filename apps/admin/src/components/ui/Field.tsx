@@ -19,14 +19,14 @@ interface Shared {
  */
 export type FieldLayout = "stack" | "side" | "column";
 
-/** Kiểu của mọi ô nhập: cao 56px, chữ 18px, viền đỏ khi có lỗi. Ô xếp side, column thấp hơn: 48px. */
+/** Kiểu của mọi ô nhập, viền đỏ khi có lỗi. Ô xếp side, column nằm trong hàng nên cao bằng nút phụ. */
 export const control = (error?: string, layout: FieldLayout = "stack") =>
-  cn("w-full rounded-input border bg-ground text-sale text-ink", layout === "stack" ? "h-14 px-4" : "h-12 px-3", error ? "border-brand-red" : "border-ink-subtle");
+  cn("w-full rounded-input border bg-ground text-field text-ink", layout === "stack" ? "h-field px-4" : "h-control px-3", error ? "border-brand-red" : "border-ink-subtle");
 
 const LAYOUTS = {
-  stack: { frame: "", label: "mb-2 block", box: "" },
+  stack: { frame: "", label: "mb-1 block text-meta", box: "" },
   side: { frame: "flex flex-wrap items-center gap-x-3", label: "w-24 shrink-0", box: "min-w-0 grow basis-0" },
-  column: { frame: "", label: "mb-1 block @3xl:sr-only", box: "" },
+  column: { frame: "", label: "mb-1 block text-meta @3xl:sr-only", box: "" },
 } as const satisfies Record<FieldLayout, object>;
 
 interface FrameProps extends Shared {
@@ -46,13 +46,13 @@ export function Field({ label, hint, error, required, layout = "stack", classNam
       </label>
       <div className={at.box}>{children({ id, "aria-describedby": described || undefined, "aria-invalid": error ? true : undefined })}</div>
       {error ? (
-        <p id={`${id}-error`} className="mt-2 flex w-full items-start gap-2 font-semibold text-danger">
-          <Icon name="circle-alert" className="mt-1 size-5" />
+        <p id={`${id}-error`} className="mt-1 flex w-full items-start gap-2 text-meta font-semibold text-danger">
+          <Icon name="circle-alert" className="size-5 line-icon" />
           <span>{error}</span>
         </p>
       ) : null}
       {hint ? (
-        <div id={`${id}-hint`} className={cn("w-full text-ink-muted", layout === "stack" ? "mt-2" : "mt-1")}>
+        <div id={`${id}-hint`} className={"mt-1 w-full text-meta text-ink-muted"}>
           {hint}
         </div>
       ) : null}
@@ -78,7 +78,7 @@ export function Textarea({ label, hint, error, required, className, ...rest }: S
           {...a11y}
           required={required}
           rows={4}
-          className={cn("block w-full rounded-input border bg-ground px-4 py-3 text-sale text-ink", error ? "border-brand-red" : "border-ink-subtle")}
+          className={cn("block w-full rounded-input border bg-ground px-4 py-3 text-field text-ink", error ? "border-brand-red" : "border-ink-subtle")}
           {...rest}
         />
       )}
@@ -101,7 +101,7 @@ export function Select({ label, hint, error, required, className, children, ...r
 /** Ô đánh dấu gốc của trình duyệt, cả hàng là vùng bấm. */
 export function Checkbox({ label, className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) {
   return (
-    <label className={cn("flex min-h-12 cursor-pointer items-center gap-3 text-sale", className)}>
+    <label className={cn("flex min-h-control cursor-pointer items-center gap-3 text-sale", className)}>
       <input type="checkbox" className="size-6 shrink-0 accent-brand-navy" {...rest} />
       <span>{label}</span>
     </label>
@@ -111,7 +111,7 @@ export function Checkbox({ label, className, ...rest }: Omit<InputHTMLAttributes
 /** Lỗi chung của một nhóm ô (bảng thông số, nhóm chi), đọc to khi xuất hiện. */
 export function GroupError({ message }: { message?: string }) {
   return message ? (
-    <p role="alert" className="mt-2 text-sale font-semibold text-danger">
+    <p role="alert" className="mt-1 text-meta font-semibold text-danger">
       {message}
     </p>
   ) : null;

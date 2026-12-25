@@ -15,13 +15,36 @@ Dựa trên một design system chủ dự án đưa ngày 25/12/2026. Trang kh�
 | Trạng thái = nền nhạt + chữ đậm cùng màu + biểu tượng | Giữ (`Chip`, `Alert`) |
 | Thẻ trắng bo 16 trên nền xám, ô nhập bo 12, chip tròn | Giữ |
 | Ô trống: một câu và một việc làm tiếp | Giữ (`Empty`) |
-| Chữ thân 14 đến 15, tiêu đề 18 đến 22 | Chữ thân 18, tiêu đề 22 và 26: người dùng lớn tuổi |
-| Ô nhập 44 đến 48 | 56, riêng ô lọc và ô ở màn bán hàng (`layout="side"`, `"column"`) 48 |
+| Chữ thân 14 đến 15, tiêu đề 18 đến 22, chữ phụ 12 đến 13 | Giữ: thân 15, tiêu đề 22 và 19, số liệu 20, chữ phụ 13. Chế độ chữ lớn thì khác, xem bên dưới |
+| Ô nhập 44, dưới 768px là 48 với chữ 16 | Giữ. Nút phụ và ô nằm trong hàng (`layout="side"`, `"column"`) 44 |
 | Viền ô nhập `border` | `ink-subtle`: chuẩn gốc tự ghi viền này chỉ đạt 1,33:1 |
 | Select, DatePicker tự dựng, cần React trên `window` | Ô chọn, ô ngày của trình duyệt: điện thoại mở đúng bảng chọn quen tay |
 | Logo của chuẩn gốc | Không dùng. Logo Thiện Hiền, màu vàng `accent` chỉ nằm ở logo |
 
 Màu đỏ có hai nghĩa: `brand-red` tô đặc là nút chính và mục đang mở; chữ `danger` là nợ, lỗi, huỷ, xoá. Nút huỷ và xoá luôn là nút viền chữ `danger`, không tô đặc.
+
+## Hai cỡ chữ
+
+Mỗi máy nhớ một cỡ (cookie `th_co_chu`, đọc ở máy chủ). Nút đổi nằm trên đầu trang (máy tính), đầu menu (điện thoại, màn bán hàng) và ở trang đăng nhập.
+
+| Tên | Thường | Chữ lớn (người lớn tuổi) |
+|---|---|---|
+| `text-title` | 22/28 | 26/34 |
+| `text-heading` | 19/26 | 22/30 |
+| `text-metric` số liệu | 20/26 | 24/32 |
+| `text-sale-total` tổng tiền | 24/30 | 30/36 |
+| `text-sale-lg` | 18/24 | 22/30 |
+| `text-sale` chữ thân | 15/22 | 18/28 |
+| `text-field` trong ô nhập | 15/22, điện thoại 16 | 18/28 |
+| `text-meta` nhãn, chữ phụ | 13/18 | 18/28, màu đậm hơn |
+| `text-cta` nút chính | 17/24 | 20/28 |
+| `h-field` ô nhập | 44, điện thoại 48 | 56 |
+| `h-control` nút phụ, ô trong hàng | 44 | 48 |
+| `min-h-choice` ô lựa chọn | 52 | 56 |
+
+- Trang và component chỉ dùng các tên trên, không viết cỡ riêng cho từng chế độ. Lớp `large-type` ở khung ngoài đặt lại giá trị.
+- Phiếu in dùng `text-body`, `text-h2`, `text-h3` nên giữ nguyên ở cả hai chế độ. Không đưa các cỡ ở bảng trên vào `Receipt`.
+- Chữ lớn còn đổi bố cục: trang chủ mở đầu bằng sáu ô việc hay làm (`BigTasks`), menu chỉ hiện sáu mục, các mục còn lại nằm trong "Mục khác".
 
 ## Ghép trang
 
