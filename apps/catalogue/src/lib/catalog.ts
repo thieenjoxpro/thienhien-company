@@ -3,8 +3,10 @@
 import { z } from "zod";
 import categoriesJson from "@/data/categories.json";
 import productsJson from "@/data/products.json";
+import showcaseJson from "@/data/showcase.json";
 import { CategorySchema, ProductSchema, type Category, type Product } from "./schema";
 import { liveData } from "./server/mode";
+import { ShowcaseSetSchema } from "./showcase-schema";
 
 export type CategoryNode = Category & { children: CategoryNode[] };
 
@@ -12,13 +14,15 @@ const byOrder = (a: Category, b: Category) => a.order - b.order || a.name.locale
 const newestFirst = (a: Product, b: Product) => b.updatedAt.localeCompare(a.updatedAt) || a.sku.localeCompare(b.sku);
 
 /** Dựng catalogue từ dữ liệu thô. Dữ liệu sai schema thì ném lỗi ngay khi build. */
-export function createCatalog(source: { categories: unknown; products: unknown }) {
+export function createCatalog(source: { categories: unknown; products: unknown; showcase?: unknown }) {
   const allCategories = z.array(CategorySchema).parse(source.categories).toSorted(byOrder);
   // Sản phẩm chưa có ảnh (mục 4.3) hoặc đang ẩn không lên trang
   const products = z
     .array(ProductSchema)
     .parse(source.products)
     .filter((p) => p.images.length > 0 && p.showOnWeb);
+
+  const sets = z.array(ShowcaseSetSchema).parse(source.showcase ?? []);
 
   const parentOf = new Map(allCategories.map((c) => [c.slug, c.parentSlug]));
   const descendantsOf = (slug: string): string[] => [
@@ -59,6 +63,17 @@ export function createCatalog(source: { categories: unknown; products: unknown }
         .toSorted((a, b) => sameCategory(b) - sameCategory(a))
         .slice(0, limit);
     },
+    /** Mẫu liền trước, liền sau trong nhóm hàng cấp 1, đúng thứ tự khách thấy ở trang danh mục khi chưa đổi cách sắp xếp. */
+    getNeighbours: async (product: Product) => {
+      const list = inCategory(topOf(product.categorySlug), true).toSorted(newestFirst);
+      const index = list.findIndex((p) => p.sku === product.sku);
+      return { prev: list[index - 1] ?? null, next: list[index + 1] ?? null, position: index + 1, total: list.length };
+    },
+    /** Bộ trưng bày kèm sản phẩm. Mã đã xoá hoặc đang ẩn thì bỏ qua, bộ không còn mẫu nào thì không hiện. */
+    getShowcase: async () =>
+      sets
+        .map(({ skus, ...set }) => ({ ...set, products: skus.flatMap((sku) => products.find((p) => p.sku === sku) ?? []) }))
+        .filter((set) => set.products.length > 0),
     getFeaturedProducts: async (limit = 8): Promise<Product[]> =>
       products.filter((p) => p.isFeatured).toSorted(newestFirst).slice(0, limit),
     getNewProducts: async (limit = 8): Promise<Product[]> =>
@@ -70,7 +85,7 @@ export function createCatalog(source: { categories: unknown; products: unknown }
 
 type Catalog = ReturnType<typeof createCatalog>;
 
-const bundled = createCatalog({ categories: categoriesJson, products: productsJson });
+const bundled = createCatalog({ categories: categoriesJson, products: productsJson, showcase: showcaseJson });
 
 /** Chế độ máy chủ đọc bản trong bộ nhớ nạp từ database (src/lib/server/store.ts); còn lại là JSON đi kèm bản build. */
 async function current(): Promise<Catalog> {
@@ -90,5 +105,7 @@ export const getProducts = via("getProducts");
 export const getProduct = via("getProduct");
 export const getProductsByCategory = via("getProductsByCategory");
 export const getRelatedProducts = via("getRelatedProducts");
+export const getNeighbours = via("getNeighbours");
+export const getShowcase = via("getShowcase");
 export const getFeaturedProducts = via("getFeaturedProducts");
 export const countByCategory = via("countByCategory");

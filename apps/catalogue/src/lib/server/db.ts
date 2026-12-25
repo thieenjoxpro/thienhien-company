@@ -7,6 +7,7 @@ import { mkdir } from "node:fs/promises";
 import categoriesJson from "../../data/categories.json";
 import policiesJson from "../../data/policies.json";
 import productsJson from "../../data/products.json";
+import showcaseJson from "../../data/showcase.json";
 import siteJson from "../../data/site.json";
 
 type Row = Record<string, unknown>;
@@ -28,6 +29,7 @@ const SEED: Record<string, unknown> = {
   "categories.json": categoriesJson,
   "policies.json": policiesJson,
   "site.json": siteJson,
+  "showcase.json": showcaseJson,
 };
 
 async function connectPostgres(url: string): Promise<Db> {

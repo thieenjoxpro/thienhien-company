@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/catalogue/Breadcrumb";
 import { ProductGallery } from "@/components/catalogue/ProductGallery";
 import { ProductInfo } from "@/components/catalogue/ProductInfo";
+import { ProductPager } from "@/components/catalogue/ProductPager";
 import { RecentlyViewed } from "@/components/catalogue/RecentlyViewed";
 import { RelatedProducts } from "@/components/catalogue/RelatedProducts";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -52,7 +53,10 @@ export default async function ProductPage({ params }: Props) {
         <Container>
           <Breadcrumb items={crumbs} />
           <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
-            <ProductGallery sku={product.sku} images={product.images} />
+            <div>
+              <ProductGallery sku={product.sku} images={product.images} />
+              {group ? <ProductPager product={product} group={group.name} /> : null}
+            </div>
             <ProductInfo product={product} category={category} />
           </div>
           <section aria-labelledby="thong-so" className="mt-12 max-w-3xl lg:mt-14">

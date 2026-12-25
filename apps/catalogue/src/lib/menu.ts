@@ -18,7 +18,8 @@ export interface MenuGroup {
   products: MenuProduct[];
 }
 
-const featuredThenNewest = (a: Product, b: Product) =>
+/** Mẫu tick "Đưa lên trang chủ" ở trang quản lý đứng trước, rồi tới mẫu mới. */
+export const featuredThenNewest = (a: Product, b: Product) =>
   Number(b.isFeatured) - Number(a.isFeatured) || b.updatedAt.localeCompare(a.updatedAt);
 
 /** Nhóm hàng cấp 1 cho header, menu điện thoại và footer: danh mục con + 3 mẫu tiêu biểu có ảnh. */

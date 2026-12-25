@@ -24,7 +24,7 @@ export async function Footer() {
   const legal = [site.legalName, site.taxCode && `Mã số thuế: ${site.taxCode}`, site.street].filter(Boolean);
   const directions = site.mapUrl ?? (site.street ? "/#xuong" : null);
   return (
-    <footer className="mt-14 bg-ink text-on-ink-muted">
+    <footer className="mt-14 bg-ink text-on-ink-muted print:hidden">
       <Container className="grid gap-x-12 gap-y-8 py-12 md:grid-cols-2 lg:grid-cols-12">
         <div className="flex flex-col gap-3 text-small lg:col-span-4">
           <Logo tone="dark" />
@@ -61,6 +61,11 @@ export async function Footer() {
             <li>
               <Link href="/hoi-gia" prefetch={false} className={footerLink}>
                 Danh sách hỏi giá
+              </Link>
+            </li>
+            <li>
+              <Link href="/bang-mau" prefetch={false} className={footerLink}>
+                Bảng mẫu để in
               </Link>
             </li>
             {directions ? (

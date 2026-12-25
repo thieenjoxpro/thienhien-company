@@ -6,7 +6,7 @@ import type { MenuGroup } from "@/lib/menu";
 const item = "flex min-h-13 min-w-11 shrink-0 items-center justify-center text-small font-semibold hover:text-link";
 
 /**
- * Thanh nhóm hàng nền surface (design V2): bốn nhóm hàng, "Tất cả N mẫu", bên phải "Ghé xưởng xem hàng".
+ * Thanh nhóm hàng nền surface (design V2): bốn nhóm hàng, "Tất cả N mẫu", trang trưng bày, bên phải "Ghé xưởng xem hàng".
  * Dưới 1024px cuộn ngang, link ghé xưởng nằm trong menu.
  */
 export function CategoryNav({ groups, total }: { groups: MenuGroup[]; total: number }) {
@@ -20,6 +20,9 @@ export function CategoryNav({ groups, total }: { groups: MenuGroup[]; total: num
         ))}
         <Link href="/san-pham" className={item}>
           Tất cả {total} mẫu
+        </Link>
+        <Link href="/trung-bay" className={item}>
+          Trưng bày
         </Link>
         <Link href="/#xuong" className={`${item} ml-auto hidden gap-1 text-link lg:flex`}>
           Ghé xưởng xem hàng

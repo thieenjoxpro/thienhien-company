@@ -25,9 +25,9 @@ const SCOPED_CLASSES = [
   { cls: "shadow-float", files: ["PhoneBar.tsx"] },
   { cls: "bg-pattern", files: ["Hero.tsx", "HelpBox.tsx"] },
   { cls: "m-enter", files: ["Hero.tsx"] },
-  { cls: "m-(?:lift|zoom)", files: ["ProductCard.tsx", "CategoryGrid.tsx"] },
+  { cls: "m-(?:lift|zoom)", files: ["ProductCard.tsx", "CategoryGrid.tsx", "ShowcaseShelf.tsx"] },
   { cls: "m-press", files: ["Button.tsx"] },
-  { cls: "m-reveal", files: ["ProductGrid.tsx", "CategoryGrid.tsx", "VisitWorkshop.tsx"] }, // hiện dần khi cuộn, không cho hero và khối đầu trang
+  { cls: "m-reveal", files: ["ProductGrid.tsx", "CategoryGrid.tsx", "VisitWorkshop.tsx", "ShowcaseShelf.tsx"] }, // hiện dần khi cuộn, không cho hero và khối đầu trang
   { cls: "m-draw", files: ["SectionHeading.tsx"] },
   { cls: "m-flip", files: ["QuoteSteps.tsx"] },
   { cls: "m-pop", files: ["QuoteCount.tsx", "QuoteToggle.tsx"] },

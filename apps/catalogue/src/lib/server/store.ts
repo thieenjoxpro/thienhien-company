@@ -23,11 +23,11 @@ async function load(): Promise<Store> {
   const db = await getDb();
   // Đọc phiên bản trước dữ liệu: ghi chen vào giữa thì lần hỏi sau thấy khác và nạp lại
   const version = await contentVersion(db);
-  const [products, categories, policies, site] = await Promise.all(
-    ["products.json", "categories.json", "policies.json", "site.json"].map((name) => readContent(db, name)),
+  const [products, categories, policies, site, showcase] = await Promise.all(
+    ["products.json", "categories.json", "policies.json", "site.json", "showcase.json"].map((name) => readContent(db, name)),
   );
   const store: Store = {
-    catalog: createCatalog({ categories, products }),
+    catalog: createCatalog({ categories, products, showcase }),
     policies: z.array(PolicySchema).parse(policies),
     site: SiteDataSchema.parse(site),
     version,

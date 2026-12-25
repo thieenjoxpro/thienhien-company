@@ -19,7 +19,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       <Header />
       <main id="noi-dung">{children}</main>
       <Footer />
-      <PhoneBar phone={site.phone} zaloWholesale={site.zaloWholesale} />
+      <div className="print:hidden">
+        <PhoneBar phone={site.phone} zaloWholesale={site.zaloWholesale} />
+      </div>
       <QuoteDialogHost contact={{ zalo: zaloLink(site.zaloWholesale), tel: telLink(site.phone), phone: site.phone }} />
       {business ? <JsonLd data={business} /> : null}
     </>

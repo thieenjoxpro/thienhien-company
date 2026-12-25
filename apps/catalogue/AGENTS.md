@@ -28,6 +28,7 @@ Plan đầy đủ: `../../docs/PLAN.md`. Chỗ lệch so với plan: `docs/DEVIA
 
 - Trang quản lý là ứng dụng riêng ở `../admin` (đọc `../admin/AGENTS.md`). Trang khách không có mã đăng nhập, bán hàng, ghi dữ liệu.
 - `package.json` mục `exports` là danh sách file `apps/admin` được dùng lại (schema, vài component `ui/`, globals.css, font, `server/db`). File trong danh sách này import tương đối, không dùng `@/`. Đổi chúng thì chạy verify của cả hai ứng dụng.
+- Thêm file dữ liệu mới thì khai đủ ở `src/lib/server/{store,db}.ts`, `next.config.ts` (bản mẫu cho e2e trong `tests/fixtures/`) và `scripts/validate-data.ts`.
 - Bản thường: dữ liệu là `src/data/*.json`, ảnh trong `public/`; trang quản lý khi dev ghi thẳng vào đó, lên web bằng commit và push.
 - Chế độ máy chủ (`CATALOGUE_SERVER=1`, Docker, xem `../../docs/DEPLOY.md`): dữ liệu trong PostgreSQL, `src/lib/server/store.ts` cứ 2 giây hỏi database một lần để nhận bản mới. Mã chỉ dành cho chế độ này nằm trong `src/lib/server/`; không import nó vào component client.
 - Dữ kiện sửa được của xưởng (`site.phone`, `site.district`, số Zalo) không dùng ở cấp module và không dùng trong component client: đọc trong hàm của component server rồi truyền props.

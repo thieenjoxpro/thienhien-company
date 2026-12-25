@@ -54,6 +54,21 @@ describe("catalog trên fixture (24 mẫu, 2 mẫu chưa có ảnh)", () => {
     expect(await catalog.getCategory("khong-co")).toBeNull();
   });
 
+  it("getNeighbours: mẫu liền trước, liền sau trong nhóm cấp 1, mới trước cũ như trang danh mục", async () => {
+    const bl03 = await catalog.getProduct("ban-le-coi-16-ly");
+    if (!bl03) throw new Error("thiếu TH-BL03 trong fixture");
+    const { prev, next, position, total } = await catalog.getNeighbours(bl03);
+    expect([prev?.sku, next?.sku, position, total]).toEqual(["TH-BL04", "TH-BL02", 6, 8]);
+  });
+
+  it("getShowcase giữ thứ tự chủ xưởng xếp, bỏ mã lạ và mẫu đang ẩn, bộ rỗng không hiện", async () => {
+    const set = (slug: string, list: string[]) => ({ slug, title: slug, note: "", skus: list });
+    const showcase = [set("mot", ["TH-BL03", "TH-XX99", "TH-PN01"]), set("hai", ["TH-TN05"]), set("ba", [])];
+    const shown = await createCatalog({ categories: fixtureCategories, products: fixtureProducts, showcase }).getShowcase();
+    expect(shown.map((s) => [s.slug, skus(s.products)])).toEqual([["mot", ["TH-BL03", "TH-PN01"]]]);
+    expect(await catalog.getShowcase()).toEqual([]);
+  });
+
   it("getRelatedProducts: cùng nhóm, khác mã, cùng danh mục đứng trước, tối đa 4", async () => {
     const bl03 = await catalog.getProduct("ban-le-coi-16-ly");
     if (!bl03) throw new Error("thiếu TH-BL03 trong fixture");
