@@ -1,8 +1,10 @@
+import { RotateCcw, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { FORWARD } from "@/components/catalogue/ProductCard";
 import { cn } from "@/lib/cn";
 import { GateArt } from "./GateArt";
 import styles from "./GateScene.module.css";
+import { GateStage } from "./GateStage";
 
 export interface GateGroup {
   slug: string;
@@ -39,8 +41,8 @@ export function GateScene({ groups, className }: { groups: GateGroup[]; classNam
   return (
     <div data-scene="" className={cn(styles.scene, "flex flex-col", className)}>
       <GateArt />
-      <div aria-hidden className={styles.stage}>
-        <div className={styles.tilt}>
+      <GateStage left={<RotateCcw size={20} strokeWidth={2} aria-hidden />} right={<RotateCw size={20} strokeWidth={2} aria-hidden />}>
+        <div aria-hidden className={styles.tilt}>
           <div className={styles.turn}>
             <div className={styles.floor} />
             <Stack art="khung-bao" layers={4} className={styles.jamb} />
@@ -63,7 +65,7 @@ export function GateScene({ groups, className }: { groups: GateGroup[]; classNam
             <Single art="tru" className={styles.post} />
           </div>
         </div>
-      </div>
+      </GateStage>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-2 px-6 pb-6 xl:grid-cols-4 lg:pr-16 lg:pb-8 lg:pl-8">
         {groups.map((group) => (
           <li key={group.slug} data-part={group.slug} className={styles.part}>

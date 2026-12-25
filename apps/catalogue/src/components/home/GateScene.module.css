@@ -15,6 +15,7 @@
   --from: 30%;
   --span: 38%;
   --size: 0.63;
+  --lift: -14px;
 
   view-timeline: --gate block;
 }
@@ -25,6 +26,38 @@
   min-height: 352px;
   overflow: clip;
   perspective: 1400px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+/* Bản WebGL đè đúng lên bản CSS; bản CSS ẩn đi nhưng vẫn chạy, vì WebGL đọc góc và quãng tháo từ nó */
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-block: 4px 12px;
+}
+
+/* Máy không có WebGL: cửa vẫn tháo rời theo cuộn, chỉ không xoay được nên giấu nút (giữ chỗ, trang không nhảy) */
+.controls[data-gate="none"] {
+  visibility: hidden;
+}
+
+.stage[data-gate="none"] {
+  cursor: auto;
 }
 
 .tilt,
@@ -40,7 +73,11 @@
 .tilt {
   top: 50%;
   left: 50%;
-  transform: translateY(-14px) scale(var(--size)) rotateX(-13deg);
+  transform: translateY(var(--lift)) scale3d(var(--size), var(--size), var(--size)) rotateX(-13deg);
+}
+
+.stage[data-gate="live"] > .tilt {
+  visibility: hidden;
 }
 
 .turn {
@@ -278,13 +315,15 @@
 
 @media (width >= 1280px) {
   .scene {
-    --size: 0.92;
+    --size: 0.88;
+    --lift: -36px;
   }
 }
 
 @media (width >= 1280px) and (height >= 860px) {
   .scene {
     --size: 1.1;
+    --lift: -44px;
   }
 }
 
@@ -431,5 +470,17 @@
 @keyframes fill {
   from {
     transform: scaleX(0);
+  }
+}
+
+/* In thì dùng bản CSS: ảnh WebGL có thể in ra trống */
+@media print {
+  .canvas,
+  .controls {
+    display: none;
+  }
+
+  .stage[data-gate="live"] > .tilt {
+    visibility: visible;
   }
 }

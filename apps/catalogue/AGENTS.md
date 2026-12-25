@@ -6,7 +6,7 @@ Plan đầy đủ: `../../docs/PLAN.md`. Chỗ lệch so với plan: `docs/DEVIA
 - Tiêu đề: `font-display` (Barlow Condensed 700) viết hoa, kèm vạch accent qua `SectionHeading` hoặc `PageTitle`. Chữ thường Be Vietnam Pro 400 đến 700.
 - Nút qua `<Button>`: `zalo` cho mọi nút mở Zalo, `dark` cho thêm vào hỏi giá, `outline`, `outlineLight`. Mỗi file tối đa một `variant="zalo"`.
 - Thẻ sản phẩm, hộp: viền `line` bo `card`. Không gradient, không blur, không bóng ngoài `shadow-float` của hai nút nổi, không emoji.
-- Chuyển động dùng chung là các utility `m-*` trong `globals.css`; cánh cửa 3D của hero ở `src/components/home/GateScene.module.css`. Chỉ hình trang trí được xoay hay mờ dần, chữ và nút thì không. Hiệu ứng theo cuộn cho phần tử nằm trong khung `overflow-hidden` phải dùng mốc đặt tên ở khối ngoài (như `--reveal`), không dùng `view()`.
+- Chuyển động dùng chung là các utility `m-*` trong `globals.css`; cánh cửa 3D của hero ở `src/components/home/GateScene.module.css`. Bản xoay được bằng tay (`gate-model.ts`, `gate-view.ts`) là chỗ duy nhất dùng three.js, chỉ tải khi khách xoay cửa; sửa số đo món nào thì sửa cả hai bản. Không thêm thư viện chuyển động khác. Chỉ hình trang trí được xoay hay mờ dần, chữ và nút thì không. Hiệu ứng theo cuộn cho phần tử nằm trong khung `overflow-hidden` phải dùng mốc đặt tên ở khối ngoài (như `--reveal`), không dùng `view()`.
 - Hành động chính luôn viết "Hỏi giá qua Zalo". Nút là động từ + thứ nhận được, tối đa 5 chữ.
 - Không bịa: địa chỉ, số điện thoại, giờ mở cửa, lời giới thiệu chỉ lấy từ site.json. Thiếu dữ kiện thì bỏ phần tử, không in chữ giữ chỗ.
 - Mọi phần tử bấm được cao và rộng từ 44px. Trạng thái rỗng, lỗi có cho mọi danh sách và form; mỗi lỗi nằm dưới ô của nó.

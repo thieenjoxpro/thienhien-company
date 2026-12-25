@@ -86,6 +86,7 @@ export default defineConfig(
               ],
               message: "Chỉ dùng lucide-react. Không thêm thư viện animation/carousel.",
             },
+            { group: ["three", "three/*"], message: "three.js nặng hơn cả trang chủ: chỉ gate-model.ts và gate-view.ts dùng, và chỉ tải khi khách xoay cửa 3D." },
             { group: ["@/data/*"], message: "Chỉ đọc dữ liệu qua lib/catalog.ts." },
             { group: ["**/tests/fixtures/*"], message: "Fixture không được dùng trong src." },
           ],
@@ -94,5 +95,5 @@ export default defineConfig(
       "max-lines": ["error", { max: 150, skipBlankLines: true, skipComments: true }],
     },
   },
-  { files: ["src/lib/catalog.ts", "src/lib/policies.ts", "src/lib/site.config.ts", "src/lib/admin/**/*.ts", "src/lib/server/db.ts"], rules: { "no-restricted-imports": "off" } },
+  { files: ["src/lib/catalog.ts", "src/lib/policies.ts", "src/lib/site.config.ts", "src/lib/admin/**/*.ts", "src/lib/server/db.ts", "src/components/home/gate-*.ts"], rules: { "no-restricted-imports": "off" } },
 );

@@ -156,6 +156,108 @@ test.describe("cánh cửa 3D ở hero", () => {
   });
 });
 
+test.describe("xoay cửa 3D bằng tay", () => {
+  const stageOf = (page: Page) => page.locator("[data-scene] > [data-gate]").first();
+  /** Cửa vẽ bằng CSS. Khung này rộng 0px nên toBeVisible luôn báo ẩn: đo thẳng thuộc tính visibility. */
+  const cssDoor = (page: Page) => stageOf(page).locator('[class*="_tilt"]');
+  const yaw = async (page: Page) => Number(await stageOf(page).getAttribute("data-yaw"));
+  /** Ngón tay thật: trình duyệt tự quyết đây là kéo xoay hay cuộn trang (page.mouse không thử được việc đó). */
+  const swipe = async (page: Page, dx: number, dy: number) => {
+    const box = await stageOf(page).boundingBox();
+    if (!box) throw new Error("không thấy cánh cửa");
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 10; step++) {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * step) / 10, y: y + (dy * step) / 10 }] });
+      await page.waitForTimeout(16);
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+
+  test("mở trang và cuộn thì chưa tải phần 3D; đưa tay vào kéo thì tải và cửa xoay theo", async ({ page, isMobile }) => {
+    const scripts: string[] = [];
+    page.on("request", (request) => request.resourceType() === "script" && scripts.push(request.url()));
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.locator("[data-scene]").scrollIntoViewIfNeeded();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("[data-scene] canvas")).toHaveCount(0);
+    const before = scripts.length;
+
+    const box = await stageOf(page).boundingBox();
+    if (!box) throw new Error("không thấy cánh cửa");
+    if (isMobile) await swipe(page, 120, 0);
+    else {
+      await page.mouse.move(box.x + 200, box.y + 200);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 320, box.y + 200, { steps: 8 });
+      await page.mouse.up();
+    }
+    await expect(page.locator("[data-scene] canvas")).toBeVisible();
+    expect(scripts.length).toBeGreaterThan(before);
+    await expect.poll(() => yaw(page)).toBeGreaterThan(30); // kéo 120px là 54 độ, chưa kể đà
+    await expect(cssDoor(page)).toHaveCSS("visibility", "hidden"); // không vẽ hai cánh cửa chồng nhau
+  });
+
+  test("hai nút xoay dùng được bằng bàn phím; cuộn vẫn tháo rời khi đã bật 3D", async ({ page, isMobile }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Xoay cửa sang phải" }).press("Enter");
+    await expect.poll(() => yaw(page)).toBe(45);
+    await page.getByRole("button", { name: "Xoay cửa sang trái" }).press("Enter");
+    await page.getByRole("button", { name: "Xoay cửa sang trái" }).press("Enter");
+    await expect.poll(() => yaw(page)).toBe(-45);
+    await expectPageBasics(page);
+    if (isMobile) return;
+    // Hero đứng yên nên chỉ hình WebGL làm ảnh chụp khác đi: chụp hai lần tại chỗ phải giống, cuộn rồi phải khác
+    const shot = () => stageOf(page).screenshot();
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await expect.poll(async () => (await shot()).equals(await shot())).toBe(true);
+    const joined = await shot();
+    await page.evaluate(() => window.scrollTo(0, 640));
+    await expect.poll(async () => (await shot()).equals(joined)).toBe(false);
+
+    // Rê chuột vào link nhóm hàng thì món đó ngả vàng cả ở bản 3D, rời ra thì về màu thép
+    await expect.poll(async () => (await shot()).equals(await shot())).toBe(true);
+    const steel = await shot();
+    await page.locator("[data-scene]").getByRole("link", { name: /^Tôn/ }).hover();
+    await expect.poll(async () => (await shot()).equals(steel)).toBe(false);
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => (await shot()).equals(steel)).toBe(true);
+  });
+
+  test("điện thoại: vuốt dọc trên cửa vẫn là cuộn trang", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "chỉ màn cảm ứng");
+    await page.goto("/");
+    await page.locator("[data-scene]").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 200));
+    const from = await page.evaluate(() => window.scrollY);
+    await swipe(page, 0, -160);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(from + 80);
+    await expect(stageOf(page)).toHaveAttribute("data-gate", "wait"); // chỉ cuộn qua thì không tải phần 3D
+  });
+
+  test("rời trang rồi quay lại thì cửa vẫn hiện; máy không có WebGL thì còn cửa CSS", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Xoay cửa sang phải" }).click();
+    await expect(page.locator("[data-scene] canvas")).toBeVisible();
+    await page.locator("[data-scene]").getByRole("link", { name: /^Pano/ }).click();
+    await expect(page).toHaveURL(/\/danh-muc\/pano$/);
+    await page.mouse.move(0, 0); // chuột nằm sẵn trên cửa thì quay lại là bản 3D mở ngay
+    await page.goBack();
+    await expect(stageOf(page)).toHaveAttribute("data-gate", "wait");
+    await expect(page.locator("[data-scene] canvas")).toHaveCount(0);
+    await expect(cssDoor(page)).toHaveCSS("visibility", "visible");
+
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.reload();
+    await page.getByRole("button", { name: "Xoay cửa sang phải" }).click();
+    await expect(stageOf(page)).toHaveAttribute("data-gate", "none");
+    await expect(cssDoor(page)).toHaveCSS("visibility", "visible");
+    await expect(page.locator("[data-scene]").getByRole("button")).toHaveCount(0);
+  });
+});
+
 test("ảnh sản phẩm dựng đứng dần lên khi cuộn tới, cuộn qua rồi thì đứng thẳng", async ({ page }) => {
   await page.goto("/");
   const card = page.locator("main li").filter({ has: page.locator("img") }).first();
