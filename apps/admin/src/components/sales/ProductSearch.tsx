@@ -40,7 +40,7 @@ export function ProductSearch({ products, priceOf, onAdd }: Props) {
             if (event.key === "Enter" && found[0]) add(found[0]);
             if (event.key === "Escape") setQuery("");
           }}
-          className="h-full min-w-0 grow rounded-input bg-ground px-3 text-ink"
+          className="h-full min-w-0 grow rounded-input bg-ground px-3 text-field text-ink"
         />
       </label>
       {query.trim() ? (
@@ -52,7 +52,7 @@ export function ProductSearch({ products, priceOf, onAdd }: Props) {
                   <button type="button" onClick={() => add(p)} className="flex min-h-14 w-full items-center justify-between gap-4 rounded-input px-3 py-2 text-left hover:bg-surface active:bg-surface">
                     <span className="min-w-0">
                       <span className="block font-semibold wrap-anywhere">{p.name}</span>
-                      <span className="block text-ink-muted">
+                      <span className="block text-meta text-ink-muted">
                         {p.sku} · kho còn {formatNumber(p.stock)} {p.unit}
                       </span>
                     </span>

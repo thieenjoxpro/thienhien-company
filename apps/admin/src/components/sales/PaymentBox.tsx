@@ -44,7 +44,7 @@ export function PaymentBox({ state, errors, hasLedger, dispatch }: Props) {
             {formatPrice(total)}
           </span>
         </p>
-        <p className="text-ink-muted">{docSoThanhChu(total)}</p>
+        <p className="text-meta text-ink-muted">{docSoThanhChu(total)}</p>
       </div>
       <MoneyInput label="Khách trả" layout="side" value={givenText} onChange={(text) => dispatch({ type: "paid", text })} error={errors.paid} words={mode === "custom"} />
       <div role="group" aria-label="Cách trả" className="grid grid-cols-2 gap-2">

@@ -9,6 +9,7 @@ import { loadProducts } from "@/lib/admin/repo";
 import { emptySale, type SaleState } from "@/lib/sales/sale-state";
 import { moneyText, quantityText } from "@/lib/sales/money";
 import { suggestPrice, type SaleCustomer, type SaleProduct } from "@/lib/sales/types";
+import { largeType } from "@/lib/server/display";
 import { frequentCustomerIds, listCustomers, salesEnabled } from "@/lib/server/sales/customers";
 import { getOrder } from "@/lib/server/sales/orders";
 import { customerContext, stockMap, topSkus } from "@/lib/server/sales/stock";
@@ -22,9 +23,10 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 // Nằm ngoài (quan-ly) vì có khung riêng: không có menu trái, hai khung vừa khít màn hình.
 export default async function SalePage({ searchParams }: Props) {
   await requireAdmin();
+  const large = await largeType();
   if (!salesEnabled()) {
     return (
-      <AdminShell links={<AdminLinks />}>
+      <AdminShell large={large} links={<AdminLinks />}>
         <Container className="flex flex-col gap-6 py-6">
           <SalesOff />
         </Container>
@@ -47,6 +49,7 @@ export default async function SalePage({ searchParams }: Props) {
 
   return (
     <SaleScreen
+      large={large}
       products={products}
       customers={customers}
       frequent={frequentIds.flatMap((id) => byId.get(id) ?? [])}

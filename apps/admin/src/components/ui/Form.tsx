@@ -14,7 +14,7 @@ export function FormSection({ title, note, children }: { title: string; note?: R
         <h2 id={id} className="text-heading">
           {title}
         </h2>
-        {note ? <p className="mt-1 text-ink-muted">{note}</p> : null}
+        {note ? <p className="mt-1 text-meta text-ink-muted">{note}</p> : null}
       </div>
       <Card className="flex flex-col gap-6 lg:col-span-2">{children}</Card>
     </div>

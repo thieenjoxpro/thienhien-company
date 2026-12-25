@@ -63,7 +63,7 @@ function Selected({ customer, context, onClear, onRepeat }: { customer: SaleCust
           <Button variant="secondary" icon="history" onClick={onRepeat} aria-describedby="lan-truoc" className="lg:w-full">
             Bán giống lần trước
           </Button>
-          <p id="lan-truoc" className="mt-1 text-ink-muted">
+          <p id="lan-truoc" className="mt-1 text-meta text-ink-muted">
             Lần trước: ngày {dateVN(last.createdAt)}, {last.lines.length} món
           </p>
         </div>

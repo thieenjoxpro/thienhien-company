@@ -11,7 +11,7 @@ export function NoteList({ notes }: { notes: CustomerNote[] }) {
         <li key={n.id} className="flex flex-col gap-3 py-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <p className={n.done ? "text-ink-muted" : "font-semibold"}>{n.body}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-muted">
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-ink-muted">
               {n.remindOn ? <Chip tone={n.done ? "success" : "booked"}>{n.done ? `Đã xong hẹn ${dateVN(n.remindOn)}` : `Hẹn ${dateVN(n.remindOn)}`}</Chip> : null}
               <span>
                 Ghi {dateVN(n.at)}

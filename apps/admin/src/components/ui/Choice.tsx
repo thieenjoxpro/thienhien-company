@@ -4,11 +4,11 @@ import { Icon } from "./Icon";
 
 // Chọn một trong vài nhãn ngắn: đang chọn là nền navy, chữ trắng, có dấu tick
 const BOX = "flex items-center justify-center gap-2 rounded-input border text-sale font-semibold";
-const SIZE = { md: "min-h-14 px-4", sm: "min-h-12 px-3" } as const;
+const SIZE = { md: "min-h-choice px-4", sm: "min-h-control px-3" } as const;
 const OFF = "border-ink-subtle bg-ground text-ink";
 const ON = "border-brand-navy bg-brand-navy text-on-ink hover:bg-booked";
 
-/** sm: cao 48px, cho hàng nút nhỏ cạnh ô nhập ở màn bán hàng. */
+/** sm: cao bằng nút phụ, cho hàng nút nhỏ cạnh ô nhập ở màn bán hàng. */
 export const choice = (active: boolean, size: keyof typeof SIZE = "md") => cn(BOX, SIZE[size], active ? ON : cn(OFF, "hover:bg-surface"));
 
 interface ChoiceButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

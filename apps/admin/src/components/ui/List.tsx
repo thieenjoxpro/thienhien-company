@@ -16,7 +16,7 @@ export function List({ label, head, children }: ListProps) {
     <div className="@container overflow-hidden rounded-card bg-ground lift-card">
       <div className="@4xl:list-grid">
         {head ? (
-          <div aria-hidden="true" className="hidden border-b border-line px-6 py-3 font-semibold text-ink-muted @4xl:list-row">
+          <div aria-hidden="true" className="hidden border-b border-line px-5 py-3 text-meta font-semibold text-ink-muted @4xl:list-row">
             {head.map((name, i) => (
               <span key={name} className={i ? "pl-8 text-end" : undefined}>
                 {name}
@@ -47,7 +47,7 @@ interface RowProps {
   children?: ReactNode;
 }
 
-const LINE = "flex min-h-16 items-center gap-x-4 gap-y-2 px-4 py-3 @4xl:list-row @4xl:gap-x-0 @4xl:px-6";
+const LINE = "flex min-h-14 items-center gap-x-4 gap-y-2 px-4 py-3 @4xl:list-row @4xl:gap-x-0 @4xl:px-5";
 
 export function Row({ title, meta, chip, icon, href, action, indent = false, children }: RowProps) {
   // Màn hẹp: từ hai cột trở lên thì tên đứng riêng một dòng; ít hơn thì nằm cùng dòng với tên
@@ -64,7 +64,7 @@ export function Row({ title, meta, chip, icon, href, action, indent = false, chi
           <span className="min-w-0 font-semibold wrap-anywhere">{title}</span>
           {chip}
         </span>
-        {meta ? <span className="block text-ink-muted wrap-anywhere">{meta}</span> : null}
+        {meta ? <span className="block text-meta text-ink-muted wrap-anywhere">{meta}</span> : null}
       </span>
     </span>
   );
@@ -103,7 +103,7 @@ export function Cell({ note, strong = false, danger = false, children }: { note?
   return (
     <span className={cn("tabular-nums @4xl:pl-8 @4xl:text-end", !children && "hidden @4xl:block")}>
       <span className={cn("block @4xl:whitespace-nowrap", strong && "font-semibold", danger && "text-danger")}>{children}</span>
-      {note ? <span className="block text-ink-muted">{note}</span> : null}
+      {note ? <span className="block text-meta text-ink-muted">{note}</span> : null}
     </span>
   );
 }

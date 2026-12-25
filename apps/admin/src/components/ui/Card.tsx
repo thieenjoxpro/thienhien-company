@@ -3,7 +3,7 @@ import { cn } from "catalogue/cn";
 
 /** Thẻ trắng trên nền xám: mọi nội dung của trang nằm trong thẻ. */
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-card bg-ground p-4 lift-card sm:p-6", className)} {...rest} />;
+  return <div className={cn("rounded-card bg-ground p-4 lift-card lg:p-5", className)} {...rest} />;
 }
 
 interface SectionProps {
@@ -28,7 +28,7 @@ export function Section({ id, title, note, aside, card = false, className, child
           <h2 id={id} className="text-heading">
             {title}
           </h2>
-          {note ? <p className="mt-1 max-w-prose text-ink-muted">{note}</p> : null}
+          {note ? <p className="mt-1 max-w-prose text-meta text-ink-muted">{note}</p> : null}
         </div>
         {aside}
       </div>
@@ -45,7 +45,7 @@ export function Section({ id, title, note, aside, card = false, className, child
 /** Việc khó lấy lại (huỷ, xoá, tắt): một khối riêng ở cuối trang, nói rõ hậu quả trước nút. */
 export function DangerZone({ id, title, note, children }: { id: string; title: string; note: ReactNode; children?: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="rounded-card border border-line bg-ground p-4 sm:p-6 print:hidden">
+    <section aria-labelledby={id} className="rounded-card border border-line bg-ground p-4 lg:p-5 print:hidden">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
         <div>
           <h2 id={id} className="text-heading">

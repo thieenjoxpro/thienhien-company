@@ -94,7 +94,7 @@ export default async function DebtsPage({ searchParams }: Props) {
       ) : (
         <Empty icon="wallet">{debtors.length ? "Không có khách nào khớp bộ lọc." : "Không khách nào đang nợ."}</Empty>
       )}
-      <p className="max-w-prose text-ink-muted">Tuổi nợ tính từ ngày mua. Tiền khách trả riêng trừ vào khoản nợ cũ nhất trước.</p>
+      <p className="max-w-prose text-meta text-ink-muted">Tuổi nợ tính từ ngày mua. Tiền khách trả riêng trừ vào khoản nợ cũ nhất trước.</p>
     </>
   );
 }

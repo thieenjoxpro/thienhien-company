@@ -19,7 +19,7 @@ function tapper() {
 
 const tiles = (page: Page) => page.getByRole("list", { name: "Mặt hàng hay bán" }).getByRole("button");
 
-test("luồng chính: khách quen, chạm 3 mặt hàng, trả đủ, in phiếu, tải PDF A5", async ({ page }, info) => {
+test("luồng chính: khách quen, chạm 3 mặt hàng, trả đủ, in phiếu, tải PDF A5", { tag: "@chu-lon" }, async ({ page }, info) => {
   await page.goto("/ban-hang");
   await expectPageBasics(page);
   const taps = tapper();
@@ -115,7 +115,7 @@ test("nháp: điền dở, tải lại trang, dữ liệu còn nguyên", async (
   await expect(page.getByText("Đang tiếp tục đơn chưa xong.")).toHaveCount(0);
 });
 
-test("quầy: đơn dài vẫn thấy nút chốt và ô tìm hàng, không cuộn ngang, không thừa khoảng trống", async ({ page }, info) => {
+test("quầy: đơn dài vẫn thấy nút chốt và ô tìm hàng, không cuộn ngang, không thừa khoảng trống", { tag: "@chu-lon" }, async ({ page }, info) => {
   await page.goto("/ban-hang");
   const search = page.getByLabel("Tìm hàng");
   for (const word of ["ban le", "ton", "pano", "mam"]) {
@@ -127,7 +127,7 @@ test("quầy: đơn dài vẫn thấy nút chốt và ô tìm hàng, không cu�
   const lines = page.getByRole("list", { name: "Hàng trong đơn" }).getByRole("listitem");
   await expect(lines).toHaveCount(8);
   const submit = page.getByRole("button", { name: "Xong, in phiếu" });
-  if (info.project.name === "desktop") {
+  if (info.project.name.endsWith("desktop")) {
     await expect(lines.first()).toBeInViewport({ ratio: 1 }); // dòng vừa thêm nằm trên cùng
     await expect(submit).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), "cả trang vừa khít màn hình").toBeLessThanOrEqual(0);
@@ -150,7 +150,7 @@ const uncovered = (button: Locator) =>
     return [0.1, 0.5, 0.9].every((part) => el.contains(document.elementFromPoint(left + width / 2, top + height * part)));
   });
 
-test("chọn nhanh số tiền: thanh chốt không che nút vừa chạm, và khách có sổ nợ thấy ngay nút Trừ vào nợ", async ({ page }, info) => {
+test("chọn nhanh số tiền: thanh chốt không che nút vừa chạm, và khách có sổ nợ thấy ngay nút Trừ vào nợ", { tag: "@chu-lon" }, async ({ page }, info) => {
   await page.goto("/ban-hang");
   await page.getByRole("button", { name: "Thêm khách mới" }).click();
   await page.getByLabel("Tên khách").fill(`Chị Lan ${info.project.name}`);
