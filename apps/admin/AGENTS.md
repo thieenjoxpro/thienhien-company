@@ -28,6 +28,8 @@
 - Tồn kho là tổng `stock_moves`: mọi thay đổi tồn là một phát sinh, không có chỗ nào ghi đè số tồn. Nhập kho luôn qua phiếu (`stock-receipts.ts`, kiểm chung ở `src/lib/sales/stock-receipt.ts`), nguồn "Xưởng làm ra" hoặc "Mua về".
 - Màn bán hàng: trạng thái là hàm thuần ở `src/lib/sales/sale-state.ts` (một đơn) và `sale-book.ts` (các đơn đang mở, cũng là dạng nháp). Đổi hình dạng `SaleState` thì nháp cũ trong máy người dùng phải còn đọc được (`draft.ts`).
 - Nợ luôn tính qua `debtOf`, `listCustomers`, `ledger`, `listDebtors`; không tự cộng ở nơi khác.
+- Tin hỏi giá do trang khách soạn (`../catalogue/src/lib/quote-message.ts`) được đọc ngược ở `src/lib/sales/paste-order.ts`; đổi cách viết tin thì chạy test của cả hai app.
+- Khoản thu có `method` trống là khoản cũ: luôn hiện riêng, không cộng vào tiền mặt (`daybook.ts`).
 - Thêm và sửa nằm ở trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`), huỷ và xoá nằm trong `DangerZone` cuối trang. Danh sách trên điện thoại xếp thành dòng, không để bảng cuộn ngang.
 - Luật về mặt hàng chỉ nằm ở `productFromForm` (`src/lib/admin/product-form.ts`), dùng chung cho form và nhập Excel. Số đo sửa ở các ô quy cách, không ghi thẳng vào `specs`, `filters`, `mainSpec`. Thêm cột Excel: khai ở `import-columns.ts`; test xuất rồi nhập lại phải ra không đổi gì.
 - App không phát hành hoá đơn điện tử, chỉ ghi số và giữ file PDF (DEVIATIONS 141).

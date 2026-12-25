@@ -2,14 +2,13 @@
 
 import { formatPrice } from "@thien-hien/shared";
 import type { Dispatch } from "react";
-import { Button } from "@/components/ui/Button";
-import { Field, control } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import type { OrderErrors } from "@/lib/sales/order";
 import type { SaleAction, SaleState } from "@/lib/sales/sale-state";
 import type { CustomerContext, SaleProduct } from "@/lib/sales/types";
 import { chosenText, PickButton } from "./PickButton";
 import { SaleLineRow } from "./SaleLineRow";
+import { SaleNote } from "./SaleNote";
 
 interface Props {
   state: SaleState;
@@ -77,19 +76,10 @@ export function SaleCart({ state, products, top, lastPrices, current, errors, pr
             <Icon name="shopping-cart" />
           </span>
           {errors.lines ? <p className="font-semibold text-danger">{errors.lines}</p> : null}
-          <p>Đơn đang trống. Chạm một mặt hàng hay bán, hoặc gõ tên vào ô Tìm hàng.</p>
+          <p>Đơn đang trống. Chạm một mặt hàng hay bán, gõ tên vào ô Tìm hàng, hoặc bấm Dán tin Zalo.</p>
         </div>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:order-2">
-        <Field label="Ghi chú" layout="side" className="sm:grow">
-          {(a11y) => <input {...a11y} autoComplete="off" placeholder="In trên phiếu" value={state.note} onChange={(event) => dispatch({ type: "note", text: event.target.value })} className={control(undefined, "side")} />}
-        </Field>
-        {onDrop ? (
-          <Button variant="danger" icon="trash" onClick={onDrop}>
-            Bỏ đơn này
-          </Button>
-        ) : null}
-      </div>
+      <SaleNote state={state} products={products} priceOf={priceOf} dispatch={dispatch} onDrop={onDrop} />
     </>
   );
 }

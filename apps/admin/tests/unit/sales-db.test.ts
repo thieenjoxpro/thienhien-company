@@ -118,6 +118,9 @@ describe("bán hàng trên database (PGlite)", () => {
   it("lọc đơn theo ngày giờ Việt Nam và tìm theo tên không dấu, số điện thoại", async () => {
     // 2026-11-01T03:00Z là 10 giờ sáng 1/11 giờ Việt Nam
     expect(await listOrders({ from: "2026-11-01", to: "2026-11-01" })).toHaveLength(1);
+    // đơn cũ nhất vẫn tìm ra theo số phiếu dù chỉ lấy một dòng
+    const oldest = (await listOrders()).at(-1);
+    expect((await listOrders({ q: `PH${String(oldest?.id).padStart(6, "0")}` }, 1)).map((o) => o.id)).toEqual([oldest?.id]);
     expect(await listOrders({ q: "anh hung", status: "ok" })).toHaveLength(2);
     expect(await listOrders({ q: "234567" })).toHaveLength(3);
     expect(await listOrders({ q: "khach le" })).toHaveLength(0);

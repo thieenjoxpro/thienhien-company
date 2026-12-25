@@ -35,6 +35,7 @@ export type SaleAction =
   | { type: "price"; index: number; text: string }
   | { type: "remove"; index: number }
   | { type: "replace"; lines: { sku: string; quantity: number; price: number }[] }
+  | { type: "paste"; lines: { sku: string; quantity: string; price: string }[]; note: string }
   | { type: "suggest"; priceOf: (sku: string) => number | null }
   | { type: "discount"; text: string }
   | { type: "paid"; text: string }
@@ -77,6 +78,11 @@ export function saleReducer(state: SaleState, action: SaleAction): SaleState {
       return { ...state, lines: state.lines.filter((_, i) => i !== action.index) };
     case "replace":
       return { ...state, lines: action.lines.map((l) => ({ sku: l.sku, quantity: quantityText(l.quantity), price: moneyText(l.price) })) };
+    case "paste": {
+      // tin khách nhắn: thêm món chưa có trong đơn, ghi chú đã gõ thì giữ
+      const fresh = action.lines.filter((line) => !state.lines.some((l) => l.sku === line.sku));
+      return { ...state, lines: [...state.lines, ...fresh], note: state.note || action.note.slice(0, 200) };
+    }
     case "suggest":
       return {
         ...state,

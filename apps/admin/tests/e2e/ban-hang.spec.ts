@@ -214,14 +214,14 @@ test("API: chưa đăng nhập 401, đơn không có 404, Excel đúng kiểu v�
 
 test("trang đơn, khách, kho không lộ dữ liệu khi chưa đăng nhập, kể cả request RSC", async ({ playwright, baseURL }) => {
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, maxRedirects: 0 });
-  for (const path of ["/don-hang", "/don-hang/1", "/khach-hang", "/khach-hang/1", "/khach-hang/moi", "/khach-hang/2/sua", "/kho", "/kho/nhap", "/kho/phieu-nhap", "/kho/phieu-nhap/1", "/kho/mat-hang/TH-BL03", "/ban-hang", "/cong-no", "/hoa-don", "/san-pham", "/san-pham/nhap", "/chi-tieu", "/tong-ket", "/nhat-ky", "/tai-khoan", "/tai-khoan/moi", "/tai-khoan/1", "/trung-bay", "/trung-bay/moi", "/trung-bay/lam-cong-sat", "/"]) {
+  for (const path of ["/don-hang", "/don-hang/1", "/khach-hang", "/khach-hang/1", "/khach-hang/moi", "/khach-hang/2/sua", "/kho", "/kho/nhap", "/kho/phieu-nhap", "/kho/phieu-nhap/1", "/kho/mat-hang/TH-BL03", "/ban-hang", "/cong-no", "/hoa-don", "/san-pham", "/san-pham/nhap", "/chi-tieu", "/so-tien", "/tim?q=khach", "/tong-ket", "/nhat-ky", "/tai-khoan", "/tai-khoan/moi", "/tai-khoan/1", "/trung-bay", "/trung-bay/moi", "/trung-bay/lam-cong-sat", "/"]) {
     for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
       const response = await anonymous.get(path, { headers });
       const body = await response.text();
       expect(body, `${path} ${JSON.stringify(headers)}`).not.toContain("Khách lẻ");
       expect(body).not.toContain("PH000001");
       expect(body).not.toContain("PN000001");
-      expect(body).not.toMatch(/Nợ \d|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Lưu khách|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi web|đã chi|Thu trừ chi|Người làm|Tạo tài khoản|e2e-ban-hang/);
+      expect(body).not.toMatch(/Nợ \d|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Lưu khách|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi web|đã chi|Thu trừ chi|Thu tiền mặt|Người làm|Tạo tài khoản|e2e-ban-hang/);
     }
   }
   await anonymous.dispose();

@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ProductSchema } from "catalogue/schema";
-import { monthRange, monthVN } from "../../src/lib/sales/dates";
+import { monthRange, monthVN, shiftDay } from "../../src/lib/sales/dates";
 import { listLog, logAction, logUsers } from "../../src/lib/server/audit";
 import { connect, prepare, type Db } from "../../src/lib/server/db";
 import { verifyPassword } from "../../src/lib/server/password";
 import { createCustomer } from "../../src/lib/server/sales/customer-save";
+import { dailyTotals, dayPayments } from "../../src/lib/server/sales/daybook";
 import { addExpense, cancelExpense, listExpenses } from "../../src/lib/server/sales/expenses";
-import { addPayment } from "../../src/lib/server/sales/ledger";
+import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
 import { cancelOrder, createOrder } from "../../src/lib/server/sales/orders";
 import { monthReport } from "../../src/lib/server/sales/report";
 import { checkLogin, throttled } from "../../src/lib/server/session";
@@ -24,6 +25,7 @@ describe("tháng theo giờ Việt Nam", () => {
     // 17 giờ UTC ngày 30/11 đã là 0 giờ ngày 1/12 ở Việt Nam
     for (const wrong of ["", "2026-13", "12/2026", "2026-1"]) expect(monthRange(wrong, new Date("2026-11-30T17:00:00Z")).month).toBe("2026-12");
     expect(monthVN("2026-12")).toBe("12/2026");
+    expect([shiftDay("2026-12-31", 1), shiftDay("2028-03-01", -1)]).toEqual(["2027-01-01", "2028-02-29"]);
   });
 });
 
@@ -74,6 +76,40 @@ describe("vận hành trên database (PGlite)", () => {
       ["2026-12-01", false],
     ]);
     expect(await monthReport("2025-01-01", "2025-02-01")).toEqual({ sold: 0, orders: 0, paid: 0, spent: 0, top: [] });
+  });
+
+  it("sổ tiền: chia theo cách trả, đúng nửa đêm giờ Việt Nam, khoản không ghi cách trả đứng riêng", async () => {
+    const khach = await createCustomer({ name: "Chị Sáu", phone: null, address: null, kind: "si" });
+    const sell = async (paid: number, method: "tien-mat" | "chuyen-khoan", at: string) => {
+      const result = await createOrder({ customerId: khach, lines: [{ sku: a.sku, quantity: 1, unitPrice: 500 }], discount: 0, paid, method }, products, "me", new Date(at));
+      return result.ok ? result.id : 0;
+    };
+    await sell(100, "tien-mat", "2027-03-04T16:59:59Z"); // 23:59:59 ngày 4
+    await sell(200, "tien-mat", "2027-03-04T17:00:00Z"); // 0 giờ ngày 5
+    await sell(300, "chuyen-khoan", "2027-03-05T16:59:59Z"); // 23:59:59 ngày 5
+    await cancelOrder(await sell(500, "tien-mat", "2027-03-05T05:00:00Z"), "me");
+    await addPayment(khach, 40, "Trả nợ", new Date("2027-03-05T04:00:00Z"), "me", "tien-mat");
+    await addPayment(khach, 7, null, new Date("2027-03-05T06:00:00Z"), "me");
+    await addExpense({ on: "2027-03-05", category: "khac", amount: 11, note: null }, "me");
+    await addExpense({ on: "2027-03-07", category: "khac", amount: 9, note: null }, "me");
+
+    expect((await dayPayments("2027-03-05")).map((p) => [p.customer, p.amount, p.method, p.orderId !== null])).toEqual([
+      ["Chị Sáu", 300, "chuyen-khoan", true],
+      ["Chị Sáu", 7, null, false],
+      ["Chị Sáu", 40, "tien-mat", false],
+      ["Chị Sáu", 200, "tien-mat", true],
+    ]);
+    const days = await dailyTotals("2027-03-01", "2027-04-01");
+    expect(days).toEqual([
+      { day: "2027-03-04", orders: 1, sold: 500, cash: 100, transfer: 0, unknown: 0, spent: 0 },
+      { day: "2027-03-05", orders: 2, sold: 1_000, cash: 240, transfer: 300, unknown: 7, spent: 11 },
+      { day: "2027-03-07", orders: 0, sold: 0, cash: 0, transfer: 0, unknown: 0, spent: 9 },
+    ]);
+    // cộng từng ngày phải ra đúng số của trang tổng kết tháng
+    const month = await monthReport("2027-03-01", "2027-04-01");
+    const add = (pick: (d: (typeof days)[number]) => number) => days.reduce((sum, d) => sum + pick(d), 0);
+    expect([add((d) => d.orders), add((d) => d.sold), add((d) => d.cash + d.transfer + d.unknown), add((d) => d.spent)]).toEqual([month.orders, month.sold, month.paid, month.spent]);
+    expect((await ledger(khach)).map((r) => r.text)).toEqual(expect.arrayContaining(["Trả nợ, tiền mặt", "Trả nợ", expect.stringMatching(/^Trả khi mua, phiếu PH\d+, chuyển khoản$/)]));
   });
 
   it("tài khoản: kiểm tên và mật khẩu, không trùng tên, đăng nhập không phân biệt hoa thường", async () => {

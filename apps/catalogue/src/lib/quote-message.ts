@@ -1,5 +1,3 @@
-import { site } from "@/lib/site.config";
-
 export interface QuoteLine {
   sku: string;
   name: string;
@@ -15,9 +13,11 @@ export interface QuoteLine {
  * Chào xưởng Thiện Hiền, em cần báo giá sỉ:
  * 1. TH-BL03 · Bản lề cối 16 ly · Ø16 × 100 mm · SL: 50 cái
  * Ghi chú: giao Bình Chánh
+ *
+ * Trang quản lý đọc ngược tin này thành đơn (apps/admin, paste-order.ts): đổi cách viết thì test bên đó báo.
  */
-export function buildQuoteMessage(lines: QuoteLine[], note = ""): string {
+export function buildQuoteMessage(shop: string, lines: QuoteLine[], note = ""): string {
   const rows = lines.map((line, index) => `${index + 1}. ${[line.sku, line.name, line.spec].filter(Boolean).join(" · ")} · SL: ${line.qty} ${line.unit}`);
   const trimmed = note.trim();
-  return [`Chào xưởng ${site.name}, em cần báo giá sỉ:`, ...rows, ...(trimmed ? [`Ghi chú: ${trimmed}`] : [])].join("\n");
+  return [`Chào xưởng ${shop}, em cần báo giá sỉ:`, ...rows, ...(trimmed ? [`Ghi chú: ${trimmed}`] : [])].join("\n");
 }
