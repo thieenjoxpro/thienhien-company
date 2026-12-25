@@ -39,6 +39,8 @@ test("nhập Excel: dòng sai thì chưa ghi, sửa xong nhập một lần, th�
 
   await page.getByLabel("File Excel (.xlsx)").setInputFiles(await fillTemplate(page, [pano, [null, second, "Bản lề cối", "cái", 18, null, 110, null, "Thép CT3"]]));
   await page.getByRole("button", { name: "Kiểm file này" }).click();
+  // Nút nhập chỉ có khi lần kiểm này xong; "Mẫu mới" thì còn nguyên từ lần trước, chờ nó là quét lúc máy chủ đang đọc file
+  await expect(page.getByRole("button", { name: "Nhập 2 mặt hàng" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Mẫu mới" })).toContainText("455 × 705 × 0,8 mm");
   await shot(page, info, "nhap-excel");
   await page.getByRole("button", { name: "Nhập 2 mặt hàng" }).click();
