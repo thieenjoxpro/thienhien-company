@@ -21,7 +21,7 @@ export function SectionHeading({ id, as: Tag = "h2", children, aside, rule = tru
         <Tag id={id} className="font-display text-h2 uppercase">
           {children}
         </Tag>
-        <span aria-hidden className="block h-1 w-14 bg-accent" />
+        <span aria-hidden className="m-draw block h-1 w-14 bg-accent" />
       </div>
       {aside}
     </div>

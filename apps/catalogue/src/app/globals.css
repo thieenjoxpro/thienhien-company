@@ -157,12 +157,15 @@
   overflow: hidden;
 
   & > img {
-    transition: transform 200ms;
+    transition: transform 300ms;
   }
 
-  .m-lift:hover & > img,
-  &:hover > img {
-    transform: scale(1.03);
+  /* Ảnh nghiêng về phía người xem như cầm món hàng lên xoay thử. Chỉ khi có chuột: điện thoại giữ :hover sau khi chạm */
+  @media (hover: hover) {
+    .m-lift:hover & > img,
+    &:hover > img {
+      transform: perspective(600px) rotateY(-14deg) rotateX(5deg) scale(1.06);
+    }
   }
 }
 
@@ -192,14 +195,17 @@
  * Hiện dần khi cuộn tới (thẻ, ô danh mục, khối dưới màn hình đầu): chạy theo vị trí cuộn bằng
  * CSS scroll-driven animation, không JS. Trình duyệt không hiểu animation-timeline thì animation dài
  * 0s và dừng ở khung cuối, tức hiện tĩnh như cũ. Không đặt cho hero và khối đầu trang (LCP).
- * Khối chỉ trượt lên, chỉ ảnh bên trong mờ dần: chữ luôn đủ tương phản kể cả khi đang chạy.
+ * Khối chỉ trượt lên, chỉ ảnh bên trong mờ dần và dựng đứng lên: chữ luôn đủ tương phản kể cả khi đang chạy.
+ * Ảnh dùng mốc cuộn của khối (--reveal): ô ảnh overflow hidden là một khung cuộn riêng, đặt view() ngay trên
+ * ảnh thì đo theo khung đó và hiệu ứng không bao giờ chạy.
  * So le: phần tử thứ 2 đến 6 của mỗi nhóm 6 bắt đầu muộn hơn một nhịp (--lag).
  */
 @utility m-reveal {
   --lag: 0%;
 
+  view-timeline: --reveal block;
   animation: rise linear both;
-  animation-timeline: view();
+  animation-timeline: --reveal;
   animation-range: entry var(--lag) entry calc(70% + var(--lag));
 
   &:nth-child(6n + 2) {
@@ -222,9 +228,13 @@
     --lag: 40%;
   }
 
+  & :has(> img) {
+    perspective: 700px;
+  }
+
   & img {
-    animation: fade-in linear both;
-    animation-timeline: view();
+    animation: stand-up linear both;
+    animation-timeline: --reveal;
     animation-range: entry var(--lag) entry calc(70% + var(--lag));
   }
 }
@@ -232,6 +242,57 @@
 @keyframes rise {
   from {
     transform: translateY(32px);
+  }
+}
+
+@keyframes stand-up {
+  from {
+    opacity: 0;
+    rotate: x 55deg;
+    translate: 0 16%;
+  }
+}
+
+/* Vạch vàng dưới tiêu đề khối: kéo dài từ trái khi khối vào màn hình */
+@utility m-draw {
+  transform-origin: 0 50%;
+  animation: draw linear both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 24%;
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Ô số của ba bước hỏi giá: lật lên lần lượt như lật tấm biển */
+@utility m-flip {
+  --lag: 0%;
+
+  view-timeline: --flip block;
+
+  & > :first-child {
+    transform: perspective(300px);
+    transform-origin: 50% 100%;
+    animation: flip linear both;
+    animation-timeline: --flip;
+    animation-range: entry calc(40% + var(--lag)) cover calc(24% + var(--lag));
+  }
+
+  &:nth-child(2) {
+    --lag: 8%;
+  }
+
+  &:nth-child(3) {
+    --lag: 16%;
+  }
+}
+
+@keyframes flip {
+  from {
+    transform: perspective(300px) rotateX(-90deg);
   }
 }
 
@@ -408,14 +469,21 @@
   background-size: 96px 96px;
 }
 
+/* Bản in không có vị trí cuộn: bỏ hiệu ứng, nếu không ảnh ở dưới màn hình đầu in ra trống */
+@media print {
+  * {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
   }
 
-  /* Phần tử trong SVG giữ transform: logo khối thép dựng hình bằng transform, xoá đi thì mất logo */
-  *:not(svg *) {
+  /* Phần tử trong SVG và cánh cửa 3D ở hero ([data-scene]) giữ transform: hình dựng bằng transform, xoá đi thì mất hình. Kể thêm `g` vì bản sao của <use> không còn nằm trong svg khi so selector */
+  *:not(svg *, g, [data-scene] *) {
     transform: none !important;
   }
 

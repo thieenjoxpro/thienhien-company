@@ -20,7 +20,7 @@ export default async function HomePage() {
   const groups = await Promise.all(tree.map(async (group) => ({ slug: group.slug, name: group.name, products: await getProductsByCategory(group.slug) })));
   return (
     <PageSlide>
-      <Hero productCount={products.length} />
+      <Hero productCount={products.length} groups={groups.map(({ slug, name, products: list }) => ({ slug, name, count: list.length })).filter((group) => group.count > 0)} />
       <CategoryGrid />
       <ProductShowcase groups={groups} />
       <QuoteSteps />

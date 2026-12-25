@@ -103,6 +103,78 @@ test.describe("trang chủ ở 1440×900 (design V2)", () => {
   });
 });
 
+/** Quãng tháo rời hiện tại của từng món trên cửa, theo thứ tự nhóm hàng; "none" là còn ráp nguyên. */
+const apart = (page: Page) =>
+  page.locator("[data-scene]").evaluate((scene) =>
+    ["upper", "hinge", "sheet", "post"].map((part) => {
+      const el = scene.querySelector(`[class*="_${part}"]`);
+      return el ? getComputedStyle(el).translate : "thiếu";
+    }),
+  );
+const still = (value: string) => value === "none" || value.split(" ").every((length) => Math.abs(parseFloat(length)) < 1);
+
+test.describe("cánh cửa 3D ở hero", () => {
+  test("cuộn thì tháo rời đủ bốn món theo thứ tự; link bốn nhóm hàng luôn bấm được", async ({ page, isMobile }) => {
+    await page.goto("/");
+    const scene = page.locator("[data-scene]");
+    const top = await scene.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    // Điện thoại đo theo lúc cảnh đi qua màn hình, máy tính đo theo px đã cuộn (hero đứng yên)
+    const [start, end] = isMobile ? [Math.max(0, top - 800), top + 40] : [0, 680];
+    await page.evaluate((y) => window.scrollTo(0, y), start);
+    await expect.poll(async () => (await apart(page)).every(still)).toBe(true);
+    const order: number[] = [];
+    for (let y = start; y <= end; y += 40) {
+      await page.evaluate((value) => window.scrollTo(0, value), y);
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      (await apart(page)).forEach((value, index) => {
+        if (!still(value) && !order.includes(index)) order.push(index);
+      });
+    }
+    expect(order).toEqual([0, 1, 2, 3]);
+    await expect(scene.getByRole("link")).toHaveText([/^Pano\s*\d+ mẫu$/, /^Bản lề\s*\d+ mẫu$/, /^Tôn\s*\d+ mẫu$/, /^Mâm cầu thang\s*\d+ mẫu$/]);
+    await scene.getByRole("link", { name: /^Bản lề/ }).click();
+    await expect(page).toHaveURL(/\/danh-muc\/ban-le$/);
+  });
+
+  test("máy tính: hero đứng yên trong lúc tháo rời nên chữ và nút vẫn trong màn hình", async ({ page, isMobile }) => {
+    test.skip(isMobile, "điện thoại không giữ hero đứng yên, trang không dài thêm");
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("main > section").first().getByRole("link", { name: "Hỏi giá qua Zalo" })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("bật giảm chuyển động: cửa ráp nguyên, vẫn đủ hình khối, trang không dài thêm", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const hero = page.locator("main > section").first();
+    await page.evaluate(() => window.scrollTo(0, 400));
+    expect((await apart(page)).every(still)).toBe(true);
+    expect(await page.locator('[data-scene] [class*="_tilt"]').evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
+    const spare = await hero.evaluate((el) => el.getBoundingClientRect().bottom - Math.max(...[...el.children].filter((child) => child.getClientRects().length).map((child) => child.getBoundingClientRect().bottom)));
+    expect(spare).toBeLessThan(2); // không có quãng 560px giữ hero đứng yên
+  });
+});
+
+test("ảnh sản phẩm dựng đứng dần lên khi cuộn tới, cuộn qua rồi thì đứng thẳng", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator("main li").filter({ has: page.locator("img") }).first();
+  const place = async (visible: number) => {
+    await card.evaluate((el, px) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - window.innerHeight + px), visible);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    return Number(await card.locator("img").evaluate((img) => getComputedStyle(img).opacity));
+  };
+  expect(await place(30)).toBeLessThan(0.8);
+  expect(await place(400)).toBe(1);
+});
+
+test("in trang danh sách mẫu thì ảnh nào cũng rõ, kể cả ảnh chưa cuộn tới", async ({ page }) => {
+  await page.goto("/san-pham");
+  await expect(page.locator("main article").nth(8)).toBeAttached();
+  await page.emulateMedia({ media: "print" });
+  expect(await page.locator("main article img").evaluateAll((images) => images.filter((img) => getComputedStyle(img).opacity !== "1").length)).toBe(0);
+});
+
 test.describe("lưới sản phẩm", () => {
   test.skip(({ isMobile }) => isMobile, "tự đổi khổ màn hình");
 

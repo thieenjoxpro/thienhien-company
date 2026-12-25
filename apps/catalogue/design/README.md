@@ -23,6 +23,13 @@ Trang bán sỉ vật liệu: nền trắng, chữ xanh than, tiêu đề Barlow
 - **Nút**: cao 48 hoặc 52px, bo `btn`, chữ 600 đến 700. `zalo` (nền zalo), `dark` (nền ink), `outline` (viền ink 1.5px), `outline-light` (viền trắng trên nền tối).
 - **Hộp**: viền `line` bo `card`; hộp tối dùng `bg-pattern` (hoa văn pano trên ink).
 
+## Chuyển động và 3D
+
+- Một điểm nhấn duy nhất: cánh cửa sắt 3D ở hero, tháo rời theo cuộn thành bốn nhóm hàng (`src/components/home/GateScene.tsx`). Khối khác chỉ có chuyển động nhỏ.
+- 3D tô mặt phẳng ba tông thép (`line`, `line-strong`, `ink-muted`), không chuyển màu, như logo khối thép. Vàng `accent` chỉ để chỉ ra món đang nói tới.
+- Chạy theo vị trí cuộn, bằng CSS. Chỉ hình trang trí chuyển động; chữ, link, nút đứng yên và luôn rõ.
+- Bật giảm chuyển động thì mọi thứ đứng ở dạng hoàn chỉnh.
+
 ## Giọng viết
 
 - Nút là động từ + thứ nhận được. Hành động chính: **Hỏi giá qua Zalo**.

@@ -28,6 +28,8 @@ const SCOPED_CLASSES = [
   { cls: "m-(?:lift|zoom)", files: ["ProductCard.tsx", "CategoryGrid.tsx"] },
   { cls: "m-press", files: ["Button.tsx"] },
   { cls: "m-reveal", files: ["ProductGrid.tsx", "CategoryGrid.tsx", "VisitWorkshop.tsx"] }, // hiện dần khi cuộn, không cho hero và khối đầu trang
+  { cls: "m-draw", files: ["SectionHeading.tsx"] },
+  { cls: "m-flip", files: ["QuoteSteps.tsx"] },
   { cls: "m-pop", files: ["QuoteCount.tsx", "QuoteToggle.tsx"] },
   { cls: "m-drawer", files: ["FilterResults.tsx"] },
   { cls: "bar-top", files: ["Header.tsx"] },

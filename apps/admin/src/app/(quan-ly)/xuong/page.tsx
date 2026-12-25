@@ -12,8 +12,8 @@ import { Photo } from "catalogue/ui/Photo";
 
 export const metadata: Metadata = { title: "Thông tin xưởng" };
 
-const SLOTS: { slot: SitePhotoSlot; label: string; ratio: "4/5" | "3/2"; note: string }[] = [
-  { slot: "warehouse", label: "Kho hàng", ratio: "4/5", note: "Ảnh lớn ở đầu trang chủ. Tỉ lệ 4:5, hàng xếp chồng hoặc kho." },
+const SLOTS: { slot: SitePhotoSlot; label: string; ratio: "4/3" | "3/2"; note: string }[] = [
+  { slot: "warehouse", label: "Kho hàng", ratio: "4/3", note: "Ảnh nhỏ ở khối Ghé xưởng. Tỉ lệ 4:3, hàng xếp chồng hoặc kho." },
   { slot: "workshop", label: "Máy dập", ratio: "3/2", note: "Khối Xưởng ở trang chủ. Tỉ lệ 3:2, máy đang chạy." },
   { slot: "storefront", label: "Mặt tiền", ratio: "3/2", note: "Trang giới thiệu và liên hệ. Tỉ lệ 3:2." },
 ];
