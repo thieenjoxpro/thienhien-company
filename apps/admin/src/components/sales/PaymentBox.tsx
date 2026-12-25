@@ -1,7 +1,8 @@
 "use client";
 
 import { docSoThanhChu, formatNumber, formatPrice } from "@thien-hien/shared";
-import type { Dispatch } from "react";
+import { useRef, type Dispatch } from "react";
+import { flushSync } from "react-dom";
 import { ChoiceButton, choice } from "@/components/ui/Choice";
 import { appendThousand, cashOptions, moneyText } from "@/lib/sales/money";
 import { PAY_METHOD, type OrderErrors, type PayMethod } from "@/lib/sales/order";
@@ -23,6 +24,12 @@ export function PaymentBox({ state, errors, hasLedger, dispatch }: Props) {
   const givenText = mode === "custom" ? state.paid : moneyText(given);
   // chuyển khoản thì khách chuyển đúng số, chỉ tiền mặt mới đưa tờ chẵn rồi lấy tiền thừa
   const notes = state.method === "tien-mat" ? cashOptions(total) : [];
+  const quick = useRef<HTMLDivElement>(null);
+  // Chạm xong thì thanh chốt có thể cao thêm một dòng và hai nút "đưa dư" hiện ra bên dưới: vẽ xong thì kéo cả cụm lên khỏi thanh chốt
+  const tap = (action: SaleAction) => {
+    flushSync(() => dispatch(action));
+    quick.current?.scrollIntoView({ block: "nearest" });
+  };
   return (
     <>
       <p className="flex justify-between gap-3 tabular-nums">
@@ -47,32 +54,34 @@ export function PaymentBox({ state, errors, hasLedger, dispatch }: Props) {
           </ChoiceButton>
         ))}
       </div>
-      <div role="group" aria-label="Chọn nhanh số tiền" className="flex flex-wrap gap-2">
-        <ChoiceButton size="sm" active={mode === "full"} onClick={() => dispatch({ type: "paidMode", mode: "full" })}>
-          Trả đủ
-        </ChoiceButton>
-        <ChoiceButton size="sm" active={mode === "none"} onClick={() => dispatch({ type: "paidMode", mode: "none" })}>
-          Chưa trả
-        </ChoiceButton>
-        <button type="button" className={choice(false, "sm")} onClick={() => dispatch({ type: "paid", text: appendThousand(givenText) })} aria-label="Thêm 000">
-          000
-        </button>
-        {notes.map((amount) => (
-          <ChoiceButton key={amount} size="sm" active={mode === "custom" && given === amount} onClick={() => dispatch({ type: "paid", text: moneyText(amount) })} className="tabular-nums">
-            {formatNumber(amount)}
+      <div ref={quick} className="flex flex-col gap-3 max-lg:scroll-mb-44">
+        <div role="group" aria-label="Chọn nhanh số tiền" className="flex flex-wrap gap-2">
+          <ChoiceButton size="sm" active={mode === "full"} onClick={() => tap({ type: "paidMode", mode: "full" })}>
+            Trả đủ
           </ChoiceButton>
-        ))}
-      </div>
-      {given > total && hasLedger ? (
-        <div role="group" aria-label="Phần khách đưa dư" className="flex flex-wrap gap-2">
-          <ChoiceButton size="sm" active={!state.keepChange} onClick={() => dispatch({ type: "keepChange", keep: false })}>
-            Trả lại khách
+          <ChoiceButton size="sm" active={mode === "none"} onClick={() => tap({ type: "paidMode", mode: "none" })}>
+            Chưa trả
           </ChoiceButton>
-          <ChoiceButton size="sm" active={state.keepChange} onClick={() => dispatch({ type: "keepChange", keep: true })}>
-            Trừ vào nợ
-          </ChoiceButton>
+          <button type="button" className={choice(false, "sm")} onClick={() => tap({ type: "paid", text: appendThousand(givenText) })} aria-label="Thêm 000">
+            000
+          </button>
+          {notes.map((amount) => (
+            <ChoiceButton key={amount} size="sm" active={mode === "custom" && given === amount} onClick={() => tap({ type: "paid", text: moneyText(amount) })} className="tabular-nums">
+              {formatNumber(amount)}
+            </ChoiceButton>
+          ))}
         </div>
-      ) : null}
+        {given > total && hasLedger ? (
+          <div role="group" aria-label="Phần khách đưa dư" className="flex flex-wrap gap-2">
+            <ChoiceButton size="sm" active={!state.keepChange} onClick={() => tap({ type: "keepChange", keep: false })}>
+              Trả lại khách
+            </ChoiceButton>
+            <ChoiceButton size="sm" active={state.keepChange} onClick={() => tap({ type: "keepChange", keep: true })}>
+              Trừ vào nợ
+            </ChoiceButton>
+          </div>
+        ) : null}
+      </div>
     </>
   );
 }

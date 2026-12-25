@@ -143,6 +143,31 @@ test("quầy: đơn dài vẫn thấy nút chốt và ô tìm hàng, không cu�
   await expectPageBasics(page);
 });
 
+/** Phần giữa của nút nằm trên cùng, không bị thanh chốt đơn đè lên. */
+const uncovered = (button: Locator) =>
+  button.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return [0.1, 0.5, 0.9].every((part) => el.contains(document.elementFromPoint(left + width / 2, top + height * part)));
+  });
+
+test("chọn nhanh số tiền: thanh chốt không che nút vừa chạm, và khách có sổ nợ thấy ngay nút Trừ vào nợ", async ({ page }, info) => {
+  await page.goto("/ban-hang");
+  await page.getByRole("button", { name: "Thêm khách mới" }).click();
+  await page.getByLabel("Tên khách").fill(`Chị Lan ${info.project.name}`);
+  await page.getByRole("button", { name: "Lưu khách này" }).click();
+  await expect(page.getByText("Không nợ cũ")).toBeVisible();
+  for (const i of [0, 1, 2]) await tiles(page).nth(i).click();
+  const largest = page.getByRole("group", { name: "Chọn nhanh số tiền" }).getByRole("button").last();
+  await largest.click();
+  await expect(page.getByText(/^Tiền thừa trả khách/)).toBeVisible();
+  expect(await uncovered(largest), "nút vừa chạm").toBe(true);
+  const keep = page.getByRole("button", { name: "Trừ vào nợ" });
+  expect(await uncovered(keep), "nút Trừ vào nợ").toBe(true);
+  await keep.click();
+  await expect(page.getByText(/^Trừ vào nợ: /)).toBeVisible();
+  expect(await uncovered(keep), "nút Trừ vào nợ sau khi chạm").toBe(true);
+});
+
 test("hai đơn cùng lúc: khách sau bán trước, đơn kia còn nguyên cả khi tải lại; tiền thừa trả khách", async ({ page }) => {
   await page.goto("/ban-hang");
   await tiles(page).nth(0).click();

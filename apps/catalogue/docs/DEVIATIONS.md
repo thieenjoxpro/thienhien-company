@@ -260,3 +260,4 @@ Chủ dự án đưa ảnh màn bán hàng của một phần mềm quầy và m
 180. **Cách trả** là Tiền mặt hoặc Chuyển khoản, ghi vào `payments.method` (migration 004), in trên phiếu. Đơn cũ và khoản thu nợ riêng để trống. Không có "Thẻ" vì xưởng chưa nói có máy quẹt thẻ.
 181. **Ghi chú đơn in trên phiếu**. Cột `orders.note` có từ M15 nhưng chưa có chỗ nhập và chỗ hiện.
 182. **Không làm theo ảnh mẫu**: bảng giá, bán giao hàng, nút quét mã vạch (chưa có dữ liệu hay nghiệp vụ phía sau, không đặt nút không chạy). Ô tìm nhận Enter và ưu tiên đúng mã hàng.
+183. **Chạm nút chọn nhanh số tiền thì cụm nút tự kéo lên khỏi thanh chốt** (`PaymentBox`): lúc đó thanh chốt cao thêm một dòng "Tiền thừa trả khách" và hai nút "Trả lại khách", "Trừ vào nợ" hiện ra bên dưới, không kéo thì chúng nằm khuất dưới thanh chốt, ở 1280×800 lẫn trên điện thoại. Gõ tay vào ô Khách trả thì không tự cuộn.
