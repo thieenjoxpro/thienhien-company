@@ -215,6 +215,14 @@ test.describe("xoay cửa 3D bằng tay", () => {
     const joined = await shot();
     await page.evaluate(() => window.scrollTo(0, 640));
     await expect.poll(async () => (await shot()).equals(joined)).toBe(false);
+
+    // Rê chuột vào link nhóm hàng thì món đó ngả vàng cả ở bản 3D, rời ra thì về màu thép
+    await expect.poll(async () => (await shot()).equals(await shot())).toBe(true);
+    const steel = await shot();
+    await page.locator("[data-scene]").getByRole("link", { name: /^Tôn/ }).hover();
+    await expect.poll(async () => (await shot()).equals(steel)).toBe(false);
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => (await shot()).equals(steel)).toBe(true);
   });
 
   test("điện thoại: vuốt dọc trên cửa vẫn là cuộn trang", async ({ page, isMobile }) => {
