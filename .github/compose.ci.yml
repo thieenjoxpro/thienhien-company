@@ -1,0 +1,6 @@
+# Chỉ dùng trên GitHub Actions: máy ở đó đôi khi đã có tiến trình giữ sẵn cổng 443, làm Caddy không mở được.
+services:
+  caddy:
+    ports: !override
+      - "18080:80"
+      - "18443:443"
