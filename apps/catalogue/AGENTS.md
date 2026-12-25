@@ -16,35 +16,21 @@ Plan đầy đủ: `../../docs/PLAN.md`. Chỗ lệch so với plan: `docs/DEVIA
 
 | Lệnh | Làm gì |
 |---|---|
-| `pnpm dev` | Chạy dev server; khu quản trị ở http://localhost:4310/admin (chỉ khi dev) |
+| `pnpm dev` | Chạy trang khách ở http://localhost:4310; trang quản lý là `apps/admin` (cổng 4311), `pnpm dev` ở thư mục gốc mở cả hai |
 | `pnpm demo:photos` | Render ảnh demo từ hình vẽ trong `scripts/demo-art/` theo `src/data/products.json` |
 | `pnpm verify` | lint, lint:css, typecheck, check:slop, check:data, knip, unit test |
-| `pnpm verify:full` | verify + build + e2e + e2e bán hàng + Lighthouse CI |
-| `pnpm test:e2e:sales` | E2E khu bán hàng: build chế độ máy chủ vào `.next-sales`, PGlite trong bộ nhớ, cổng 4320 |
+| `pnpm verify:full` | verify + build + e2e + Lighthouse CI |
 | `pnpm check:slop --production` | Thêm luật chỉ bật khi lên production (trường bắt buộc, đủ 5 khối trang chủ) |
 | `pnpm check:data --production` | Đủ 12 sản phẩm có ảnh, đủ bốn nhóm hàng |
 
-## Khu quản trị và dữ liệu
+## Dữ liệu và trang quản lý
 
-- `/admin` ghi thẳng vào `src/data/*.json` và `public/`. Chỉ chạy khi dev; bản build trả 404. Lên web bằng commit và push.
-- Chế độ máy chủ (`CATALOGUE_SERVER=1`, Docker, xem `../../docs/DEPLOY.md`): dữ liệu trong PostgreSQL, `/admin` đăng nhập ở `/dang-nhap`, sửa là lên ngay. Mã chỉ dành cho chế độ này nằm trong `src/lib/server/`; không import nó vào component client.
+- Trang quản lý là ứng dụng riêng ở `../admin` (đọc `../admin/AGENTS.md`). Trang khách không có mã đăng nhập, bán hàng, ghi dữ liệu.
+- `package.json` mục `exports` là danh sách file `apps/admin` được dùng lại (schema, vài component `ui/`, globals.css, font, `server/db`). File trong danh sách này import tương đối, không dùng `@/`. Đổi chúng thì chạy verify của cả hai ứng dụng.
+- Bản thường: dữ liệu là `src/data/*.json`, ảnh trong `public/`; trang quản lý khi dev ghi thẳng vào đó, lên web bằng commit và push.
+- Chế độ máy chủ (`CATALOGUE_SERVER=1`, Docker, xem `../../docs/DEPLOY.md`): dữ liệu trong PostgreSQL, `src/lib/server/store.ts` cứ 2 giây hỏi database một lần để nhận bản mới. Mã chỉ dành cho chế độ này nằm trong `src/lib/server/`; không import nó vào component client.
 - Dữ kiện sửa được của xưởng (`site.phone`, `site.district`, số Zalo) không dùng ở cấp module và không dùng trong component client: đọc trong hàm của component server rồi truyền props.
-- Trang công khai nằm trong `src/app/(site)/`; `/admin` có layout riêng.
 - `src/data/DEMO.md` còn nghĩa là dữ liệu và ảnh đang là demo; xoá khi đã thay hàng thật.
-
-## Khu xưởng (bán, đơn, khách, công nợ, kho, hoá đơn, phiếu)
-
-- Chỉ chạy khi có database (`DATABASE_URL`); trên máy: `DATABASE_URL=pglite://.data/pg pnpm dev`. Không có thì các trang hiện hướng dẫn bật.
-- Người dùng chính là ba mẹ chủ xưởng, lớn tuổi: chữ từ `text-sale` (18px), tổng tiền `text-sale-total`, nút chính `size="xl"` (56px), nút phụ `size="sale"` (48px), mọi nút có chữ, lỗi nằm cạnh ô tới khi sửa, không hộp thoại "Bạn có chắc không?" ở luồng bán.
-- Đổi bảng: thêm một bước mới trong `src/lib/server/migrations/` và khai ở `run.ts`; không sửa bước đã merge.
-- Tồn kho là tổng `stock_moves`: mọi thay đổi tồn đi qua `addMove`, không có chỗ nào ghi đè số tồn. Nợ luôn tính qua `debtOf`, `listCustomers`, `ledger`, `listDebtors`; không tự cộng ở nơi khác.
-- Trang mới trong `/admin` tự gọi `requireAdmin()` rồi kiểm `salesEnabled()` trước khi truy vấn; thêm đường dẫn vào test chống lộ dữ liệu trong `tests/e2e-sales/ban-hang.spec.ts`.
-- Khối dùng chung ở `src/components/crm/` (`PageHead`, `Stats`, `FilterForm`); ô nhập dùng `big`. Danh sách trên điện thoại xếp thành dòng, không để bảng cuộn ngang.
-- Luật về mặt hàng chỉ nằm ở `productFromForm` (`src/lib/admin/product-form.ts`), dùng chung cho form và nhập Excel. Số đo sửa ở các ô quy cách, không ghi thẳng vào `specs`, `filters`, `mainSpec`. Thêm cột Excel: khai ở `import-columns.ts`; test xuất rồi nhập lại phải ra không đổi gì.
-- App không phát hành hoá đơn điện tử, chỉ ghi số và giữ file PDF (DEVIATIONS 130).
-- SQL nằm trong `src/lib/server/sales/`; tính tiền và kiểm đơn dùng chung client và máy chủ ở `src/lib/sales/order.ts`. Máy chủ tự tính tổng, không nhận tổng từ client.
-- Phiếu: một template duy nhất `components/sales/Receipt.tsx`, trang trơn `/phieu/[id]`; PDF, PNG do Chromium chụp chính trang này (`src/lib/server/sales/render.ts`).
-- Ghi chú triển khai và quyết định: `docs/DEVIATIONS.md`, mục "Bán hàng và phiếu".
 
 ## Hàng rào tự kiểm
 

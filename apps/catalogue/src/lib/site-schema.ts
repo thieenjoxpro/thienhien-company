@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Dữ kiện xưởng sửa được trong /admin/xuong, lưu ở src/data/site.json
+// Dữ kiện xưởng sửa được trong trang quản lý (mục Thông tin xưởng), lưu ở src/data/site.json
 const text = z.string().trim().min(1).nullable();
 const PhotoSchema = z.object({ src: z.string().startsWith("/workshop/"), alt: z.string().min(8) }).nullable();
 

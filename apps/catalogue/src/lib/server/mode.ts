@@ -1,5 +1,5 @@
 /**
- * Chế độ máy chủ (Docker, VPS): dữ liệu nằm trong database, /admin có đăng nhập, trang render theo yêu cầu.
+ * Chế độ máy chủ (Docker, VPS): dữ liệu nằm trong database, trang quản lý (apps/admin) có đăng nhập, trang render theo yêu cầu.
  * Không bật (Vercel, pnpm dev thường, e2e): dữ liệu là các file JSON trong src/data như trước.
  * Biến này phải có cả lúc build lẫn lúc chạy (Dockerfile đặt sẵn).
  */

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreDependencies": [
+    "pg",
+    "@electric-sql/pglite",
+    "tailwindcss"
+  ],
+  "playwright": {
+    "config": [
+      "playwright.config.ts"
+    ],
+    "entry": [
+      "tests/e2e/**/*.{spec,setup}.ts"
+    ]
+  }
+}

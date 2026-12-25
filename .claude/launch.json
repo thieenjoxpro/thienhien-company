@@ -8,11 +8,10 @@
       "port": 4310
     },
     {
-      "name": "catalogue-ban-hang",
+      "name": "admin",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "catalogue", "dev"],
-      "env": { "DATABASE_URL": "pglite://.data/pg" },
-      "port": 4310
+      "runtimeArgs": ["--filter", "admin", "dev"],
+      "port": 4311
     }
   ]
 }

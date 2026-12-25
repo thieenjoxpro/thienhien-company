@@ -1,5 +1,16 @@
-# Caddy tự xin và gia hạn chứng chỉ HTTPS cho tên miền trong SITE_DOMAIN (với localhost thì dùng chứng chỉ nội bộ).
+# Caddy tự xin và gia hạn chứng chỉ HTTPS cho hai tên miền (với localhost thì dùng chứng chỉ nội bộ).
+# Trang khách
 {$SITE_DOMAIN} {
 	encode zstd gzip
+	# Địa chỉ quản trị cũ nằm chung với trang khách: chuyển sang tên miền quản lý
+	@quantri path_regexp quantri ^/admin(/.*)?$
+	redir @quantri https://{$ADMIN_DOMAIN}{re.quantri.1}
+	redir /dang-nhap https://{$ADMIN_DOMAIN}/dang-nhap
 	reverse_proxy web:3000
+}
+
+# Trang quản lý
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy admin:3000
 }

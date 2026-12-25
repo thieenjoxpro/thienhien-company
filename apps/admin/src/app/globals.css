@@ -1,0 +1,13 @@
+/* Token, cỡ chữ, chuyển động dùng chung với trang khách; ở đây chỉ có phần riêng của trang quản lý. */
+@import "catalogue/globals.css";
+
+@source "../../../catalogue/src/components/ui";
+@source "../../../catalogue/src/components/layout/LogoMark.tsx";
+
+/* Cột menu bên trái từ 1024px: đứng yên khi cuộn, tự cuộn riêng khi màn hình thấp */
+@utility side-rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+}

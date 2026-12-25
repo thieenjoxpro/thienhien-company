@@ -6,7 +6,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..")
 
 /**
  * Trên Windows, Playwright tắt tiến trình cha của webServer nhưng `next start` (tiến trình con) vẫn giữ cổng,
- * làm lần chạy sau báo cổng bận. Chỉ tắt server Next đang nghe cổng 4310 (e2e catalogue) hoặc 4320 (e2e bán hàng)
+ * làm lần chạy sau báo cổng bận. Chỉ tắt server Next đang nghe cổng 4310 (e2e catalogue) hoặc 4320 (e2e trang quản lý)
  * mà dòng lệnh nằm trong repo này.
  */
 export default function teardown() {

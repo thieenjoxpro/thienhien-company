@@ -154,34 +154,15 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 119. **Thư viện thêm**: `qrcode` (vẽ QR không cần mạng, nhỏ, không phụ thuộc), `playwright-core` (Chromium chụp phiếu; đã có `@playwright/test` cùng phiên bản cho e2e), `exceljs` (Excel theo yêu cầu prompt). Dev: `@testing-library/react`, `@testing-library/dom`, `jsdom` cho test RTL (`// @vitest-environment jsdom` theo từng file, các test khác vẫn chạy môi trường node). Ba thư viện chạy ở máy chủ nằm trong `serverExternalPackages`.
 120. **E2E bán hàng** riêng: `playwright.sales.config.ts`, build chế độ máy chủ vào `.next-sales` (biến `CATALOGUE_DIST_DIR`), PGlite trong bộ nhớ, cổng 4320, một worker (một database chung), hai cỡ 390×844 và 1280×800, kiểm axe, không cuộn ngang, vùng chạm 44px bằng `expectPageBasics` có sẵn. Teardown dọn cả cổng 4310 và 4320.
 121. **Số lần chạm đo được** (e2e, 27/11/2026): đơn 3 món cho khách quen là **6 lần chạm** ở cả 390×844 và 1280×800 (chọn Khách lẻ, chạm 3 mặt hàng, "Trả đủ", "Xong, in phiếu"); với Khách lẻ, "Trả đủ" đã bật sẵn nên tối thiểu là 5. Mục tiêu ≤ 8.
-122. **Câu hỏi còn mở**: (a) máy in ở xưởng in được khổ A5 không, hay in A4 rồi cắt; (b) chủ xưởng có muốn giá gợi ý cho khách sỉ là giá lần trước (như mục 110) hay luôn giá bảng; (c) cần phiếu nhập kho, sửa đơn, trả hàng một phần không (chưa làm); (d) VietQR cần quét thử bằng app ngân hàng thật với số tài khoản thật trước khi in cho khách; (e) Docker image có Chromium chưa build lần nào.
+122. **Câu hỏi còn mở**: (a) máy in ở xưởng in được khổ A5 không, hay in A4 rồi cắt; (b) chủ xưởng có muốn giá gợi ý cho khách sỉ là giá lần trước (như mục 110) hay luôn giá bảng; (c) cần sửa đơn, trả hàng một phần không (chưa làm; phiếu nhập kho đã làm ở M16); (d) VietQR cần quét thử bằng app ngân hàng thật với số tài khoản thật trước khi in cho khách; (e) Docker image có Chromium chưa build lần nào.
 123. **B5 không có `GET/PUT /api/settings`**: ba trường ngân hàng sửa qua form `/admin/xuong` (server action, kiểm phiên như mọi form quản trị); không có API JSON riêng.
 124. **Khách vãng lai phải trả đủ** (kiểm ở cả màn bán và máy chủ): "Khách lẻ" dùng chung không có sổ nợ để thu lại, nên trả thiếu thì báo cạnh ô Khách trả; muốn ghi nợ thì chọn hoặc thêm tên khách. Khách lẻ có tên vẫn ghi nợ được.
 125. **Chống lưu trùng**: lưu xong thì nút chốt giữ "Đang lưu" tới khi sang màn phiếu; gửi lỗi (mất mạng, hết phiên) thì báo trên thanh chốt, đơn còn nguyên, bấm lại được. Trang đơn, khách, kho tự gọi `requireAdmin` (không dựa vào layout); e2e kiểm cả request RSC khi chưa đăng nhập.
-
-### CRM: khách, công nợ, kho, hoá đơn, sản phẩm (24/12/2026)
-
-126. **Migration** thay cho `CREATE TABLE IF NOT EXISTS`: `src/lib/server/migrations/`, bảng `schema_migrations`, tự chạy khi khởi động, mỗi bước một transaction, có khoá để hai tiến trình không chạy trùng. Bước đã merge thì không sửa, chỉ thêm bước mới. Các lệnh trong một bước ngăn nhau bằng dấu chấm phẩy, không đặt dấu chấm phẩy trong thân lệnh.
-127. **Tồn kho tính từ phát sinh** (`stock_moves`), không còn số cứng: xưởng làm ra, mua về, bán, trả về do huỷ đơn, đếm lại kho. Bảng `stock` cũ chuyển thành dòng "Tồn ban đầu" rồi bỏ. Đếm kho ghi phần chênh, khớp thì không ghi. Bán vượt tồn vẫn chỉ cảnh báo.
-128. **Nợ cũ từ sổ tay** là hai trường trên khách (số tiền, ngày chốt), không phải "đơn giả": doanh thu tháng đầu không bị sai. Vào nợ của khách, sổ nợ, phiếu và Excel.
-129. **Tuổi nợ**: khoản trả ngay trừ vào chính đơn đó; tiền trả nợ riêng và phần trả dư trừ vào khoản cũ nhất trước. Ba nhóm: trong 30 ngày, 31 đến 60, trên 60. Tính lúc xem, không lưu.
-130. **Hoá đơn**: app không phát hành hoá đơn điện tử (việc đó cần nhà cung cấp được cơ quan thuế chấp nhận). App chỉ theo dõi: đơn chờ xuất, số, ngày, số tiền, file PDF. File nằm ở `UPLOAD_DIR/invoices`, chỉ `/api/hoa-don/[id]` đọc sau khi kiểm đăng nhập. Bỏ hoá đơn ghi nhầm thì giữ dòng và file cũ trong database để tra.
-131. **`showOnWeb`** trên sản phẩm (mặc định bật): một danh sách sản phẩm dùng cho cả xưởng và trang web; tắt thì chỉ bán trong khu quản trị. Vẫn cần có ảnh mới lên web. Mã đã có đơn hoặc phát sinh kho thì không đổi, không xoá được, vì sổ nối theo mã.
-132. **Mức tồn tối thiểu** nằm ở bảng `stock_minimums` theo mã, không thêm vào `ProductSchema`: đây là số nội bộ, không được lọt ra trang công khai.
-133. **`Input`, `Select`, `Textarea` có thêm `big`** (chữ 18px, ô 56px) cho khu xưởng; mặc định không đổi nên form trang web giữ nguyên.
-134. **Chưa làm ở đợt này**: nhiều tài khoản, nhật ký thao tác riêng (mới ghi người làm trên đơn, phát sinh kho, khoản thu, huỷ đơn, hoá đơn, ghi chú), chi tiêu. Xem `../../docs/PLAN-VAN-HANH.md`.
-135. **Quy chuẩn mặt hàng tự đặt** (chủ dự án: "Tự thêm luôn", không gửi mẫu master data). Mã `TH-` rồi 2 chữ nhóm và số, ví dụ `TH-PN07`, như đang dùng, để trống thì cấp số kế tiếp của nhóm; tên không trùng nhau vì phiếu chỉ in tên; vật liệu, bề mặt gõ kiểu nào cũng về đúng cách viết đang dùng. Vẫn 5 đơn vị tính. Nằm ở `src/lib/admin/standards.ts`.
-136. **Quy cách nhập thành từng ô** (đường kính, khổ ngang, dài, dày, vật liệu, bề mặt, khối lượng, đóng gói). Bảng thông số, bộ lọc, dòng ngắn trên thẻ và mô tả đều sinh từ các ô này, thay cho việc gõ cùng một số ở 3 chỗ. **Không đổi `ProductSchema`**: `readSpec` đọc ngược từ dữ liệu đã lưu, nên dữ liệu cũ và trang công khai không phải sửa. Dòng thông số viết tay ("Theo yêu cầu") vẫn được giữ và được ưu tiên hiện.
-137. **Nhập mặt hàng từ Excel** ở `/admin/san-pham/nhap` (không phải `/admin/nhap-du-lieu` như plan V4.1, vì mới có mặt hàng). Hai bước: xem trước rồi mới ghi; còn một dòng sai thì không ghi dòng nào. Bước ghi tính lại từ đầu trên máy chủ, dữ liệu vừa bị người khác sửa thì cho xem lại. Ô trống giữ như cũ nên **không xoá được giá trị bằng Excel**, phải sửa trong form. Ngoại lệ là ba cột kích thước: một ô có số thì ô trống còn lại coi như không có (đổi từ khổ ngang sang đường kính), cột không có trong file thì giữ. Mẫu vắng mặt trong file không bị xoá. Ảnh vẫn thêm từng mẫu trong form.
-138. **Chặn đổi đơn vị tính** của mã đã có đơn hoặc phát sinh kho, cả ở form lẫn khi nhập Excel: 50 tấm không thể thành 50 kg.
-139. **Chưa nhập được từ Excel**: khách kèm nợ cũ, tồn ban đầu. Hiện nhập khách ở `/admin/khach-hang`, tồn ở `/admin/kho/nhap`.
 
 ### Trạng thái
 
 | Phần | Trạng thái | Kiểm bằng |
 |---|---|---|
-| CRM: khách, công nợ, kho, hoá đơn, sản phẩm lên web | Xong trên máy, chưa chạy với PostgreSQL thật | `crm-db`, `migrations`, `aging` (PGlite), e2e `crm.spec.ts` 390×844 và 1280×800, axe |
-| Quy cách mặt hàng, nhập và xuất Excel | Xong trên máy | `quy-cach`, `product-import` (xuất rồi nhập lại không đổi gì), e2e `nhap-excel.spec.ts` 390×844 và 1280×800, axe |
 | M1 đến M4 bản gọn (khách, đơn, thanh toán, sổ nợ, kho) | Xong | `sales-db.test.ts` (PGlite), e2e |
 | A. Màn `/admin/ban-hang` cho người lớn tuổi | Xong | RTL `sale-screen.test.tsx`, e2e 390×844 và 1280×800, axe |
 | Milestone 5 (B1 đến B6): phiếu A5, in, PNG, PDF, VietQR, số thành chữ | Xong | unit `so-thanh-chu`, `vietqr`, e2e PDF A5, PNG, bản in một trang |
@@ -189,3 +170,21 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 | Docker image có Chromium | Chưa chạy thử | máy không có Docker |
 | VietQR quét bằng app ngân hàng thật | Chưa thử | cần số tài khoản thật |
 | `pnpm lhci` | Không chạy lại | không đổi trang công khai |
+| M16 phiếu nhập kho, lịch sử kho | Xong | `stock-receipts-db.test.ts` (PGlite), e2e `kho.spec.ts` 390×844 và 1280×800, axe |
+
+## Kho: phiếu nhập và lịch sử (M16, 01/12/2026)
+
+126. **Phiếu nhập kho** ở `/admin/kho/nhap` (người làm chọn trong các phần còn thiếu của mục 107). Chọn hàng bằng chính lưới chạm và ô tìm của màn bán hàng (`ProductPicker`), gõ số lượng (số lẻ tới 3 chữ số), giá nhập mỗi đơn vị không bắt buộc, nơi nhập và ghi chú không bắt buộc. Lưu là cộng tồn ngay trong một transaction; tên, đơn vị lưu vào dòng phiếu lúc nhập như dòng đơn (mục 108). Số phiếu `PN000001`. Lưới chọn nhanh: hàng nhập gần đây trước, thiếu thì mẫu nổi bật rồi theo tên. Ô giá điền sẵn giá nhập lần gần nhất (bỏ lần không ghi giá).
+127. **Huỷ phiếu nhập** (nhập nhầm) ở `/admin/kho/phieu-nhap/[id]`: giữ phiếu để tra, trừ lại đúng số đã cộng. Có hỏi lại như huỷ đơn, vì không nằm trong luồng bán. Không có sửa phiếu nhập: nhầm thì huỷ rồi nhập phiếu khác.
+128. **Đếm kho có ghi lại**: lưu số tồn ở trang Kho ghi một dòng `stock_counts` (số trước, số sau, người ghi) khi số đổi; lưu cùng số thì không ghi.
+129. **Lịch sử mặt hàng** ở `/admin/kho/mat-hang/[sku]`: ghép từ bảng có sẵn (phiếu nhập, đơn bán, lần huỷ đơn, huỷ phiếu nhập, đếm kho), không thêm bảng "xuất nhập" riêng, nên đơn bán trước M16 vẫn hiện đủ. Lần huỷ lấy giờ `cancelled_at`. Đếm kho trước M16 không có trong lịch sử vì lúc đó chưa ghi.
+130. **Giá nhập chưa dùng để tính lãi**: chỉ lưu và hiện trên phiếu. Báo cáo lãi lỗ cần quyết định cách tính giá vốn (lần nhập gần nhất hay bình quân), để lại sau.
+131. **E2E trên máy không có Chromium của Playwright 1.65**: chạy bằng config tạm trỏ `launchOptions.executablePath` và `CHROMIUM_PATH` tới Chromium có sẵn trên máy; không commit config đó.
+
+## Trang quản lý tách thành ứng dụng riêng (23/12/2026)
+
+132. **`apps/admin`** theo yêu cầu chủ dự án: toàn bộ `/admin`, `/dang-nhap`, `/phieu/[id]`, API phiếu và Excel rời `apps/catalogue`. Thay các mục 73, 75, 94, 112, 120 ở phần đường dẫn: `/admin/ban-hang` thành `/ban-hang` trên cổng 4311 (dev) hoặc `quanly.<tên miền>` (VPS). Địa chỉ `/admin/...` cũ được chuyển hướng ở Caddy và khi `pnpm dev`.
+133. **Phần dùng chung để ở catalogue**, khai trong `exports` của `package.json`, không tách thêm package: trang quản lý sửa đúng nội dung và dùng đúng design token của catalogue nên catalogue là nơi giữ bản gốc.
+134. **Trang khách nhận bản sửa bằng cách hỏi database mỗi 2 giây** (`watchStore`), vì hai ứng dụng là hai tiến trình nên không nạp lại trực tiếp được như trước. Database lỗi hoặc dữ liệu sai thì trang khách giữ bản đang có.
+135. **Trang khách không còn tạo bảng tài khoản, bảng bán hàng**, không cần `ADMIN_USERNAME`, `ADMIN_PASSWORD`, không cài Chromium trong image.
+136. **Docker chưa build thử**: môi trường làm việc không có Docker. Bản standalone của hai ứng dụng đã chạy thử trực tiếp bằng Node.
