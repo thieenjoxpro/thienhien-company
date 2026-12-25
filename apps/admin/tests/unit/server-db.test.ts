@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connect, prepare, readContent, writeContent, type Db } from "../../src/lib/server/db";
 import { hashPassword, verifyPassword } from "../../src/lib/server/password";
-import { checkLogin, throttled } from "../../src/lib/server/session";
+import { checkLogin } from "../../src/lib/server/session";
+import { throttled } from "../../src/lib/server/throttle";
 
 describe("mật khẩu scrypt", () => {
   it("băm có salt riêng, kiểm đúng sai, chuỗi lạ thì từ chối", async () => {
@@ -55,7 +56,7 @@ describe("database (PGlite trong bộ nhớ)", () => {
   it("sai 5 lần thì khoá tên đó 10 phút", async () => {
     for (let i = 0; i < 5; i++) expect(await checkLogin("chu-xuong", "sai")).toBeNull();
     expect(throttled("chu-xuong")).toBe(true);
-    expect(throttled("chu-xuong", Date.now() + 11 * 60 * 1000)).toBe(false);
+    expect(throttled("chu-xuong", null, Date.now() + 11 * 60 * 1000)).toBe(false);
   });
 
   it("transaction lỗi thì không ghi gì", async () => {
