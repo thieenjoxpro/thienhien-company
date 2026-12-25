@@ -10,6 +10,8 @@ umask 077 # dữ liệu khách và công nợ: chỉ chủ file đọc được
 dir="${BACKUP_DIR:-sao-luu}"
 keep="${BACKUP_KEEP:-14}"
 name="$(date +%Y%m%d-%H%M%S)"
+# Hai lần sao lưu trong cùng một giây: chờ sang giây sau, không dùng chung thư mục
+while [ -e "$dir/$name" ]; do sleep 1; name="$(date +%Y%m%d-%H%M%S)"; done
 tmp="$dir/.dang-ghi-$name"
 mkdir -p "$tmp"
 trap 'rm -rf "$tmp"' EXIT # hỏng giữa chừng thì không để lại bản dở
@@ -19,7 +21,7 @@ docker compose exec -T admin tar czf - -C /data/uploads . > "$tmp/anh.tgz"
 # Đọc lại được mới tính là đã sao lưu
 docker compose exec -T db pg_restore --list < "$tmp/database.dump" > /dev/null
 tar tzf "$tmp/anh.tgz" > /dev/null
-mv "$tmp" "$dir/$name"
+mv -T "$tmp" "$dir/$name" # -T: thư mục đã có thì báo lỗi, không lồng vào trong
 
 find "$dir" -mindepth 1 -maxdepth 1 -type d -name '20[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9]*' | sort -r | tail -n "+$((keep + 1))" | xargs -r rm -rf
 echo "Đã sao lưu vào $dir/$name ($(du -sh "$dir/$name" | cut -f1))"
