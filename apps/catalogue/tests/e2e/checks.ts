@@ -5,6 +5,11 @@ import { expect, type Page } from "@playwright/test";
 export async function expectPageBasics(page: Page) {
   // Vừa chuyển trang thì Next gắn <title> sau nội dung một nhịp: chờ có tiêu đề rồi mới quét, thiếu hẳn thì vẫn rớt
   await expect(page).toHaveTitle(/\S/);
+  // Nút vừa đổi kiểu thì màu còn chuyển dần, quét giữa chừng là đo phải màu tạm. Chỉ chờ transition: animation theo cuộn không tự kết thúc
+  await page.evaluate(async () => {
+    const transitions = document.getAnimations().filter((a) => a instanceof CSSTransition);
+    await Promise.allSettled(transitions.map((a) => a.finished));
+  });
   const axe = await new AxeBuilder({ page }).analyze();
   const serious = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`)).toEqual([]);
