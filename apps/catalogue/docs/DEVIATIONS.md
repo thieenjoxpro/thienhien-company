@@ -171,6 +171,8 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 | VietQR quét bằng app ngân hàng thật | Chưa thử | cần số tài khoản thật |
 | `pnpm lhci` | Không chạy lại | không đổi trang công khai |
 | M16 phiếu nhập kho, lịch sử kho | Xong | `stock-receipts-db.test.ts` (PGlite), e2e `kho.spec.ts` 390×844 và 1280×800, axe |
+| CRM: khách, công nợ, kho, hoá đơn, sản phẩm lên web | Xong trên máy, chưa chạy với PostgreSQL thật | `crm-db`, `migrations` (nâng từ M15, M16), `aging` (PGlite), e2e `crm.spec.ts` 390×844 và 1280×800, axe |
+| Quy cách mặt hàng, nhập và xuất Excel | Xong trên máy | `quy-cach`, `product-import` (xuất rồi nhập lại không đổi gì), e2e `nhap-excel.spec.ts` 390×844 và 1280×800, axe |
 
 ## Kho: phiếu nhập và lịch sử (M16, 01/12/2026)
 
@@ -188,3 +190,21 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 134. **Trang khách nhận bản sửa bằng cách hỏi database mỗi 2 giây** (`watchStore`), vì hai ứng dụng là hai tiến trình nên không nạp lại trực tiếp được như trước. Database lỗi hoặc dữ liệu sai thì trang khách giữ bản đang có.
 135. **Trang khách không còn tạo bảng tài khoản, bảng bán hàng**, không cần `ADMIN_USERNAME`, `ADMIN_PASSWORD`, không cài Chromium trong image.
 136. **Docker chưa build thử**: môi trường làm việc không có Docker. Bản standalone của hai ứng dụng đã chạy thử trực tiếp bằng Node.
+
+## CRM: khách, công nợ, kho, hoá đơn, sản phẩm (24/12/2026), đưa sang `apps/admin` (25/12/2026)
+
+137. **Migration** thay cho `CREATE TABLE IF NOT EXISTS` ở `apps/admin`: `src/lib/server/migrations/`, bảng `schema_migrations`, tự chạy khi trang quản lý khởi động, trong cùng transaction và khoá với `prepare` của trang khách nên lỗi giữa chừng thì không đổi gì. Bước đã merge thì không sửa, chỉ thêm bước mới. Các lệnh trong một bước ngăn nhau bằng dấu chấm phẩy, không đặt dấu chấm phẩy trong thân lệnh. Bảng `content` vẫn do `catalogue/server/db` tạo.
+138. **Một sổ kho duy nhất** (thay mục 128, 129): tồn là tổng các phát sinh trong `stock_moves` (tồn ban đầu, xưởng làm ra, mua về, huỷ phiếu nhập, bán, trả về do huỷ đơn, đếm lại kho). Bỏ bảng `stock` và `stock_counts`. **Mọi lần nhập là một phiếu nhập** của mục 126, thêm nguồn hàng "Xưởng làm ra" hoặc "Mua về"; chỉ hàng mua về mới hỏi giá nhập, nơi nhập; phiếu nào cũng huỷ được và ghi cả người huỷ. Khi nâng cấp, lịch sử cũ được dựng lại từ phiếu nhập, đơn, lần huỷ, lần đếm; phần còn chênh với số tồn đang có thành dòng "Tồn ban đầu", nên tồn trước và sau nâng cấp bằng nhau (`migrations.test.ts` thử từ bản M15 và M16). Danh sách phiếu nhập chuyển sang trang riêng `/kho/phieu-nhap`; đếm lại kho nằm ở trang từng mặt hàng `/kho/mat-hang/[sku]`.
+139. **Nợ cũ từ sổ tay** là hai trường trên khách (số tiền, ngày chốt), không phải "đơn giả": doanh thu tháng đầu không bị sai. Vào nợ của khách, sổ nợ, phiếu và Excel.
+140. **Tuổi nợ**: khoản trả ngay trừ vào chính đơn đó; tiền trả nợ riêng và phần trả dư trừ vào khoản cũ nhất trước. Ba nhóm: trong 30 ngày, 31 đến 60, trên 60. Tính lúc xem, không lưu.
+141. **Hoá đơn**: app không phát hành hoá đơn điện tử (việc đó cần nhà cung cấp được cơ quan thuế chấp nhận). App chỉ theo dõi: đơn chờ xuất, số, ngày, số tiền, file PDF. File nằm ở `UPLOAD_DIR/invoices`, chỉ `/api/hoa-don/[id]` đọc sau khi kiểm đăng nhập. Bỏ hoá đơn ghi nhầm thì giữ dòng và file cũ trong database để tra.
+142. **`showOnWeb`** trên sản phẩm (mặc định bật): một danh sách sản phẩm dùng cho cả xưởng và trang web; tắt thì chỉ bán trong khu quản trị. Vẫn cần có ảnh mới lên web. Mã đã có đơn hoặc phát sinh kho thì không đổi, không xoá được, vì sổ nối theo mã.
+143. **Mức tồn tối thiểu** nằm ở bảng `stock_minimums` theo mã, không thêm vào `ProductSchema`: đây là số nội bộ, không được lọt ra trang công khai.
+144. **`Input`, `Select`, `Textarea` có thêm `big`** (chữ 18px, ô 56px) cho khu xưởng; mặc định không đổi nên form trang web giữ nguyên.
+145. **Chưa làm ở đợt này**: nhiều tài khoản, nhật ký thao tác riêng (mới ghi người làm trên đơn, phát sinh kho, khoản thu, huỷ đơn, hoá đơn, ghi chú), chi tiêu. Xem `../../docs/PLAN-VAN-HANH.md`.
+146. **Quy chuẩn mặt hàng tự đặt** (chủ dự án: "Tự thêm luôn", không gửi mẫu master data). Mã `TH-` rồi 2 chữ nhóm và số, ví dụ `TH-PN07`, như đang dùng, để trống thì cấp số kế tiếp của nhóm; tên không trùng nhau vì phiếu chỉ in tên; vật liệu, bề mặt gõ kiểu nào cũng về đúng cách viết đang dùng. Vẫn 5 đơn vị tính. Nằm ở `apps/admin/src/lib/admin/standards.ts`.
+147. **Quy cách nhập thành từng ô** (đường kính, khổ ngang, dài, dày, vật liệu, bề mặt, khối lượng, đóng gói). Bảng thông số, bộ lọc, dòng ngắn trên thẻ và mô tả đều sinh từ các ô này, thay cho việc gõ cùng một số ở 3 chỗ. **Không đổi `ProductSchema`**: `readSpec` đọc ngược từ dữ liệu đã lưu, nên dữ liệu cũ và trang công khai không phải sửa. Dòng thông số viết tay ("Theo yêu cầu") vẫn được giữ và được ưu tiên hiện.
+148. **Nhập mặt hàng từ Excel** ở `/san-pham/nhap` (không phải `/admin/nhap-du-lieu` như plan V4.1, vì mới có mặt hàng). Hai bước: xem trước rồi mới ghi; còn một dòng sai thì không ghi dòng nào. Bước ghi tính lại từ đầu trên máy chủ, dữ liệu vừa bị người khác sửa thì cho xem lại. Ô trống giữ như cũ nên **không xoá được giá trị bằng Excel**, phải sửa trong form. Ngoại lệ là ba cột kích thước: một ô có số thì ô trống còn lại coi như không có (đổi từ khổ ngang sang đường kính), cột không có trong file thì giữ. Mẫu vắng mặt trong file không bị xoá. Ảnh vẫn thêm từng mẫu trong form.
+149. **Chặn đổi đơn vị tính** của mã đã có đơn hoặc phát sinh kho, cả ở form lẫn khi nhập Excel: 50 tấm không thể thành 50 kg.
+150. **Chưa nhập được từ Excel**: khách kèm nợ cũ, tồn ban đầu. Hiện nhập khách ở `/khach-hang`, tồn ở `/kho/nhap`.
+151. **Trang khách không biết gì về phần này** ngoài `showOnWeb`: hàng ẩn bị lọc ở `createCatalog`. Vì là hai tiến trình, e2e của trang quản lý chỉ kiểm trạng thái "Đang hiện", "Đang ẩn" và địa chỉ link sang trang khách; việc lọc kiểm bằng `catalog.test.ts`, việc nhận bản sửa kiểm bằng `store.test.ts`.

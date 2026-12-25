@@ -39,12 +39,12 @@ const slugify = (text: string) =>
     .replace(/^-|-$/g, "");
 
 // Độ dày luôn có một chữ số thập phân: 2 -> "2,0", 0.45 -> "0,45" (design/components/SpecTable)
-const thickness = (mm: number) => (Number.isInteger(mm) ? mm.toFixed(1).replace(".", ",") : formatNumber(mm));
+export const thicknessText = (mm: number) => (Number.isInteger(mm) ? mm.toFixed(1).replace(".", ",") : formatNumber(mm));
 
 type Option = { value: string; label: string; order: number | string };
 const optionOf: Record<Group, (p: Product) => Option | null> = {
   day: ({ filters: { thicknessMm: mm } }) =>
-    mm === undefined ? null : { value: String(mm), label: `${thickness(mm)} mm`, order: mm },
+    mm === undefined ? null : { value: String(mm), label: `${thicknessText(mm)} mm`, order: mm },
   vl: ({ filters: { material } }) => (material ? { value: slugify(material), label: material, order: material } : null),
   bm: ({ filters: { finish } }) => (finish ? { value: slugify(finish), label: finish, order: finish } : null),
 };

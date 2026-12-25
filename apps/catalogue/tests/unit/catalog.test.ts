@@ -16,6 +16,13 @@ describe("catalog trên fixture (24 mẫu, 2 mẫu chưa có ảnh)", () => {
     expect(await catalog.getProduct("ton-chan-mang-xoi")).toBeNull();
   });
 
+  it("sản phẩm đang ẩn (showOnWeb tắt) không lên trang ở bất cứ hàm nào", async () => {
+    const hidden = createCatalog({ categories: fixtureCategories, products: fixtureProducts.map((p) => (p.sku === "TH-BL03" ? { ...p, showOnWeb: false } : p)) });
+    expect(skus(await hidden.getProducts())).not.toContain("TH-BL03");
+    expect(await hidden.getProduct("ban-le-coi-16-ly")).toBeNull();
+    expect((await hidden.countByCategory())["ban-le-coi"]).toBe(3);
+  });
+
   it("getProductsByCategory gồm cả danh mục con", async () => {
     expect(await catalog.getProductsByCategory("ban-le")).toHaveLength(8);
     expect(await catalog.getProductsByCategory("ban-le", { includeChildren: false })).toHaveLength(0);

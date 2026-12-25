@@ -10,8 +10,8 @@ import { serverMode } from "catalogue/server/mode";
 
 const catalogueDir = (path: string) => join(/* turbopackIgnore: true */ process.cwd(), "../catalogue", path);
 const dataDir = () => process.env.ADMIN_DATA_DIR ?? catalogueDir("src/data");
-/** Thư mục ảnh tải lên của chế độ máy chủ; hai ứng dụng phải trỏ UPLOAD_DIR về cùng một chỗ. */
-const uploadDir = () => process.env.UPLOAD_DIR ?? catalogueDir(".data/uploads");
+/** Thư mục file tải lên của chế độ máy chủ (ảnh, và hoá đơn ở invoices/); hai ứng dụng phải trỏ UPLOAD_DIR về cùng một chỗ. */
+export const uploadDir = () => process.env.UPLOAD_DIR ?? catalogueDir(".data/uploads");
 const publicDir = () => process.env.ADMIN_PUBLIC_DIR ?? (serverMode() ? uploadDir() : catalogueDir("public"));
 /** Nơi route /products/[file], /workshop/[file] tìm ảnh: ảnh tải lên trước, rồi ảnh đi kèm bản build của trang khách. */
 export const imageDirs = () => [publicDir(), catalogueDir("public")];

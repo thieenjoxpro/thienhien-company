@@ -3,6 +3,8 @@ import { expect, type Page } from "@playwright/test";
 
 /** Kiểm chung cho mọi route (docs/PLAN.md mục 9.7): axe, không cuộn ngang, vùng chạm từ 44px. */
 export async function expectPageBasics(page: Page) {
+  // Vừa chuyển trang thì Next gắn <title> sau nội dung một nhịp: chờ có tiêu đề rồi mới quét, thiếu hẳn thì vẫn rớt
+  await expect(page).toHaveTitle(/\S/);
   const axe = await new AxeBuilder({ page }).analyze();
   const serious = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`)).toEqual([]);

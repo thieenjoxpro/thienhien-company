@@ -13,11 +13,15 @@ export function GET() {
         { header: "Tên khách", width: 32 },
         { header: "Số điện thoại", width: 16, kind: "text" },
         { header: "Địa chỉ", width: 36 },
+        { header: "Khu vực", width: 18 },
+        { header: "Tên công ty", width: 36 },
+        { header: "Mã số thuế", width: 18, kind: "text" },
         { header: "Loại", width: 12 },
         { header: "Số đơn", width: 10, kind: "number" },
+        { header: "Đã mua", width: 16, kind: "money" },
         { header: "Đang nợ", width: 16, kind: "money" },
       ],
-      customers.map((c) => [c.name, c.phone, c.address, c.walkIn ? "Vãng lai" : c.kind === "si" ? "Sỉ" : "Lẻ", c.orderCount, c.debt]),
+      customers.map((c) => [c.name, c.phone, c.address, c.area, c.company, c.taxCode, c.walkIn ? "Vãng lai" : c.kind === "si" ? "Sỉ" : "Lẻ", c.orderCount, c.bought, c.debt]),
     );
   });
 }

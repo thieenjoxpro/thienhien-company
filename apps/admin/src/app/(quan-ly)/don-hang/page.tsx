@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin/guard";
 import Link from "next/link";
+import { OrderRows } from "@/components/crm/OrderRows";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "catalogue/ui/Button";
-import { formatPrice } from "@thien-hien/shared";
-import { dateTimeVN } from "@/lib/sales/dates";
-import { receiptCode } from "@/lib/sales/order";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { listOrders, orderFilterFrom } from "@/lib/server/sales/order-list";
 
@@ -69,22 +67,7 @@ export default async function OrdersPage({ searchParams }: Props) {
         </div>
       </form>
       {orders.length ? (
-        <ul className="flex flex-col">
-          {orders.map((o) => (
-            <li key={o.id} className="border-b border-line">
-              <Link href={`/don-hang/${o.id}`} className="flex min-h-16 flex-col gap-1 py-3 hover:bg-surface sm:flex-row sm:items-center sm:justify-between">
-                <span>
-                  <span className="font-semibold">{o.customerName}</span> · {receiptCode(o.id)} · {dateTimeVN(o.createdAt)}
-                  {o.cancelled ? <span className="font-semibold text-danger"> · Đã huỷ</span> : null}
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {o.lineCount} món · {formatPrice(o.total)}
-                  {o.total > o.paid && !o.cancelled ? ` · nợ ${formatPrice(o.total - o.paid)}` : ""}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <OrderRows orders={orders} />
       ) : (
         <p>Chưa có đơn nào khớp bộ lọc.</p>
       )}

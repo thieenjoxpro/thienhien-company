@@ -2,26 +2,31 @@ import { useId, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttr
 import { cn } from "catalogue/cn";
 
 // Ô nhiều dòng và ô chọn cho form quản trị, cùng kiểu với ui/Input: nhãn luôn hiện, lỗi ngay dưới ô.
-interface FrameProps {
+interface Shared {
   label: string;
   hint?: string;
   error?: string;
+  /** Cỡ chữ 18px, ô cao 56px cho khu xưởng (người dùng lớn tuổi). */
+  big?: boolean;
   className?: string;
+}
+
+interface FrameProps extends Shared {
   children: (props: { id: string; describedBy?: string; invalid?: true; box: string }) => ReactNode;
 }
 
-function FieldFrame({ label, hint, error, className, children }: FrameProps) {
+function FieldFrame({ label, hint, error, big = false, className, children }: FrameProps) {
   const id = useId();
   const note = error ?? hint;
-  const box = cn("w-full rounded-btn border bg-surface px-4 text-body text-ink", error ? "border-danger" : "border-ink-muted");
+  const box = cn("w-full rounded-btn px-4 text-ink", big ? "border-2 bg-ground text-sale" : "border bg-surface text-body", error ? "border-danger" : "border-ink-muted");
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-2 block text-label text-ink">
+      <label htmlFor={id} className={cn("mb-2 block text-ink", big ? "text-sale font-semibold" : "text-label")}>
         {label}
       </label>
       {children({ id, describedBy: note ? `${id}-note` : undefined, invalid: error ? true : undefined, box })}
       {note ? (
-        <p id={`${id}-note`} className={cn("mt-2 text-body", error ? "text-danger" : "text-ink-muted")}>
+        <p id={`${id}-note`} className={cn("mt-2", big ? "text-sale" : "text-body", error ? "text-danger" : big ? "text-ink-soft" : "text-ink-muted", big && error && "font-semibold")}>
           {note}
         </p>
       ) : null}
@@ -29,11 +34,9 @@ function FieldFrame({ label, hint, error, className, children }: FrameProps) {
   );
 }
 
-type Shared = { label: string; hint?: string; error?: string; className?: string };
-
-export function Textarea({ label, hint, error, className, ...rest }: Shared & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id">) {
+export function Textarea({ label, hint, error, big, className, ...rest }: Shared & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id">) {
   return (
-    <FieldFrame label={label} hint={hint} error={error} className={className}>
+    <FieldFrame label={label} hint={hint} error={error} big={big} className={className}>
       {({ id, describedBy, invalid, box }) => (
         <textarea id={id} aria-describedby={describedBy} aria-invalid={invalid} rows={4} className={cn(box, "py-3")} {...rest} />
       )}
@@ -41,11 +44,11 @@ export function Textarea({ label, hint, error, className, ...rest }: Shared & Om
   );
 }
 
-export function Select({ label, hint, error, className, children, ...rest }: Shared & Omit<SelectHTMLAttributes<HTMLSelectElement>, "id">) {
+export function Select({ label, hint, error, big, className, children, ...rest }: Shared & Omit<SelectHTMLAttributes<HTMLSelectElement>, "id">) {
   return (
-    <FieldFrame label={label} hint={hint} error={error} className={className}>
+    <FieldFrame label={label} hint={hint} error={error} big={big} className={className}>
       {({ id, describedBy, invalid, box }) => (
-        <select id={id} aria-describedby={describedBy} aria-invalid={invalid} className={cn(box, "h-12")} {...rest}>
+        <select id={id} aria-describedby={describedBy} aria-invalid={invalid} className={cn(box, big ? "h-14" : "h-12")} {...rest}>
           {children}
         </select>
       )}

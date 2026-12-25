@@ -8,6 +8,7 @@
     "./ui/*": "./src/components/ui/*.tsx",
     "./LogoMark": "./src/components/layout/LogoMark.tsx",
     "./cn": "./src/lib/cn.ts",
+    "./filters": "./src/lib/filters.ts",
     "./schema": "./src/lib/schema.ts",
     "./site-schema": "./src/lib/site-schema.ts",
     "./policy-schema": "./src/lib/policy-schema.ts",

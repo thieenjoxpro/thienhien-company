@@ -1,39 +1,63 @@
 "use server";
 
-// Server action của kho: lưu phiếu nhập, huỷ phiếu nhập. Máy chủ tự tính tổng, tên, đơn vị.
+// Server action của kho: lưu phiếu nhập, huỷ phiếu nhập, đếm lại, đặt mức tồn tối thiểu. Máy chủ tự tính tổng, tên, đơn vị.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assertAdmin } from "@/lib/admin/guard";
+import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { loadProducts } from "@/lib/admin/repo";
+import { parseQuantity } from "@/lib/sales/money";
 import type { ReceiptErrors, StockReceiptInput } from "@/lib/sales/stock-receipt";
-import { salesEnabled } from "@/lib/server/sales/customers";
+import { countStock, setMinimum } from "@/lib/server/sales/stock-moves";
 import { cancelStockReceipt, createStockReceipt } from "@/lib/server/sales/stock-receipts";
-import { currentUser } from "@/lib/server/sales/user";
+import { assertSales } from "@/lib/server/sales/user";
 
-async function guard() {
-  await assertAdmin();
-  if (!salesEnabled()) throw new Error("Kho cần database (DATABASE_URL)");
-}
+const WRONG = "Số lượng chưa đúng. Ví dụ: 120 hoặc 12,5.";
+const itemPath = (sku: string) => `/kho/mat-hang/${encodeURIComponent(sku)}`;
 
 export type SubmitReceiptResult = { ok: true; id: number } | { ok: false; errors: ReceiptErrors };
 
 export async function submitStockReceipt(input: StockReceiptInput): Promise<SubmitReceiptResult> {
-  await guard();
+  const user = await assertSales();
   // chỉ nhận đúng các trường cần, kiểu số
   const clean: StockReceiptInput = {
+    source: input.source === "mua-ve" ? "mua-ve" : "xuong-lam",
     supplier: typeof input.supplier === "string" ? input.supplier.slice(0, 200) : "",
     note: typeof input.note === "string" ? input.note.slice(0, 400) : "",
     lines: (Array.isArray(input.lines) ? input.lines : []).slice(0, 200).map((l) => ({ sku: String(l.sku), quantity: Number(l.quantity), unitCost: Number(l.unitCost) })),
   };
-  const result = await createStockReceipt(clean, await loadProducts(), await currentUser());
+  const result = await createStockReceipt(clean, await loadProducts(), user);
   if (result.ok) revalidatePath("/", "layout");
   return result;
 }
 
 export async function cancelStockReceiptAction(formData: FormData): Promise<void> {
-  await guard();
+  const user = await assertSales();
   const id = Number(formData.get("id"));
-  if (Number.isInteger(id)) await cancelStockReceipt(id);
+  if (Number.isInteger(id)) await cancelStockReceipt(id, user);
   revalidatePath("/", "layout");
   redirect(`/kho/phieu-nhap/${id}`);
+}
+
+export async function countStockAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await assertSales();
+  const values = formValues(formData);
+  const sku = values.sku ?? "";
+  const counted = parseQuantity(values.counted ?? "");
+  if (!Number.isFinite(counted)) return failed({ counted: WRONG }, values);
+  if (!(await loadProducts()).some((p) => p.sku === sku)) return failed({ counted: "Không thấy mặt hàng này." }, values);
+  await countStock(sku, counted, user);
+  revalidatePath("/", "layout");
+  redirect(`${itemPath(sku)}?dem=1`);
+}
+
+export async function setMinimumAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await assertSales();
+  const values = formValues(formData);
+  const sku = values.sku ?? "";
+  const minimum = values.minimum?.trim() ? parseQuantity(values.minimum) : 0;
+  if (!Number.isFinite(minimum)) return failed({ minimum: WRONG }, values);
+  if (!(await loadProducts()).some((p) => p.sku === sku)) return failed({ minimum: "Không thấy mặt hàng này." }, values);
+  await setMinimum(sku, minimum);
+  revalidatePath("/", "layout");
+  redirect(`${itemPath(sku)}?muc=1`);
 }

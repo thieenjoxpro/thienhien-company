@@ -44,6 +44,11 @@ describe("productFromForm", () => {
     expect(result.data.filters).not.toHaveProperty("finish");
   });
 
+  it("ô Hiện trên trang web: tích thì hiện, bỏ tích thì ẩn", () => {
+    expect(productFromForm({ ...valid, showOnWeb: "on" }, ctx)).toMatchObject({ ok: true, data: { showOnWeb: true } });
+    expect(productFromForm(valid, ctx)).toMatchObject({ ok: true, data: { showOnWeb: false } });
+  });
+
   it("lỗi theo từng ô, lời tiếng Việt", () => {
     const result = productFromForm({ ...valid, sku: "BL09", summary: "ngắn", priceFrom: "-5" }, ctx);
     expect(result.ok).toBe(false);
@@ -52,12 +57,12 @@ describe("productFromForm", () => {
     expect(result.errors.sku).toContain("TH-BL03");
   });
 
-  it("bắt mã và slug trùng, danh mục không có, thiếu dòng Kích thước/Độ dày", () => {
+  it("bắt mã và slug trùng, danh mục không có, thiếu cả kích thước lẫn độ dày", () => {
     const taken = productFromForm({ ...valid, sku: "TH-BL03", name: "Bản lề cối 16 ly" }, ctx);
     expect(taken.ok ? {} : taken.errors).toMatchObject({ sku: expect.any(String), slug: expect.any(String) });
     expect(productFromForm({ ...valid, categorySlug: "khong-co" }, ctx)).toMatchObject({ ok: false, errors: { categorySlug: expect.any(String) } });
-    const noSize = productFromForm({ ...valid, "spec-0-label": "Vật liệu", "spec-1-label": "Bề mặt" }, ctx);
-    expect(noSize.ok ? null : noSize.errors.specs).toContain("Kích thước");
+    const noSize = productFromForm({ ...valid, thicknessMm: "", "spec-0-label": "Tải trọng", "spec-1-label": "Bảo hành" }, ctx);
+    expect(noSize.ok ? null : noSize.errors.thicknessMm).toContain("kích thước");
   });
 
   it("sửa sản phẩm giữ ảnh; đổi mã thì đổi tên file ảnh theo", () => {

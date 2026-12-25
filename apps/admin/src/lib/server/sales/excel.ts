@@ -34,8 +34,8 @@ export async function workbook(sheetName: string, columns: Column[], rows: Cell[
 }
 
 /** Trả file .xlsx; chưa đăng nhập thì 401. `name`: phần đầu tên file, ví dụ "so-no Anh Hùng". */
-export async function xlsxResponse(name: string, build: () => Promise<Buffer | null>): Promise<Response> {
-  if (!(await isAdminRequest())) return new Response("Chưa đăng nhập", { status: 401 });
+export async function xlsxResponse(name: string, build: () => Promise<Buffer | null>, allowed = isAdminRequest): Promise<Response> {
+  if (!(await allowed())) return new Response("Chưa đăng nhập", { status: 401 });
   const file = await build();
   if (!file) return new Response("Không có dữ liệu này", { status: 404 });
   return new Response(new Uint8Array(file), {
