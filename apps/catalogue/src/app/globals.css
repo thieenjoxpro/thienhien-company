@@ -160,10 +160,12 @@
     transition: transform 300ms;
   }
 
-  /* Ảnh nghiêng về phía người xem như cầm món hàng lên xoay thử */
-  .m-lift:hover & > img,
-  &:hover > img {
-    transform: perspective(600px) rotateY(-14deg) rotateX(5deg) scale(1.06);
+  /* Ảnh nghiêng về phía người xem như cầm món hàng lên xoay thử. Chỉ khi có chuột: điện thoại giữ :hover sau khi chạm */
+  @media (hover: hover) {
+    .m-lift:hover & > img,
+    &:hover > img {
+      transform: perspective(600px) rotateY(-14deg) rotateX(5deg) scale(1.06);
+    }
   }
 }
 
@@ -465,6 +467,13 @@
   background-color: var(--color-ink);
   background-image: url("/brand/hoa-van.svg");
   background-size: 96px 96px;
+}
+
+/* Bản in không có vị trí cuộn: bỏ hiệu ứng, nếu không ảnh ở dưới màn hình đầu in ra trống */
+@media print {
+  * {
+    animation: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

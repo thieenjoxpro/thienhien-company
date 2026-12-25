@@ -168,6 +168,13 @@ test("ảnh sản phẩm dựng đứng dần lên khi cuộn tới, cuộn qua 
   expect(await place(400)).toBe(1);
 });
 
+test("in trang danh sách mẫu thì ảnh nào cũng rõ, kể cả ảnh chưa cuộn tới", async ({ page }) => {
+  await page.goto("/san-pham");
+  await expect(page.locator("main article").nth(8)).toBeAttached();
+  await page.emulateMedia({ media: "print" });
+  expect(await page.locator("main article img").evaluateAll((images) => images.filter((img) => getComputedStyle(img).opacity !== "1").length)).toBe(0);
+});
+
 test.describe("lưới sản phẩm", () => {
   test.skip(({ isMobile }) => isMobile, "tự đổi khổ màn hình");
 

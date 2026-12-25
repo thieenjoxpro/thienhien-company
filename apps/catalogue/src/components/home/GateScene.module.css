@@ -352,7 +352,7 @@
     }
 
     .hinge,
-    .part:nth-child(2) {
+    .part[data-part="ban-le"] {
       --step: 1;
     }
 
@@ -375,13 +375,13 @@
       --apart: 20px -6px -150px;
     }
 
-    .part:nth-child(3) {
+    .part[data-part="ton"] {
       --step: 2;
     }
 
     .plate,
     .post,
-    .part:nth-child(4) {
+    .part[data-part="mam-cau-thang"] {
       --step: 3;
     }
 
