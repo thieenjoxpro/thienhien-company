@@ -5,8 +5,10 @@ import { notFound } from "next/navigation";
 import { cancelStockReceiptAction } from "@/actions/stock";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { Button } from "catalogue/ui/Button";
-import { cn } from "catalogue/cn";
+import { Button } from "@/components/ui/Button";
+import { Card, DangerZone } from "@/components/ui/Card";
+import { PageHead } from "@/components/ui/PageHead";
+import { Alert } from "@/components/ui/Status";
 import { formatNumber, formatPrice } from "@thien-hien/shared";
 import { dateTimeVN } from "@/lib/sales/dates";
 import { SOURCE_LABEL, stockReceiptCode } from "@/lib/sales/stock-receipt";
@@ -26,76 +28,71 @@ export default async function StockReceiptPage({ params, searchParams }: Props) 
   const code = stockReceiptCode(receipt.id);
   const bought = receipt.source === "mua-ve"; // hàng xưởng làm ra không có giá nhập
   const fresh = (await searchParams).moi !== undefined;
+  const about = [code, dateTimeVN(receipt.createdAt), `${SOURCE_LABEL[receipt.source]}${receipt.supplier ? ` từ ${receipt.supplier}` : ""}`, receipt.createdBy && `người ghi: ${receipt.createdBy}`].filter(Boolean).join(" · ");
   return (
-    <div className="flex flex-col gap-8 text-sale">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-h2">{fresh ? "Đã nhập kho" : `Phiếu nhập ${code}`}</h1>
-        {fresh ? (
-          <p role="status" className="text-sale-lg font-semibold text-success">
-            Đã lưu phiếu {code}, số tồn đã cộng thêm.
-          </p>
-        ) : null}
-        {receipt.cancelledAt ? <p className="text-sale-lg font-semibold text-danger">Phiếu này đã huỷ lúc {dateTimeVN(receipt.cancelledAt)}, số tồn đã trừ lại{receipt.cancelledBy ? ` (${receipt.cancelledBy})` : ""}.</p> : null}
-        <p>
-          {code} · {dateTimeVN(receipt.createdAt)} · {SOURCE_LABEL[receipt.source]}
-          {receipt.supplier ? ` từ ${receipt.supplier}` : ""}
-          {receipt.createdBy ? ` · người ghi: ${receipt.createdBy}` : ""}
-        </p>
-        {receipt.note ? <p>Ghi chú: {receipt.note}</p> : null}
-      </div>
-      <div className="overflow-x-auto">
-        <table className={cn("w-full border-collapse tabular-nums", bought && "min-w-xl")}>
+    <>
+      <PageHead
+        title={fresh ? "Đã nhập kho" : `Phiếu nhập ${code}`}
+        back={{ href: "/kho/phieu-nhap", label: "Phiếu nhập kho" }}
+        meta={about}
+        notice={fresh ? `Đã lưu phiếu ${code}, số tồn đã cộng thêm.` : null}
+      >
+        <Button variant="primary" icon="plus" asChild>
+          <Link href="/kho/nhap">Nhập phiếu khác</Link>
+        </Button>
+      </PageHead>
+      {receipt.cancelledAt ? (
+        <Alert tone="danger">
+          Phiếu này đã huỷ lúc {dateTimeVN(receipt.cancelledAt)}, số tồn đã trừ lại{receipt.cancelledBy ? ` (${receipt.cancelledBy})` : ""}.
+        </Alert>
+      ) : null}
+      <Card className="flex flex-col gap-4">
+        <table className="w-full border-collapse tabular-nums">
           <thead>
-            <tr className="border-b-2 border-ink text-left">
-              <th scope="col" className="py-2 pr-3">Mặt hàng</th>
-              <th scope="col" className="py-2 pr-3 num-end">Số lượng</th>
-              {bought ? <th scope="col" className="py-2 pr-3 num-end">Giá nhập</th> : null}
-              {bought ? <th scope="col" className="py-2 num-end">Thành tiền</th> : null}
+            <tr className="border-b border-line text-left text-ink-muted">
+              <th scope="col" className="pr-3 pb-3 font-semibold">Mặt hàng</th>
+              <th scope="col" className="num-end pr-3 pb-3 font-semibold">Số lượng</th>
+              {bought ? <th scope="col" className="num-end hidden pr-3 pb-3 font-semibold sm:table-cell">Giá nhập</th> : null}
+              {bought ? <th scope="col" className="num-end pb-3 font-semibold">Thành tiền</th> : null}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-line-soft">
             {receipt.lines.map((l) => (
-              <tr key={l.line} className="border-b border-line">
-                <td className="py-3 pr-3">
-                  <Link href={`/kho/mat-hang/${encodeURIComponent(l.sku)}`} className="underline underline-offset-4">
+              <tr key={l.line} className="align-top">
+                <td className="py-3 pr-3 wrap-anywhere">
+                  <Link href={`/kho/mat-hang/${encodeURIComponent(l.sku)}`} className="font-semibold underline underline-offset-4">
                     {l.name}
                   </Link>
-                  <span className="block text-ink-soft">{l.sku}</span>
+                  <span className="block text-ink-muted">{l.sku}</span>
+                  {bought ? <span className="block text-ink-muted sm:hidden">{l.unitCost ? `Giá ${formatPrice(l.unitCost)}` : "Không ghi giá"}</span> : null}
                 </td>
-                <td className="py-3 pr-3 num-end">
+                <td className="num-end py-3 pr-3">
                   {formatNumber(l.quantity)} {l.unit}
                 </td>
-                {bought ? <td className="py-3 pr-3 num-end">{l.unitCost ? formatPrice(l.unitCost) : "Không ghi"}</td> : null}
-                {bought ? <td className="py-3 num-end">{l.unitCost ? formatPrice(l.amount) : ""}</td> : null}
+                {bought ? <td className="num-end hidden py-3 pr-3 sm:table-cell">{l.unitCost ? formatPrice(l.unitCost) : "Không ghi"}</td> : null}
+                {bought ? <td className="num-end py-3 font-semibold">{l.unitCost ? formatPrice(l.amount) : ""}</td> : null}
               </tr>
             ))}
           </tbody>
-          {bought ? (
-            <tfoot>
-              <tr>
-                <th scope="row" colSpan={3} className="pt-4 pr-3 num-end text-sale-lg">
-                  Tiền hàng
-                </th>
-                <td className="pt-4 num-end text-sale-lg font-bold">{formatPrice(receipt.total)}</td>
-              </tr>
-            </tfoot>
-          ) : null}
         </table>
-      </div>
-      <div className="flex flex-wrap gap-3 border-t border-line pt-6">
-        <Button variant="dark" size="sale" asChild>
-          <Link href="/kho/nhap">Nhập phiếu khác</Link>
-        </Button>
-        <Button variant="outline" size="sale" asChild>
-          <Link href="/kho/phieu-nhap">Xem phiếu nhập</Link>
-        </Button>
-        {!receipt.cancelledAt ? (
+        {bought ? (
+          <p className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-line pt-4 text-heading tabular-nums">
+            <span>Tiền hàng</span>
+            <span>{formatPrice(receipt.total)}</span>
+          </p>
+        ) : null}
+        {receipt.note ? <p className="border-t border-line pt-4">Ghi chú: {receipt.note}</p> : null}
+      </Card>
+      {receipt.cancelledAt ? null : (
+        <DangerZone id="huy-phieu" title="Huỷ phiếu nhập" note="Dùng khi nhập nhầm. Số tồn trừ lại đúng số đã nhập, phiếu vẫn còn để xem lại.">
           <form action={cancelStockReceiptAction}>
             <input type="hidden" name="id" value={receipt.id} />
-            <ConfirmButton question={`Huỷ phiếu nhập ${code}? Số tồn sẽ trừ lại đúng số đã nhập.`}>Huỷ phiếu nhập này</ConfirmButton>
+            <ConfirmButton icon="ban" question={`Huỷ phiếu nhập ${code}? Số tồn sẽ trừ lại đúng số đã nhập.`}>
+              Huỷ phiếu nhập này
+            </ConfirmButton>
           </form>
-        ) : null}
-      </div>
-    </div>
+        </DangerZone>
+      )}
+    </>
   );
 }

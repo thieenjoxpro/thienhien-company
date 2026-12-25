@@ -1,10 +1,12 @@
 import { formatNumber, normalizeVietnamese } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FilterField, FilterForm, filterBox } from "@/components/crm/FilterForm";
-import { PageHead } from "@/components/crm/PageHead";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
+import { Cell, List, Row } from "@/components/ui/List";
+import { PageHead } from "@/components/ui/PageHead";
+import { Chip, Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
 import { loadProducts } from "@/lib/admin/repo";
 import { shortage, stockLevels, stockStatus } from "@/lib/sales/stock-status";
@@ -29,20 +31,20 @@ export default async function StockPage({ searchParams }: Props) {
   const shown = levels.filter((s) => (!onlyShort || shortage(s) > 0) && normalizeVietnamese(`${s.sku} ${s.name}`).includes(needle));
   const shortCount = levels.filter((s) => shortage(s) > 0).length;
   return (
-    <div className="flex flex-col gap-8 text-sale">
-      <PageHead title="Kho" >
-        <Button variant="dark" size="sale" asChild>
+    <>
+      <PageHead title="Kho">
+        <Button variant="primary" icon="plus" asChild>
           <Link href="/kho/nhap">Nhập kho</Link>
         </Button>
-        <Button variant="outline" size="sale" asChild>
+        <Button variant="secondary" icon="history" asChild>
           <Link href="/kho/phieu-nhap">Xem phiếu nhập</Link>
         </Button>
       </PageHead>
-      <FilterForm>
-        <FilterField id="tim-kho" label="Tìm theo mã hoặc tên">
+      <FilterForm reset={q || onlyShort ? "/kho" : false}>
+        <FilterField id="tim-kho" label="Tìm theo mã hoặc tên" wide>
           <input id="tim-kho" name="q" type="search" defaultValue={q} className={filterBox} />
         </FilterField>
-        <FilterField id="loc-kho" label="Tình trạng">
+        <FilterField id="loc-kho" label="Tình trạng" wide>
           <select id="loc-kho" name="loc" defaultValue={onlyShort ? "thieu" : ""} className={filterBox}>
             <option value="">Tất cả</option>
             <option value="thieu">Cần làm thêm ({shortCount})</option>
@@ -50,33 +52,27 @@ export default async function StockPage({ searchParams }: Props) {
         </FilterField>
       </FilterForm>
       {shown.length ? (
-        <ul className="flex flex-col border-t border-line">
+        <List head={["Mặt hàng", "Đang có"]}>
           {shown.map((s) => {
             const status = stockStatus(s);
             return (
-              <li key={s.sku} className="border-b border-line">
-                <Link href={`/kho/mat-hang/${encodeURIComponent(s.sku)}`} className="flex min-h-16 items-center justify-between gap-4 py-3 hover:bg-surface">
-                  <span>
-                    <span className="block font-semibold">{s.name}</span>
-                    <span className="text-ink-soft">
-                      {s.sku}
-                      {s.minimum > 0 ? ` · giữ ít nhất ${formatNumber(s.minimum)} ${s.unit}` : ""}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-end tabular-nums">
-                    <span className={status === "du" ? "block font-semibold" : "block font-semibold text-danger"}>
-                      {formatNumber(s.quantity)} {s.unit}
-                    </span>
-                    {status === "du" ? null : <span className="text-danger">{status === "am" ? "Bán vượt tồn" : `Cần thêm ${formatNumber(shortage(s))}`}</span>}
-                  </span>
-                </Link>
-              </li>
+              <Row
+                key={s.sku}
+                href={`/kho/mat-hang/${encodeURIComponent(s.sku)}`}
+                title={s.name}
+                chip={status === "du" ? null : <Chip tone={status === "am" ? "danger" : "warning"}>{status === "am" ? "Bán vượt tồn" : `Cần thêm ${formatNumber(shortage(s))}`}</Chip>}
+                meta={`${s.sku}${s.minimum > 0 ? ` · giữ ít nhất ${formatNumber(s.minimum)} ${s.unit}` : ""}`}
+              >
+                <Cell strong danger={status !== "du"}>
+                  {formatNumber(s.quantity)} {s.unit}
+                </Cell>
+              </Row>
             );
           })}
-        </ul>
+        </List>
       ) : (
-        <p>{levels.length ? "Không có mặt hàng nào khớp bộ lọc." : "Chưa có mặt hàng nào. Thêm ở trang Sản phẩm."}</p>
+        <Empty icon="warehouse">{levels.length ? "Không có mặt hàng nào khớp bộ lọc." : "Chưa có mặt hàng nào. Thêm ở trang Sản phẩm."}</Empty>
       )}
-    </div>
+    </>
   );
 }

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { deletePolicy } from "@/actions/content";
-import { BackLink } from "@/components/admin/AdminList";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { Notice, noticeFrom } from "@/components/admin/Notice";
 import { PolicyForm } from "@/components/admin/PolicyForm";
+import { DangerZone } from "@/components/ui/Card";
+import { PageHead } from "@/components/ui/PageHead";
+import { noticeFrom } from "@/lib/admin/notice";
 import { loadPolicies } from "@/lib/admin/repo";
+import { dateVN } from "@/lib/sales/dates";
 
 export const metadata: Metadata = { title: "Sửa chính sách" };
 
@@ -17,14 +19,14 @@ export default async function EditPolicy({ params, searchParams }: Props) {
   if (!policy) notFound();
   return (
     <>
-      <BackLink href="/chinh-sach">Chính sách</BackLink>
-      <h1 className="mb-8 text-h2 lg:mb-12">{policy.title}</h1>
-      <Notice text={await noticeFrom(searchParams)} />
+      <PageHead title={policy.title} back={{ href: "/chinh-sach", label: "Chính sách" }} meta={`Sửa ngày ${dateVN(policy.updatedAt)}`} notice={await noticeFrom(searchParams)} />
       <PolicyForm policy={policy} />
-      <form action={deletePolicy} className="mt-24 max-w-3xl border-t border-line pt-8">
-        <input type="hidden" name="slug" value={policy.slug} />
-        <ConfirmButton question={`Xoá chính sách ${policy.title}?`}>Xoá chính sách</ConfirmButton>
-      </form>
+      <DangerZone id="xoa-cs" title="Xoá chính sách" note="Trang này biến mất khỏi trang khách và footer. Không hoàn tác được.">
+        <form action={deletePolicy}>
+          <input type="hidden" name="slug" value={policy.slug} />
+          <ConfirmButton question={`Xoá chính sách ${policy.title}?`}>Xoá chính sách</ConfirmButton>
+        </form>
+      </DangerZone>
     </>
   );
 }

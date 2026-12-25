@@ -2,47 +2,50 @@
 
 import { useActionState } from "react";
 import { deleteCategory, saveCategory } from "@/actions/content";
-import { Button } from "catalogue/ui/Button";
-import { Input } from "catalogue/ui/Input";
+import { DangerZone } from "@/components/ui/Card";
+import { GroupError, Input, Select, Textarea } from "@/components/ui/Field";
+import { FormBar, FormSection } from "@/components/ui/Form";
 import type { FormState } from "@/lib/admin/form";
 import type { Category } from "catalogue/schema";
 import { ConfirmButton } from "./ConfirmButton";
-import { GroupError, Select, Textarea } from "./Field";
 
 export function CategoryForm({ category, categories }: { category: Category | null; categories: Category[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveCategory, null);
   const [deleteState, deleteAction] = useActionState<FormState, FormData>(deleteCategory, null);
-  const err = (name: string) => state?.errors[name];
-  const val = (name: string, saved: string | number | null | undefined) => state?.values[name] ?? (saved === null || saved === undefined ? "" : String(saved));
+  const field = (name: string, saved: string | number | null | undefined) => ({ name, defaultValue: state?.values[name] ?? String(saved ?? ""), error: state?.errors[name] });
   const parents = categories.filter((c) => !c.parentSlug && c.slug !== category?.slug);
   return (
     <>
-      <form key={state?.nonce} action={action} noValidate className="flex max-w-3xl flex-col gap-6">
+      <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-8">
         <input type="hidden" name="originalSlug" value={category?.slug ?? ""} />
-        <Input label="Tên" name="name" defaultValue={val("name", category?.name)} error={err("name")} />
-        <Input label="Đường dẫn" name="slug" defaultValue={val("slug", category?.slug)} error={err("slug")} hint="Để trống thì tạo từ tên. Đổi đường dẫn thì sản phẩm thuộc danh mục đi theo." />
-        <Select label="Nhóm cha" name="parentSlug" defaultValue={val("parentSlug", category?.parentSlug)} error={err("parentSlug")} hint="Để trống nếu đây là nhóm hàng cấp đầu. Tối đa 2 cấp.">
-          <option value="">Không có, cấp đầu</option>
-          {parents.map((parent) => (
-            <option key={parent.slug} value={parent.slug}>
-              {parent.name}
-            </option>
-          ))}
-        </Select>
-        <Textarea label="Mô tả" name="description" rows={2} defaultValue={val("description", category?.description)} error={err("description")} hint="Một câu, tối đa 160 ký tự; hiện dưới tiêu đề trang danh mục." />
-        <Input label="Thứ tự" name="order" inputMode="numeric" defaultValue={val("order", category?.order ?? categories.length + 1)} error={err("order")} hint="Số nhỏ đứng trước." className="max-w-xs" />
-        <div>
-          <Button variant="dark" type="submit" disabled={pending}>
-            {pending ? "Đang lưu" : "Lưu danh mục"}
-          </Button>
-        </div>
+        <FormSection title="Tên và vị trí" note="Tối đa 2 cấp: nhóm hàng và nhóm con.">
+          <Input label="Tên" required {...field("name", category?.name)} />
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Select label="Nhóm cha" hint="Để trống nếu đây là nhóm hàng cấp đầu." {...field("parentSlug", category?.parentSlug)}>
+              <option value="">Không có, cấp đầu</option>
+              {parents.map((parent) => (
+                <option key={parent.slug} value={parent.slug}>
+                  {parent.name}
+                </option>
+              ))}
+            </Select>
+            <Input label="Thứ tự" inputMode="numeric" hint="Số nhỏ đứng trước." {...field("order", category?.order ?? categories.length + 1)} />
+          </div>
+        </FormSection>
+        <FormSection title="Trên trang khách">
+          <Textarea label="Mô tả" rows={2} hint="Một câu, tối đa 160 ký tự; hiện dưới tiêu đề trang danh mục." {...field("description", category?.description)} />
+          <Input label="Đường dẫn" hint="Để trống thì tạo từ tên. Đổi đường dẫn thì sản phẩm thuộc danh mục đi theo." {...field("slug", category?.slug)} />
+        </FormSection>
+        <FormBar label="Lưu danh mục" pending={pending} back="/danh-muc" failed={state !== null} />
       </form>
       {category ? (
-        <form action={deleteAction} className="mt-24 max-w-3xl border-t border-line pt-8">
-          <input type="hidden" name="slug" value={category.slug} />
-          <ConfirmButton question={`Xoá danh mục ${category.name}?`}>Xoá danh mục</ConfirmButton>
-          <GroupError message={deleteState?.errors.delete} />
-        </form>
+        <DangerZone id="xoa-dm" title="Xoá danh mục" note="Chỉ xoá được khi không còn sản phẩm hay nhóm con bên trong.">
+          <form action={deleteAction}>
+            <input type="hidden" name="slug" value={category.slug} />
+            <ConfirmButton question={`Xoá danh mục ${category.name}?`}>Xoá danh mục</ConfirmButton>
+            <GroupError message={deleteState?.errors.delete} />
+          </form>
+        </DangerZone>
       ) : null}
     </>
   );

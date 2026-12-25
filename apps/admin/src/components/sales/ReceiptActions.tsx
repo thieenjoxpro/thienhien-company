@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Alert } from "@/components/ui/Status";
 
 interface Props {
   orderId: number;
+  customerId: number;
   fileName: string;
 }
 
 type Status = { tone: "info" | "error"; text: string } | null;
 
 /** In phiếu, gửi ảnh phiếu qua Zalo (chia sẻ file nếu máy hỗ trợ, không thì tải ảnh về), tải PDF. */
-export function ReceiptActions({ orderId, fileName }: Props) {
+export function ReceiptActions({ orderId, customerId, fileName }: Props) {
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,30 +52,36 @@ export function ReceiptActions({ orderId, fileName }: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-4 print:hidden">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Button variant="dark" size="xl" onClick={() => window.print()}>
+    <Card className="flex flex-col gap-4">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+        <Button variant="primary" size="lg" icon="printer" onClick={() => window.print()}>
           In phiếu
         </Button>
-        <Button variant="zalo" size="xl" onClick={sendZalo} disabled={busy}>
+        <Button variant="zalo" size="lg" onClick={sendZalo} disabled={busy}>
           Gửi Zalo
         </Button>
-        <Button variant="outline" size="xl" asChild>
+        <Button variant="secondary" size="lg" icon="download" asChild>
           <a href={`/api/orders/${orderId}/receipt.pdf?tai=1`} download={`${fileName}.pdf`}>
             Tải PDF
           </a>
         </Button>
       </div>
       {status ? (
-        <p role={status.tone === "error" ? "alert" : "status"} className={status.tone === "error" ? "text-sale font-semibold text-danger" : "text-sale font-semibold"}>
+        <Alert tone={status.tone === "error" ? "danger" : "booked"} role={status.tone === "error" ? "alert" : "status"}>
           {status.text}
-        </p>
+        </Alert>
       ) : null}
-      <div>
-        <Button variant="outline" size="sale" asChild>
+      <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-3 lg:grid-cols-1">
+        <Button variant="secondary" asChild>
           <Link href="/ban-hang">Bán đơn mới</Link>
         </Button>
+        <Button variant="secondary" asChild>
+          <Link href={`/ban-hang?tu=${orderId}`}>Tạo lại từ đơn này</Link>
+        </Button>
+        <Button variant="secondary" asChild>
+          <Link href={`/khach-hang/${customerId}`}>Xem sổ nợ của khách</Link>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }

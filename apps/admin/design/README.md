@@ -1,0 +1,34 @@
+# Design system của trang quản lý
+
+Dựa trên một design system chủ dự án đưa ngày 25/12/2026. Trang khách theo design riêng ở `../../catalogue/design/`; hai bên chỉ chung font Be Vietnam Pro, logo Thiện Hiền và khung nội dung.
+
+`tokens.json` là bảng màu, bo góc, bóng, cỡ chữ đang dùng. `src/app/globals.css` khai đúng các màu này; check-slop báo `token-drift` khi hai bên lệch nhau.
+
+## Lấy gì, đổi gì
+
+| Quy cách gốc | Ở đây |
+|---|---|
+| Đầu trang navy, menu trắng, mục đang mở màu đỏ | Giữ |
+| Nút chính đỏ, bo 14, cao 56 | Giữ. Đầu trang một nút đỏ; mỗi form hay khối việc một nút đỏ, là nút lưu của nó |
+| Nút phụ trắng có viền, chữ navy | Giữ, viền `ink-subtle` cho dễ thấy |
+| Lựa chọn đang bật: nền navy, chữ trắng, dấu tick | Giữ (`Choice`) |
+| Trạng thái = nền nhạt + chữ đậm cùng màu + biểu tượng | Giữ (`Chip`, `Alert`) |
+| Thẻ trắng bo 16 trên nền xám, ô nhập bo 12, chip tròn | Giữ |
+| Ô trống: một câu và một việc làm tiếp | Giữ (`Empty`) |
+| Chữ thân 14 đến 15, tiêu đề 18 đến 22 | Chữ thân 18, tiêu đề 22 và 26: người dùng lớn tuổi |
+| Ô nhập 44 đến 48 | 56, riêng ô lọc 48 |
+| Viền ô nhập `border` | `ink-subtle`: chuẩn gốc tự ghi viền này chỉ đạt 1,33:1 |
+| Select, DatePicker tự dựng, cần React trên `window` | Ô chọn, ô ngày của trình duyệt: điện thoại mở đúng bảng chọn quen tay |
+| Logo của chuẩn gốc | Không dùng. Logo Thiện Hiền, màu vàng `accent` chỉ nằm ở logo |
+
+Màu đỏ có hai nghĩa: `brand-red` tô đặc là nút chính và mục đang mở; chữ `danger` là nợ, lỗi, huỷ, xoá. Nút huỷ và xoá luôn là nút viền chữ `danger`, không tô đặc.
+
+## Ghép trang
+
+Component nằm ở `src/components/ui/`.
+
+- **Khung:** page trả về fragment, layout đặt khoảng cách giữa các khối.
+- **Danh sách:** `PageHead` (tên, một nút chính) → `FilterForm` → `List` + `Row` + `Cell`, hoặc `Empty`. Đủ rộng thì các dòng thẳng cột như bảng, hẹp thì xếp dòng; tính theo bề ngang của chính danh sách.
+- **Xem:** `PageHead` có `back` và chip trạng thái → `Card`, `Section`.
+- **Thêm, sửa:** trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`) → các `FormSection` (tên nhóm bên trái, ô bên phải) → `FormBar` dính đáy với nút lưu.
+- **Huỷ, xoá, tắt:** `DangerZone`, luôn nằm cuối trang, nói rõ hậu quả trước nút.

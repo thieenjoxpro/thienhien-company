@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { formatNumber, formatPrice } from "@thien-hien/shared";
+import { List, Row } from "@/components/ui/List";
+import { Empty } from "@/components/ui/Status";
 import { dateVN } from "@/lib/sales/dates";
 import { shortage, type StockLevel } from "@/lib/sales/stock-status";
 import type { Reminder } from "@/lib/server/sales/notes";
@@ -12,55 +13,27 @@ interface Props {
   waitingInvoices: number;
 }
 
-const link = "flex min-h-14 flex-col justify-center py-3 hover:bg-surface";
-
 /** Việc cần làm hôm nay, gom từ hẹn khách, công nợ, kho và hoá đơn. Không có gì thì nói rõ. */
 export function TodoList({ reminders, oldDebt, short, waitingInvoices }: Props) {
-  if (!reminders.length && !oldDebt.count && !short.length && !waitingInvoices) return <p>Hôm nay không có việc nào cần nhắc.</p>;
+  if (!reminders.length && !oldDebt.count && !short.length && !waitingInvoices) return <Empty icon="check">Hôm nay không có việc nào cần nhắc.</Empty>;
   return (
-    <ul className="flex flex-col divide-y divide-line border-y border-line">
+    <List>
       {reminders.map((r) => (
-        <li key={r.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <Link href={`/khach-hang/${r.customerId}#ghi-chu`} className="flex min-h-11 flex-col justify-center hover:underline">
-            <span className="font-semibold">
-              {r.customerName}, hẹn {dateVN(r.remindOn)}
-            </span>
-            <span>{r.body}</span>
-          </Link>
-          <FinishNote id={r.id} />
-        </li>
+        <Row key={r.id} icon="calendar-clock" href={`/khach-hang/${r.customerId}#ghi-chu`} title={`${r.customerName}, hẹn ${dateVN(r.remindOn)}`} meta={r.body} action={<FinishNote id={r.id} />} />
       ))}
-      {oldDebt.count ? (
-        <li>
-          <Link href="/cong-no?loc=60" className={link}>
-            <span className="font-semibold">Nhắc nợ trên 60 ngày</span>
-            <span className="tabular-nums">
-              {oldDebt.count} người, {formatPrice(oldDebt.amount)}
-            </span>
-          </Link>
-        </li>
-      ) : null}
+      {oldDebt.count ? <Row icon="wallet" href="/cong-no?loc=60" title="Nhắc nợ trên 60 ngày" meta={`${oldDebt.count} người, ${formatPrice(oldDebt.amount)}`} /> : null}
       {short.length ? (
-        <li>
-          <Link href="/kho?loc=thieu" className={link}>
-            <span className="font-semibold">Làm thêm hàng: {short.length} mặt hàng thiếu</span>
-            <span>
-              {short
-                .slice(0, 3)
-                .map((s) => `${s.name} (thiếu ${formatNumber(shortage(s))} ${s.unit})`)
-                .join(", ")}
-            </span>
-          </Link>
-        </li>
+        <Row
+          icon="warehouse"
+          href="/kho?loc=thieu"
+          title={`Làm thêm hàng: ${short.length} mặt hàng thiếu`}
+          meta={short
+            .slice(0, 3)
+            .map((s) => `${s.name} (thiếu ${formatNumber(shortage(s))} ${s.unit})`)
+            .join(", ")}
+        />
       ) : null}
-      {waitingInvoices ? (
-        <li>
-          <Link href="/hoa-don" className={link}>
-            <span className="font-semibold">Xuất hoá đơn</span>
-            <span>{waitingInvoices} đơn đang chờ</span>
-          </Link>
-        </li>
-      ) : null}
-    </ul>
+      {waitingInvoices ? <Row icon="file-text" href="/hoa-don" title="Xuất hoá đơn" meta={`${waitingInvoices} đơn đang chờ`} /> : null}
+    </List>
   );
 }

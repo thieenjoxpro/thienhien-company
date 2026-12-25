@@ -1,12 +1,13 @@
 import { normalizeVietnamese } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { noticeFrom } from "@/components/admin/Notice";
-import { FilterField, FilterForm, filterBox } from "@/components/crm/FilterForm";
-import { PageHead } from "@/components/crm/PageHead";
 import { ProductTable, webState, type WebState } from "@/components/crm/ProductTable";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
+import { PageHead } from "@/components/ui/PageHead";
+import { Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
+import { noticeFrom } from "@/lib/admin/notice";
 import { loadCategories, loadProducts } from "@/lib/admin/repo";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { stockMap } from "@/lib/server/sales/stock";
@@ -33,17 +34,17 @@ export default async function AdminProducts({ searchParams }: Props) {
   const imported = Number(get("excel"));
   const notice = imported > 0 ? `Đã nhập ${imported} mặt hàng từ Excel. Mẫu mới cần thêm ảnh thì mới hiện trên web.` : await noticeFrom(searchParams);
   return (
-    <div className="flex flex-col gap-8 text-sale">
+    <>
       <PageHead title="Sản phẩm" notice={notice}>
-        <Button variant="outline" size="sale" asChild>
-          <Link href="/san-pham/nhap">Nhập từ Excel</Link>
-        </Button>
-        <Button variant="dark" size="sale" asChild>
+        <Button variant="primary" icon="plus" asChild>
           <Link href="/san-pham/moi">Thêm sản phẩm</Link>
         </Button>
+        <Button variant="secondary" icon="file-text" asChild>
+          <Link href="/san-pham/nhap">Nhập từ Excel</Link>
+        </Button>
       </PageHead>
-      <FilterForm>
-        <FilterField id="tim-sp" label="Tìm theo mã hoặc tên">
+      <FilterForm reset={q || category || web ? "/san-pham" : false}>
+        <FilterField id="tim-sp" label="Tìm theo mã hoặc tên" wide>
           <input id="tim-sp" name="q" type="search" defaultValue={q} className={filterBox} />
         </FilterField>
         <FilterField id="loc-nhom" label="Danh mục">
@@ -71,8 +72,8 @@ export default async function AdminProducts({ searchParams }: Props) {
       {shown.length ? (
         <ProductTable products={shown} categories={categories} stock={stock} />
       ) : (
-        <p>{products.length ? "Không có sản phẩm khớp bộ lọc." : "Chưa có sản phẩm nào. Bấm Thêm sản phẩm để nhập mẫu đầu tiên."}</p>
+        <Empty icon="package">{products.length ? "Không có sản phẩm khớp bộ lọc." : "Chưa có sản phẩm nào. Bấm Thêm sản phẩm để nhập mẫu đầu tiên."}</Empty>
       )}
-    </div>
+    </>
   );
 }

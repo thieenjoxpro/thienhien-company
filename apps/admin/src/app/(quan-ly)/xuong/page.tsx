@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { removeSitePhoto, saveSitePhoto } from "@/actions/content";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { ImageUpload } from "@/components/admin/ImageUpload";
-import { Notice, noticeFrom } from "@/components/admin/Notice";
 import { SiteForm } from "@/components/admin/SiteForm";
-import { Photo } from "catalogue/ui/Photo";
+import { Section } from "@/components/ui/Card";
+import { PageHead } from "@/components/ui/PageHead";
+import { noticeFrom } from "@/lib/admin/notice";
 import { loadSite } from "@/lib/admin/repo";
 import type { SitePhotoSlot } from "catalogue/site-schema";
+import { Photo } from "catalogue/ui/Photo";
 
 export const metadata: Metadata = { title: "Thông tin xưởng" };
 
@@ -22,39 +24,35 @@ export default async function AdminSite({ searchParams }: Props) {
   const site = await loadSite();
   return (
     <>
-      <h1 className="mb-8 text-h2 lg:mb-12">Thông tin xưởng</h1>
-      <Notice text={await noticeFrom(searchParams)} />
+      <PageHead title="Thông tin xưởng" notice={await noticeFrom(searchParams)} />
       <SiteForm site={site} />
-      <section id="anh" aria-labelledby="anh-xuong" className="mt-24 max-w-3xl">
-        <h2 id="anh-xuong" className="mb-8 text-h3">
-          Ảnh xưởng
-        </h2>
-        <ul className="flex flex-col">
-          {SLOTS.map(({ slot, label, ratio, note }) => {
-            const photo = site.photos[slot];
-            return (
-              <li key={slot} className="grid gap-6 border-t border-line py-8 sm:grid-cols-3">
-                <div>
-                  <h3 className="mb-2 text-lead font-semibold">{label}</h3>
-                  <p className="mb-4 text-small text-ink-muted">{note}</p>
-                  {photo ? <Photo src={photo.src} alt={photo.alt} ratio={ratio} sizes="240px" /> : <p className="text-ink-muted">Chưa có ảnh; khối dùng ảnh này đang bị bỏ.</p>}
-                </div>
-                <div className="flex flex-col gap-6 sm:col-span-2">
-                  <ImageUpload action={saveSitePhoto} hidden={{ slot }} alt={photo?.alt} fileOptional={Boolean(photo)} submitLabel="Lưu ảnh" />
-                  {photo ? (
-                    <form action={removeSitePhoto}>
-                      <input type="hidden" name="slot" value={slot} />
-                      <ConfirmButton question={`Bỏ ảnh ${label}? File ảnh bị xoá.`}>
-                        Bỏ ảnh này
-                      </ConfirmButton>
-                    </form>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <div id="anh">
+        <Section id="anh-xuong" title="Ảnh xưởng" card>
+          <ul className="divide-y divide-line">
+            {SLOTS.map(({ slot, label, ratio, note }) => {
+              const photo = site.photos[slot];
+              return (
+                <li key={slot} className="grid gap-4 py-6 last:pb-0 lg:grid-cols-3 lg:gap-8">
+                  <div>
+                    <h3 className="text-sale-lg font-semibold">{label}</h3>
+                    <p className="mt-1 mb-4 text-ink-muted">{note}</p>
+                    {photo ? <Photo src={photo.src} alt={photo.alt} ratio={ratio} sizes="(min-width: 1024px) 320px, 100vw" className="rounded-input" /> : <p className="text-ink-muted">Chưa có ảnh; khối dùng ảnh này đang bị bỏ.</p>}
+                  </div>
+                  <div className="flex flex-col gap-4 lg:col-span-2">
+                    <ImageUpload action={saveSitePhoto} hidden={{ slot }} alt={photo?.alt} fileOptional={Boolean(photo)} submitLabel="Lưu ảnh" />
+                    {photo ? (
+                      <form action={removeSitePhoto} className="action-row">
+                        <input type="hidden" name="slot" value={slot} />
+                        <ConfirmButton question={`Bỏ ảnh ${label}? File ảnh bị xoá.`}>Bỏ ảnh này</ConfirmButton>
+                      </form>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      </div>
     </>
   );
 }

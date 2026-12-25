@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/admin/AdminList";
 import { CategoryForm } from "@/components/admin/CategoryForm";
-import { Notice, noticeFrom } from "@/components/admin/Notice";
+import { PageHead } from "@/components/ui/PageHead";
+import { noticeFrom } from "@/lib/admin/notice";
 import { loadCategories } from "@/lib/admin/repo";
 
 export const metadata: Metadata = { title: "Sửa danh mục" };
@@ -16,9 +16,7 @@ export default async function EditCategory({ params, searchParams }: Props) {
   if (!category) notFound();
   return (
     <>
-      <BackLink href="/danh-muc">Danh mục</BackLink>
-      <h1 className="mb-8 text-h2 lg:mb-12">{category.name}</h1>
-      <Notice text={await noticeFrom(searchParams)} />
+      <PageHead title={category.name} back={{ href: "/danh-muc", label: "Danh mục" }} notice={await noticeFrom(searchParams)} />
       <CategoryForm category={category} categories={categories} />
     </>
   );

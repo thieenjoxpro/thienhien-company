@@ -135,14 +135,14 @@ test("API: chưa đăng nhập 401, đơn không có 404, Excel đúng kiểu v�
 
 test("trang đơn, khách, kho không lộ dữ liệu khi chưa đăng nhập, kể cả request RSC", async ({ playwright, baseURL }) => {
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, maxRedirects: 0 });
-  for (const path of ["/don-hang", "/don-hang/1", "/khach-hang", "/khach-hang/1", "/kho", "/kho/nhap", "/kho/phieu-nhap", "/kho/phieu-nhap/1", "/kho/mat-hang/TH-BL03", "/ban-hang", "/cong-no", "/hoa-don", "/san-pham", "/san-pham/nhap", "/chi-tieu", "/tong-ket", "/nhat-ky", "/tai-khoan", "/tai-khoan/1", "/"]) {
+  for (const path of ["/don-hang", "/don-hang/1", "/khach-hang", "/khach-hang/1", "/khach-hang/moi", "/khach-hang/2/sua", "/kho", "/kho/nhap", "/kho/phieu-nhap", "/kho/phieu-nhap/1", "/kho/mat-hang/TH-BL03", "/ban-hang", "/cong-no", "/hoa-don", "/san-pham", "/san-pham/nhap", "/chi-tieu", "/tong-ket", "/nhat-ky", "/tai-khoan", "/tai-khoan/moi", "/tai-khoan/1", "/"]) {
     for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
       const response = await anonymous.get(path, { headers });
       const body = await response.text();
       expect(body, `${path} ${JSON.stringify(headers)}`).not.toContain("Khách lẻ");
       expect(body).not.toContain("PH000001");
       expect(body).not.toContain("PN000001");
-      expect(body).not.toMatch(/Nợ \d|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi web|đã chi|Thu trừ chi|Người làm|Tạo tài khoản|e2e-ban-hang/);
+      expect(body).not.toMatch(/Nợ \d|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Lưu khách|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi web|đã chi|Thu trừ chi|Người làm|Tạo tài khoản|e2e-ban-hang/);
     }
   }
   await anonymous.dispose();
@@ -153,6 +153,11 @@ test("In phiếu: bản in của trang đơn đúng một trang A5, không có m
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("navigation", { name: "Khu quản trị" })).toBeHidden();
   await expect(page.getByRole("button", { name: "In phiếu" })).toBeHidden();
+  // ngoài phiếu ra không còn chữ nào trên giấy: đầu trang, lời nhắc, khối hoá đơn, khối huỷ đơn
+  const receipt = page.locator("[data-receipt]");
+  const printed = (text: string) => text.replace(/\s+/g, " ").trim();
+  expect(printed(await page.locator("body").innerText())).toBe(printed(await receipt.innerText()));
+  await page.screenshot({ path: `test-results/review/in-tu-don-${info.project.name}.png`, fullPage: true });
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
   expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
   expect(Number(/MediaBox \[0 0 ([\d.]+)/.exec(pdf)?.[1])).toBeCloseTo(419.5, -1);

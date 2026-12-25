@@ -1,30 +1,23 @@
 "use client";
 
-import { useId } from "react";
+import { cn } from "catalogue/cn";
+import { Button } from "@/components/ui/Button";
+import { Field, control } from "@/components/ui/Field";
 
 /** Ô tìm của màn bán hàng: nhãn luôn hiện, chữ to, nút xoá chữ có chữ. */
 export function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (text: string) => void }) {
-  const id = useId();
   return (
-    <div>
-      <label htmlFor={id} className="mb-2 block text-sale font-semibold">
-        {label}
-      </label>
-      <div className="flex gap-3">
-        <input
-          id={id}
-          type="search"
-          autoComplete="off"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-14 min-w-0 grow rounded-btn border-2 border-ink-muted bg-ground px-4 text-sale text-ink"
-        />
-        {value ? (
-          <button type="button" onClick={() => onChange("")} className="h-14 shrink-0 rounded-btn border-2 border-ink px-4 text-sale font-semibold">
-            Xoá chữ
-          </button>
-        ) : null}
-      </div>
-    </div>
+    <Field label={label}>
+      {(a11y) => (
+        <div className="flex gap-3">
+          <input {...a11y} type="search" autoComplete="off" value={value} onChange={(event) => onChange(event.target.value)} className={cn(control(), "min-w-0 grow")} />
+          {value ? (
+            <Button variant="secondary" fit className="min-h-14" onClick={() => onChange("")}>
+              Xoá chữ
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </Field>
   );
 }

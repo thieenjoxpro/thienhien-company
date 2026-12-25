@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { addCustomer } from "@/actions/sales";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { ChoiceRadio } from "@/components/ui/Choice";
 import type { CustomerKind, SaleCustomer } from "@/lib/sales/types";
 import { TextField } from "./TextField";
 
@@ -12,6 +13,11 @@ interface Props {
   onDone: (customer: SaleCustomer) => void;
   onCancel: () => void;
 }
+
+const KINDS: [CustomerKind, string][] = [
+  ["si", "Khách sỉ (ghi nợ được)"],
+  ["le", "Khách lẻ"],
+];
 
 /** Thêm khách ngay trong màn bán hàng (không mở hộp thoại). */
 export function NewCustomerForm({ initialName, initialPhone, onDone, onCancel }: Props) {
@@ -29,31 +35,29 @@ export function NewCustomerForm({ initialName, initialPhone, onDone, onCancel }:
     });
 
   return (
-    <fieldset className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4">
-      <legend className="px-2 text-sale font-semibold">Khách mới</legend>
-      <TextField label="Tên khách" value={name} onChange={setName} error={errors.name} autoComplete="off" />
-      <TextField label="Số điện thoại (có thể bỏ trống)" value={phone} onChange={setPhone} error={errors.phone} inputMode="tel" autoComplete="off" />
-      <div role="radiogroup" aria-label="Loại khách" className="flex flex-wrap gap-3">
-        {(
-          [
-            ["si", "Khách sỉ (ghi nợ được)"],
-            ["le", "Khách lẻ"],
-          ] as const
-        ).map(([value, label]) => (
-          <label key={value} className="flex min-h-12 items-center gap-3 rounded-btn border-2 border-ink-muted bg-ground px-4 text-sale">
-            <input type="radio" name="loai-khach" value={value} checked={kind === value} onChange={() => setKind(value)} className="size-6" />
+    <div role="group" aria-labelledby="khach-moi" className="flex flex-col gap-4 rounded-input border border-line bg-surface p-4">
+      <h3 id="khach-moi" className="text-sale-lg font-semibold">
+        Khách mới
+      </h3>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Tên khách" value={name} onChange={setName} error={errors.name} autoComplete="off" />
+        <TextField label="Số điện thoại (có thể bỏ trống)" value={phone} onChange={setPhone} error={errors.phone} inputMode="tel" autoComplete="off" />
+      </div>
+      <div role="radiogroup" aria-label="Loại khách" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        {KINDS.map(([value, label]) => (
+          <ChoiceRadio key={value} name="loai-khach" value={value} checked={kind === value} onChange={() => setKind(value)}>
             {label}
-          </label>
+          </ChoiceRadio>
         ))}
       </div>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="dark" size="sale" onClick={save} disabled={pending}>
+      <div className="action-row">
+        <Button variant="secondary" icon="check" onClick={save} disabled={pending}>
           {pending ? "Đang lưu khách" : "Lưu khách này"}
         </Button>
-        <Button variant="outline" size="sale" onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel}>
           Bỏ qua
         </Button>
       </div>
-    </fieldset>
+    </div>
   );
 }

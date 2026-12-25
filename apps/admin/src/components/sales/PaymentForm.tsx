@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { addPaymentAction } from "@/actions/sales-admin";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
 import type { FormState } from "@/lib/admin/form";
 import { MoneyInput } from "./MoneyInput";
 import { TextField } from "./TextField";
@@ -13,12 +13,12 @@ export function PaymentForm({ customerId }: { customerId: number }) {
   const [amount, setAmount] = useState(state?.values.amount ?? "");
   const [note, setNote] = useState(state?.values.note ?? "");
   return (
-    <form action={action} noValidate className="flex max-w-xl flex-col gap-4">
+    <form action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="customerId" value={customerId} />
       <MoneyInput label="Khách trả nợ" name="amount" value={amount} onChange={setAmount} error={state?.errors.amount} />
       <TextField label="Ghi chú (có thể bỏ trống)" name="note" value={note} onChange={setNote} placeholder="Ví dụ: chuyển khoản" />
-      <div>
-        <Button variant="dark" size="sale" type="submit" disabled={pending}>
+      <div className="action-row">
+        <Button variant="primary" size="lg" type="submit" disabled={pending}>
           {pending ? "Đang lưu" : "Lưu khoản trả"}
         </Button>
       </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Container } from "catalogue/ui/Container";
+import { PlainPage } from "@/components/admin/PlainPage";
 import { serverMode } from "catalogue/server/mode";
 import { currentAdmin } from "@/lib/server/session";
 import { LoginForm } from "./LoginForm";
@@ -13,11 +13,8 @@ export default async function LoginPage() {
   if (!serverMode()) notFound();
   if (await currentAdmin()) redirect("/");
   return (
-    <main id="noi-dung">
-      <Container className="max-w-md py-16">
-        <h1 className="mb-8 font-display text-h1 uppercase">Đăng nhập quản trị</h1>
-        <LoginForm />
-      </Container>
-    </main>
+    <PlainPage title="Đăng nhập quản trị">
+      <LoginForm />
+    </PlainPage>
   );
 }

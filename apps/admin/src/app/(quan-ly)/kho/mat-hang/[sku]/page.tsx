@@ -1,16 +1,17 @@
+import { formatNumber } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/admin/AdminList";
-import { noticeFrom } from "@/components/admin/Notice";
 import { MoveList } from "@/components/crm/MoveList";
-import { PageHead } from "@/components/crm/PageHead";
 import { CountForm, MinimumForm } from "@/components/crm/StockForms";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Card, Section } from "@/components/ui/Card";
+import { PageHead } from "@/components/ui/PageHead";
+import { Alert } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
+import { noticeFrom } from "@/lib/admin/notice";
 import { loadProducts } from "@/lib/admin/repo";
-import { formatNumber } from "@thien-hien/shared";
 import { shortage } from "@/lib/sales/stock-status";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { stockMap } from "@/lib/server/sales/stock";
@@ -32,48 +33,37 @@ export default async function StockItemPage({ params, searchParams }: Props) {
   const missing = shortage({ quantity, minimum });
   const { unit } = product;
   return (
-    <div className="flex flex-col gap-10 text-sale">
-      <div>
-        <BackLink href="/kho">Kho</BackLink>
-        <PageHead title={product.name} notice={await noticeFrom(searchParams)}>
-          <Button variant="dark" size="sale" asChild>
-            <Link href={`/kho/nhap?sku=${encodeURIComponent(sku)}`}>Nhập thêm</Link>
-          </Button>
-          <Button variant="outline" size="sale" asChild>
-            <Link href={`/san-pham/${sku}`}>Xem thông tin sản phẩm</Link>
-          </Button>
-        </PageHead>
-        <p className="mt-2 text-ink-soft">{sku}</p>
-        <p className={missing > 0 ? "mt-2 text-sale-total font-bold text-danger tabular-nums" : "mt-2 text-sale-total font-bold tabular-nums"}>
+    <>
+      <PageHead title={product.name} back={{ href: "/kho", label: "Kho" }} meta={sku} notice={await noticeFrom(searchParams)}>
+        <Button variant="primary" icon="plus" asChild>
+          <Link href={`/kho/nhap?sku=${encodeURIComponent(sku)}`}>Nhập thêm</Link>
+        </Button>
+        <Button variant="secondary" icon="package" asChild>
+          <Link href={`/san-pham/${sku}`}>Xem thông tin sản phẩm</Link>
+        </Button>
+      </PageHead>
+      <Card className="flex flex-col gap-3">
+        <p className={missing > 0 ? "text-sale-total font-bold text-danger tabular-nums" : "text-sale-total font-bold tabular-nums"}>
           Đang có {formatNumber(quantity)} {unit}
         </p>
         {missing > 0 ? (
-          <p className="text-danger">
+          <Alert tone={quantity < 0 ? "danger" : "warning"}>
             {quantity < 0 ? "Bán vượt tồn: có thể chưa ghi đủ phiếu nhập. " : ""}
             Cần thêm {formatNumber(missing)} {unit} để đủ {minimum > 0 ? "mức tối thiểu" : "hàng đã bán"}.
-          </p>
+          </Alert>
         ) : null}
-      </div>
-      <div className="grid gap-10 lg:grid-cols-2">
-        <section aria-labelledby="dem-kho" className="flex flex-col gap-4">
-          <h2 id="dem-kho" className="text-h3">
-            Đếm lại kho
-          </h2>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+        <Section id="dem-kho" title="Đếm lại kho" card>
           <CountForm sku={sku} unit={unit} />
-        </section>
-        <section aria-labelledby="muc-ton" className="flex flex-col gap-4">
-          <h2 id="muc-ton" className="text-h3">
-            Mức tối thiểu
-          </h2>
+        </Section>
+        <Section id="muc-ton" title="Mức tối thiểu" card>
           <MinimumForm key={minimum} sku={sku} unit={unit} minimum={minimum} />
-        </section>
+        </Section>
       </div>
-      <section aria-labelledby="lich-su" className="flex flex-col gap-4">
-        <h2 id="lich-su" className="text-h3">
-          Lịch sử nhập, bán
-        </h2>
+      <Section id="lich-su" title="Lịch sử nhập, bán">
         <MoveList moves={moves} unit={unit} />
-      </section>
-    </div>
+      </Section>
+    </>
   );
 }

@@ -2,8 +2,11 @@
 
 import { useActionState } from "react";
 import { importProducts } from "@/actions/import";
-import { Button } from "catalogue/ui/Button";
-import { Input } from "catalogue/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Field";
+import { List, Row } from "@/components/ui/List";
+import { Alert } from "@/components/ui/Status";
 import type { PlanRow } from "@/lib/admin/import-plan";
 import { cn } from "catalogue/cn";
 
@@ -15,73 +18,74 @@ const GROUPS: { status: PlanRow["status"]; title: string }[] = [
   { status: "sua", title: "Mẫu được sửa" },
 ];
 
-function Group({ title, rows }: { title: string; rows: PlanRow[] }) {
+function Group({ status, title, rows }: { status: PlanRow["status"]; title: string; rows: PlanRow[] }) {
   if (!rows.length) return null;
   return (
-    <section aria-label={title}>
-      <h2 className="mb-2 text-h3">
-        {title} ({rows.length})
-      </h2>
-      <ul className="border-t border-line">
+    <Section id={`nhom-${status}`} title={`${title} (${rows.length})`} note={rows.length > SHOWN ? `Đang hiện ${SHOWN} dòng đầu của nhóm này.` : undefined}>
+      <List>
         {rows.slice(0, SHOWN).map((row) => (
-          <li key={row.line} className="border-b border-line py-3">
-            <p className="font-semibold">{row.name || "Chưa có tên"}</p>
-            <p className="text-ink-soft tabular-nums">
-              Dòng {row.line} trong Excel{row.sku ? ` · ${row.sku}` : ""}
-            </p>
-            {[...row.errors, ...row.details].map((text) => (
-              <p key={text} className={cn("tabular-nums", row.errors.length > 0 && "font-semibold text-danger")}>
-                {text}
-              </p>
-            ))}
-          </li>
+          <Row
+            key={row.line}
+            title={row.name || "Chưa có tên"}
+            meta={
+              <>
+                <span className="block tabular-nums">
+                  Dòng {row.line} trong Excel{row.sku ? ` · ${row.sku}` : ""}
+                </span>
+                {[...row.errors, ...row.details].map((text) => (
+                  <span key={text} className={cn("block tabular-nums", row.errors.length > 0 ? "font-semibold text-danger" : "text-ink")}>
+                    {text}
+                  </span>
+                ))}
+              </>
+            }
+          />
         ))}
-      </ul>
-      {rows.length > SHOWN ? <p className="mt-3 text-ink-soft">Còn {rows.length - SHOWN} dòng nữa cùng nhóm này.</p> : null}
-    </section>
+      </List>
+    </Section>
   );
 }
 
-/** Bước 1 chọn file để xem trước, bước 2 mới ghi. Còn dòng sai thì chưa có nút nhập. */
+/** Bước 2 chọn file để xem trước, bước 3 mới ghi. Còn dòng sai thì chưa có nút nhập. */
 export function ImportForm() {
   const [state, action, pending] = useActionState(importProducts, null);
   const plan = state?.ok ? state : null;
   const wrong = plan?.rows.filter((row) => row.status === "loi").length ?? 0;
   const count = plan ? plan.rows.length - wrong : 0;
   return (
-    <div className="flex flex-col gap-8">
-      <form action={action} className="flex max-w-3xl flex-col gap-4">
-        <Input big label="File Excel (.xlsx)" name="file" type="file" accept=".xlsx" error={state && !state.ok ? state.message : undefined} />
-        <div>
-          <Button variant={plan ? "outline" : "dark"} size="xl" type="submit" disabled={pending}>
-            {pending ? "Đang đọc" : "Kiểm file này"}
-          </Button>
-        </div>
-      </form>
+    <>
+      <Section id="chon-file" title="2. Chọn file đã điền" card>
+        <form action={action} className="flex flex-col gap-4">
+          <Input label="File Excel (.xlsx)" name="file" type="file" accept=".xlsx" error={state && !state.ok ? state.message : undefined} />
+          <div className="action-row">
+            <Button variant={plan && !wrong && count ? "secondary" : "primary"} size="lg" type="submit" disabled={pending}>
+              {pending ? "Đang đọc" : "Kiểm file này"}
+            </Button>
+          </div>
+        </form>
+      </Section>
       {plan ? (
-        <div className="flex max-w-3xl flex-col gap-8">
-          <div role="status" className="flex flex-col gap-2">
-            {plan.message ? <p className="font-semibold">{plan.message}</p> : null}
-            <p className="font-semibold">
-              {wrong ? `Có ${wrong} dòng cần sửa, chưa ghi gì. Sửa trong Excel rồi chọn lại file.` : count ? "Chưa ghi gì. Xem lại danh sách dưới đây rồi bấm nhập." : "Không có gì thay đổi so với danh sách đang có."}
-            </p>
+        <>
+          <Alert tone={wrong ? "danger" : "booked"} role="status">
+            {plan.message ? <p>{plan.message}</p> : null}
+            <p>{wrong ? `Có ${wrong} dòng cần sửa, chưa ghi gì. Sửa trong Excel rồi chọn lại file.` : count ? "Chưa ghi gì. Xem lại danh sách dưới đây rồi bấm nhập." : "Không có gì thay đổi so với danh sách đang có."}</p>
             {plan.unchanged ? <p>{plan.unchanged} mặt hàng giữ nguyên.</p> : null}
             {plan.ignored.length ? <p>Cột không dùng tới: {plan.ignored.join(", ")}.</p> : null}
-          </div>
+          </Alert>
           {GROUPS.map(({ status, title }) => (
-            <Group key={status} title={title} rows={plan.rows.filter((row) => row.status === status)} />
+            <Group key={status} status={status} title={title} rows={plan.rows.filter((row) => row.status === status)} />
           ))}
           {!wrong && count ? (
-            <form action={action}>
+            <form action={action} className="action-row">
               <input type="hidden" name="table" value={plan.table} />
               <input type="hidden" name="seal" value={plan.seal} />
-              <Button variant="dark" size="xl" type="submit" disabled={pending}>
+              <Button variant="primary" size="lg" type="submit" disabled={pending}>
                 {pending ? "Đang nhập" : `Nhập ${count} mặt hàng`}
               </Button>
             </form>
           ) : null}
-        </div>
+        </>
       ) : null}
-    </div>
+    </>
   );
 }

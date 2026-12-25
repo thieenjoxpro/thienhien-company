@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BackLink } from "@/components/admin/AdminList";
-import { PageHead } from "@/components/crm/PageHead";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Cell, List, Row } from "@/components/ui/List";
+import { PageHead } from "@/components/ui/PageHead";
+import { Chip, Empty } from "@/components/ui/Status";
 import { formatPrice } from "@thien-hien/shared";
 import { requireAdmin } from "@/lib/admin/guard";
 import { dateTimeVN } from "@/lib/sales/dates";
@@ -19,35 +20,36 @@ export default async function StockReceiptsPage() {
   if (!salesEnabled()) return <SalesOff />;
   const receipts = await listStockReceipts();
   return (
-    <div className="flex flex-col gap-6 text-sale">
-      <div>
-        <BackLink href="/kho">Kho</BackLink>
-        <PageHead title="Phiếu nhập kho">
-          <Button variant="dark" size="sale" asChild>
-            <Link href="/kho/nhap">Nhập kho</Link>
-          </Button>
-        </PageHead>
-      </div>
+    <>
+      <PageHead title="Phiếu nhập kho" back={{ href: "/kho", label: "Kho" }}>
+        <Button variant="primary" icon="plus" asChild>
+          <Link href="/kho/nhap">Nhập kho</Link>
+        </Button>
+      </PageHead>
       {receipts.length ? (
-        <ul className="flex flex-col border-t border-line">
+        <List head={["Phiếu nhập", "Số mặt hàng", "Tiền hàng"]}>
           {receipts.map((r) => (
-            <li key={r.id} className="border-b border-line">
-              <Link href={`/kho/phieu-nhap/${r.id}`} className="flex min-h-16 flex-col gap-1 py-3 hover:bg-surface sm:flex-row sm:items-center sm:justify-between">
-                <span>
-                  <span className="font-semibold">{stockReceiptCode(r.id)}</span> · {dateTimeVN(r.createdAt)} · {SOURCE_LABEL[r.source]}
-                  {r.supplier ? ` từ ${r.supplier}` : ""}
-                  {r.cancelled ? <span className="font-semibold text-danger"> · Đã huỷ</span> : null}
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {r.lineCount} mặt hàng{r.total ? ` · ${formatPrice(r.total)}` : ""}
-                </span>
-              </Link>
-            </li>
+            <Row
+              key={r.id}
+              href={`/kho/phieu-nhap/${r.id}`}
+              title={`${stockReceiptCode(r.id)}, ${SOURCE_LABEL[r.source].toLowerCase()}${r.supplier ? ` từ ${r.supplier}` : ""}`}
+              meta={dateTimeVN(r.createdAt)}
+              chip={
+                r.cancelled ? (
+                  <Chip tone="danger" icon="ban">
+                    Đã huỷ
+                  </Chip>
+                ) : null
+              }
+            >
+              <Cell>{r.lineCount} mặt hàng</Cell>
+              <Cell strong>{r.total ? formatPrice(r.total) : null}</Cell>
+            </Row>
           ))}
-        </ul>
+        </List>
       ) : (
-        <p>Chưa có phiếu nhập nào. Bấm Nhập kho để ghi phiếu đầu tiên.</p>
+        <Empty icon="warehouse">Chưa có phiếu nhập nào. Bấm Nhập kho để ghi phiếu đầu tiên.</Empty>
       )}
-    </div>
+    </>
   );
 }

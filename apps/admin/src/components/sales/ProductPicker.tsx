@@ -1,8 +1,7 @@
 "use client";
 
-import { normalizeVietnamese } from "@thien-hien/shared";
+import { formatNumber, normalizeVietnamese } from "@thien-hien/shared";
 import { useState } from "react";
-import { formatNumber } from "@thien-hien/shared";
 import { parseQuantity } from "@/lib/sales/money";
 import type { SaleLine } from "@/lib/sales/sale-state";
 import type { SaleProduct } from "@/lib/sales/types";
@@ -21,14 +20,15 @@ export function ProductPicker({ products, top, lines, onAdd }: Props) {
   const [query, setQuery] = useState("");
   const needle = normalizeVietnamese(query);
   const found = needle ? products.filter((p) => normalizeVietnamese(`${p.sku} ${p.name}`).includes(needle)).slice(0, 12) : [];
-  const chosen = (sku: string) => {
+  const chosen = ({ sku, unit }: SaleProduct) => {
     const line = lines.find((l) => l.sku === sku);
-    const quantity = line ? parseQuantity(line.quantity) : 0;
-    return line ? `Đã chọn: ${Number.isNaN(quantity) ? line.quantity : formatNumber(quantity)}` : null;
+    if (!line) return null;
+    const quantity = parseQuantity(line.quantity);
+    return Number.isNaN(quantity) ? "Đã chọn" : `${formatNumber(quantity)} ${unit}`;
   };
   const tile = (p: SaleProduct) => (
     <li key={p.sku}>
-      <PickButton title={p.name} note={`${p.sku} · tính theo ${p.unit}`} badge={chosen(p.sku)} onClick={() => onAdd(p)} />
+      <PickButton title={p.name} note={`${p.sku} · tính theo ${p.unit}`} badge={chosen(p)} onClick={() => onAdd(p)} />
     </li>
   );
 
@@ -46,7 +46,7 @@ export function ProductPicker({ products, top, lines, onAdd }: Props) {
             {found.map(tile)}
           </ul>
         ) : (
-          <p className="text-sale">Không thấy mặt hàng nào như vậy.</p>
+          <p>Không thấy mặt hàng nào như vậy.</p>
         )
       ) : null}
     </div>

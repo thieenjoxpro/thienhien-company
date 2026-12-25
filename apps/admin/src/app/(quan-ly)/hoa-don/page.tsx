@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { FilterField, FilterForm, filterBox } from "@/components/crm/FilterForm";
-import { PageHead } from "@/components/crm/PageHead";
-import { SalesOff } from "@/components/sales/SalesOff";
-import { Button } from "catalogue/ui/Button";
-import { requireAdmin } from "@/lib/admin/guard";
 import { formatPrice } from "@thien-hien/shared";
+import type { Metadata } from "next";
+import { SalesOff } from "@/components/sales/SalesOff";
+import { Button } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Card";
+import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
+import { Cell, List, Row } from "@/components/ui/List";
+import { PageHead } from "@/components/ui/PageHead";
+import { Chip, Empty } from "@/components/ui/Status";
+import { requireAdmin } from "@/lib/admin/guard";
 import { dateVN } from "@/lib/sales/dates";
 import { receiptCode } from "@/lib/sales/order";
 import { salesEnabled } from "@/lib/server/sales/customers";
@@ -23,75 +25,68 @@ export default async function InvoicesPage({ searchParams }: Props) {
   const month = typeof thang === "string" ? thang : "";
   const [waiting, invoices] = await Promise.all([waitingInvoices(), listInvoices(month)]);
   return (
-    <div className="flex flex-col gap-10 text-sale">
+    <>
       <PageHead title="Hoá đơn" />
-      <section aria-labelledby="cho-xuat" className="flex flex-col gap-4">
-        <h2 id="cho-xuat" className="text-h3">
-          Chờ xuất ({waiting.length})
-        </h2>
+      <Section id="cho-xuat" title={`Chờ xuất (${waiting.length})`}>
         {waiting.length ? (
-          <ul className="flex flex-col border-t border-line">
+          <List head={["Bên mua", "Số tiền"]}>
             {waiting.map((w) => (
-              <li key={w.orderId} className="border-b border-line">
-                <Link href={`/don-hang/${w.orderId}#hoa-don`} className="flex min-h-16 flex-col gap-1 py-3 hover:bg-surface sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                  <span>
-                    <span className="block font-semibold">{w.company ?? w.customerName}</span>
-                    <span className="text-ink-soft">
-                      {receiptCode(w.orderId)} · {dateVN(w.at)} ·{" "}
-                    </span>
-                    {w.taxCode ? <span className="text-ink-soft">MST {w.taxCode}</span> : <span className="text-danger">thiếu mã số thuế</span>}
-                  </span>
-                  <span className="shrink-0 font-semibold tabular-nums">{formatPrice(w.total)}</span>
-                </Link>
-              </li>
+              <Row
+                key={w.orderId}
+                href={`/don-hang/${w.orderId}#hoa-don`}
+                title={w.company ?? w.customerName}
+                meta={[receiptCode(w.orderId), dateVN(w.at), w.taxCode && `MST ${w.taxCode}`].filter(Boolean).join(" · ")}
+                chip={w.taxCode ? null : <Chip tone="warning">Thiếu mã số thuế</Chip>}
+              >
+                <Cell strong>{formatPrice(w.total)}</Cell>
+              </Row>
             ))}
-          </ul>
+          </List>
         ) : (
-          <p>Không có đơn nào chờ xuất. Mở đơn và bấm Thêm vào chờ xuất khi khách cần hoá đơn.</p>
+          <Empty icon="file-text">Không có đơn nào chờ xuất. Mở đơn và bấm Thêm vào chờ xuất khi khách cần hoá đơn.</Empty>
         )}
-      </section>
-      <section aria-labelledby="da-xuat" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 id="da-xuat" className="text-h3">
-            Đã xuất ({invoices.length})
-          </h2>
-          <Button variant="outline" size="sale" asChild>
+      </Section>
+      <Section
+        id="da-xuat"
+        title={`Đã xuất (${invoices.length})`}
+        aside={
+          <Button variant="secondary" icon="download" asChild>
             <a href={`/api/export/hoa-don.xlsx${month ? `?thang=${encodeURIComponent(month)}` : ""}`}>Tải file Excel</a>
           </Button>
-        </div>
-        <FilterForm>
-          <FilterField id="loc-thang" label="Tháng trên hoá đơn">
+        }
+      >
+        <FilterForm reset={month ? "/hoa-don" : false}>
+          <FilterField id="loc-thang" label="Tháng trên hoá đơn" wide>
             <input id="loc-thang" name="thang" type="month" defaultValue={month} className={filterBox} />
           </FilterField>
         </FilterForm>
         {invoices.length ? (
-          <ul className="flex flex-col border-t border-line">
+          <List head={["Hoá đơn", "Số tiền"]}>
             {invoices.map((i) => (
-              <li key={i.id} className="flex flex-col gap-3 border-b border-line py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                <Link href={`/don-hang/${i.orderId}#hoa-don`} className="flex min-h-11 grow flex-col justify-center hover:underline">
-                  <span className="font-semibold">
-                    Số {i.number}, {i.company ?? i.customerName}
-                  </span>
-                  <span className="text-ink-soft">
-                    {dateVN(i.issuedOn)} · {receiptCode(i.orderId)}
-                    {i.orderCancelled ? <span className="font-semibold text-danger"> · đơn đã huỷ, cần huỷ hoá đơn</span> : null}
-                  </span>
-                </Link>
-                <span className="shrink-0 font-semibold tabular-nums">{formatPrice(i.amount)}</span>
-                {i.hasFile ? (
-                  <Button variant="outline" size="sale" asChild>
-                    <a href={`/api/hoa-don/${i.id}`}>Xem PDF</a>
-                  </Button>
-                ) : (
-                  <span className="shrink-0 text-ink-soft">Chưa có file PDF</span>
-                )}
-              </li>
+              <Row
+                key={i.id}
+                href={`/don-hang/${i.orderId}#hoa-don`}
+                title={`Số ${i.number}, ${i.company ?? i.customerName}`}
+                meta={`${dateVN(i.issuedOn)} · ${receiptCode(i.orderId)}`}
+                chip={i.orderCancelled ? <Chip tone="danger">Đơn đã huỷ, cần huỷ hoá đơn</Chip> : null}
+                action={
+                  i.hasFile ? (
+                    <Button variant="secondary" icon="file-text" asChild>
+                      <a href={`/api/hoa-don/${i.id}`}>Xem PDF</a>
+                    </Button>
+                  ) : (
+                    <span className="text-ink-muted">Chưa có file PDF</span>
+                  )
+                }
+              >
+                <Cell strong>{formatPrice(i.amount)}</Cell>
+              </Row>
             ))}
-          </ul>
+          </List>
         ) : (
-          <p>Chưa ghi hoá đơn nào{month ? " trong tháng này" : ""}.</p>
+          <Empty icon="file-text">Chưa ghi hoá đơn nào{month ? " trong tháng này" : ""}.</Empty>
         )}
-      </section>
-    </div>
+      </Section>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "catalogue/ui/Button";
 import { formatPrice } from "@thien-hien/shared";
+import { Button } from "@/components/ui/Button";
 
 interface Props {
   customerName: string | null;
@@ -25,17 +25,17 @@ export function SaleBar({ customerName, count, total, paid, saving, failure, onS
     change > 0 ? `còn nợ ${formatPrice(change)}` : change < 0 ? `trả dư ${formatPrice(-change)}` : null,
   ].filter(Boolean);
   return (
-    <div className="bar-bottom lg:left-60 border-t-2 border-ink bg-ground">
+    <div className="bar-bottom bg-ground lift-footer lg:left-64">
       {failure ? (
-        <p role="alert" className="mx-auto max-w-page px-4 pt-3 text-sale font-semibold text-danger sm:px-6">
+        <p role="alert" className="mx-auto max-w-page px-4 pt-3 font-semibold text-danger lg:px-8">
           {failure}
         </p>
       ) : null}
-      <div className="mx-auto flex max-w-page flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p className="text-sale font-semibold tabular-nums" aria-live="polite" data-testid="tom-tat">
+      <div className="mx-auto flex max-w-page flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+        <p className="font-semibold tabular-nums" aria-live="polite" data-testid="tom-tat">
           {parts.join(" · ")}
         </p>
-        <Button variant="dark" size="xl" onClick={onSubmit} disabled={saving} aria-busy={saving}>
+        <Button variant="primary" size="lg" onClick={onSubmit} disabled={saving} aria-busy={saving}>
           {saving ? "Đang lưu" : "Xong, in phiếu"}
         </Button>
       </div>

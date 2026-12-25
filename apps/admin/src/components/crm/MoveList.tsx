@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { formatNumber } from "@thien-hien/shared";
+import { Cell, List, Row } from "@/components/ui/List";
+import { Empty } from "@/components/ui/Status";
 import { dateTimeVN } from "@/lib/sales/dates";
 import { receiptCode } from "@/lib/sales/order";
 import { SOURCE_LABEL, stockReceiptCode } from "@/lib/sales/stock-receipt";
@@ -18,42 +19,30 @@ const LABEL: Record<MoveKind, string> = {
 const source = (m: StockMove) =>
   m.receiptId ? { href: `/kho/phieu-nhap/${m.receiptId}`, code: stockReceiptCode(m.receiptId) } : m.orderId ? { href: `/don-hang/${m.orderId}`, code: receiptCode(m.orderId) } : null;
 
-/** Lịch sử tồn của một mặt hàng: mới trước, kèm số còn lại sau mỗi lần. */
+/** Lịch sử tồn của một mặt hàng: mới trước, kèm số còn lại sau mỗi lần. Có phiếu hoặc đơn thì bấm vào là mở. */
 export function MoveList({ moves, unit }: { moves: StockMove[]; unit: string }) {
-  if (!moves.length) return <p>Chưa nhập, chưa bán lần nào.</p>;
+  if (!moves.length) return <Empty icon="history">Chưa nhập, chưa bán lần nào.</Empty>;
   return (
-    <ul className="max-w-3xl border-t border-line">
+    <List head={["Việc", "Tăng, giảm", "Còn lại"]}>
       {moves.map((m) => {
         const from = source(m);
         return (
-          <li key={m.id} className="flex items-start justify-between gap-4 border-b border-line py-3">
-            <div>
-              <p>
-                <span className="font-semibold">{LABEL[m.kind]}</span>{" "}
-                {from ? (
-                  <Link href={from.href} className="underline underline-offset-4">
-                    {from.code}
-                  </Link>
-                ) : null}
-                {[m.partner, m.note].map((text) => (text ? `, ${text}` : "")).join("")}
-              </p>
-              <p className="text-ink-soft">
-                {dateTimeVN(m.at)}
-                {m.user ? `, ${m.user}` : ""}
-              </p>
-            </div>
-            <div className="shrink-0 text-end tabular-nums">
-              <p className="font-semibold">
-                {m.quantity > 0 ? "+" : ""}
-                {formatNumber(m.quantity)}
-              </p>
-              <p className="text-ink-soft">
-                Còn {formatNumber(m.balance)} {unit}
-              </p>
-            </div>
-          </li>
+          <Row
+            key={m.id}
+            href={from?.href}
+            title={from ? `${LABEL[m.kind]} ${from.code}` : LABEL[m.kind]}
+            meta={[m.partner, m.note, dateTimeVN(m.at), m.user].filter(Boolean).join(" · ")}
+          >
+            <Cell strong>
+              {m.quantity > 0 ? "+" : ""}
+              {formatNumber(m.quantity)}
+            </Cell>
+            <Cell>
+              Còn {formatNumber(m.balance)} {unit}
+            </Cell>
+          </Row>
         );
       })}
-    </ul>
+    </List>
   );
 }

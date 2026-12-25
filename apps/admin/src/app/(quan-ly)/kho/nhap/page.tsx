@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { BackLink } from "@/components/admin/AdminList";
-import { PageHead } from "@/components/crm/PageHead";
 import { requireAdmin } from "@/lib/admin/guard";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { StockReceiptForm } from "@/components/sales/StockReceiptForm";
+import { PageHead } from "@/components/ui/PageHead";
+import { Empty } from "@/components/ui/Status";
 import { loadProducts } from "@/lib/admin/repo";
 import type { SaleProduct } from "@/lib/sales/types";
 import { salesEnabled } from "@/lib/server/sales/customers";
@@ -28,12 +28,9 @@ export default async function NewStockReceiptPage({ searchParams }: Props) {
   const featured = catalogue.filter((p) => p.isFeatured).map((p) => p.sku);
   const top = [...new Set([...recent, ...featured, ...products.map((p) => p.sku)])].flatMap((sku) => bySku.get(sku) ?? []).slice(0, 8);
   return (
-    <div className="flex flex-col gap-6 text-sale">
-      <div>
-        <BackLink href="/kho">Kho</BackLink>
-        <PageHead title="Nhập kho" />
-      </div>
-      {products.length ? <StockReceiptForm products={products} top={top} lastCosts={costs} first={first} /> : <p>Chưa có mặt hàng nào. Thêm ở trang Sản phẩm.</p>}
-    </div>
+    <>
+      <PageHead title="Nhập kho" back={{ href: "/kho", label: "Kho" }} />
+      {products.length ? <StockReceiptForm products={products} top={top} lastCosts={costs} first={first} /> : <Empty icon="package">Chưa có mặt hàng nào. Thêm ở trang Sản phẩm.</Empty>}
+    </>
   );
 }

@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { submitOrder } from "@/actions/sales";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Card";
+import { Alert } from "@/components/ui/Status";
 import { draftKey } from "@/lib/sales/draft";
 import { appendThousand, moneyText } from "@/lib/sales/money";
 import { validateOrder, type OrderErrors } from "@/lib/sales/order";
@@ -78,14 +80,19 @@ export function SaleScreen({ products, customers: initialCustomers, frequent, to
   };
 
   return (
-    <div className="flex flex-col gap-6 text-sale">
+    <>
       {restored ? (
-        <div role="status" className="flex flex-col gap-3 rounded-card border-2 border-accent bg-warning-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sale font-semibold">Đang tiếp tục đơn chưa xong.</p>
-          <Button variant="outline" size="sale" onClick={discard}>
-            Bỏ đơn này
-          </Button>
-        </div>
+        <Alert
+          tone="booked"
+          role="status"
+          action={
+            <Button variant="secondary" onClick={discard}>
+              Bỏ đơn này
+            </Button>
+          }
+        >
+          Đang tiếp tục đơn chưa xong.
+        </Alert>
       ) : null}
       <CustomerPicker
         customers={customers}
@@ -97,31 +104,30 @@ export function SaleScreen({ products, customers: initialCustomers, frequent, to
         onClear={() => dispatch({ type: "customer", id: null })}
         onRepeat={repeat}
       />
-      <section aria-labelledby="buoc-hang" className="flex flex-col gap-6 rounded-card border border-line p-4 sm:p-6" data-error={errors.lines ? "" : undefined}>
-        <h2 id="buoc-hang" className="text-sale-lg font-bold">
-          Hàng
-        </h2>
-        <ProductPicker products={products} top={top} lines={state.lines} onAdd={(p) => dispatch({ type: "add", sku: p.sku, price: priceOf(p) })} />
-        {errors.lines ? <p className="text-sale font-semibold text-danger">{errors.lines}</p> : null}
-        {state.lines.length ? (
-          <ol aria-label="Hàng trong đơn" className="flex flex-col border-t-2 border-ink pt-6">
-            {state.lines.map((line, index) => (
-              <SaleLineRow
-                key={line.sku}
-                index={index}
-                line={line}
-                product={bySku.get(line.sku)}
-                lastPrice={context?.lastPrices[line.sku]}
-                errors={errors}
-                onQuantity={(text) => dispatch({ type: "quantity", index, text })}
-                onStep={(delta) => dispatch({ type: "step", index, delta })}
-                onPrice={(text) => dispatch({ type: "price", index, text })}
-                onRemove={() => dispatch({ type: "remove", index })}
-              />
-            ))}
-          </ol>
-        ) : null}
-      </section>
+      <div data-error={errors.lines ? "" : undefined}>
+        <Section id="buoc-hang" title="Hàng" card>
+          <ProductPicker products={products} top={top} lines={state.lines} onAdd={(p) => dispatch({ type: "add", sku: p.sku, price: priceOf(p) })} />
+          {errors.lines ? <p className="font-semibold text-danger">{errors.lines}</p> : null}
+          {state.lines.length ? (
+            <ol aria-label="Hàng trong đơn" className="divide-y divide-line border-t border-line pt-6">
+              {state.lines.map((line, index) => (
+                <SaleLineRow
+                  key={line.sku}
+                  index={index}
+                  line={line}
+                  product={bySku.get(line.sku)}
+                  lastPrice={context?.lastPrices[line.sku]}
+                  errors={errors}
+                  onQuantity={(text) => dispatch({ type: "quantity", index, text })}
+                  onStep={(delta) => dispatch({ type: "step", index, delta })}
+                  onPrice={(text) => dispatch({ type: "price", index, text })}
+                  onRemove={() => dispatch({ type: "remove", index })}
+                />
+              ))}
+            </ol>
+          ) : null}
+        </Section>
+      </div>
       <PaymentBox
         subtotal={numbers.subtotal}
         total={numbers.total}
@@ -137,7 +143,7 @@ export function SaleScreen({ products, customers: initialCustomers, frequent, to
       />
       <div aria-hidden="true" className="h-48" />
       <SaleBar customerName={customer?.name ?? null} count={state.lines.length} total={numbers.total} paid={numbers.paid} saving={saving} failure={failure} onSubmit={submit} />
-    </div>
+    </>
   );
 }
 

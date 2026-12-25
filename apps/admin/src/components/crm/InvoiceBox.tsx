@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { removeInvoiceAction, wantInvoiceAction } from "@/actions/invoices";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Card";
+import { Alert } from "@/components/ui/Status";
 import { formatPrice } from "@thien-hien/shared";
 import { dateVN, todayVN } from "@/lib/sales/dates";
 import type { Invoice } from "@/lib/server/sales/invoices";
@@ -19,9 +21,9 @@ function Buyer({ customer }: { customer: OrderDetail["customer"] }) {
         {customer.email ? `, gửi tới ${customer.email}` : ""}.
       </p>
       {missing.length && !customer.walkIn ? (
-        <p className="text-danger">
+        <p className="font-semibold text-danger">
           Còn thiếu {missing.join(", ")}.{" "}
-          <Link href={`/khach-hang/${customer.id}#sua-khach`} className="font-semibold underline underline-offset-4">
+          <Link href={`/khach-hang/${customer.id}/sua`} className="underline underline-offset-4">
             Bổ sung ở trang khách
           </Link>
         </p>
@@ -34,19 +36,16 @@ function Buyer({ customer }: { customer: OrderDetail["customer"] }) {
 export function InvoiceBox({ order, invoice }: { order: OrderDetail; invoice: Invoice | null }) {
   if (order.cancelledAt && !invoice) return null;
   return (
-    <section aria-labelledby="hoa-don" className="flex flex-col gap-4 border-t border-line pt-6 print:hidden">
-      <h2 id="hoa-don" className="text-h3">
-        Hoá đơn
-      </h2>
+    <Section id="hoa-don" title="Hoá đơn" card className="print:hidden">
       {invoice ? (
         <>
-          <p>
-            Đã xuất hoá đơn số <span className="font-semibold">{invoice.number}</span> ngày {dateVN(invoice.issuedOn)}, {formatPrice(invoice.amount)}.
-          </p>
-          {order.cancelledAt ? <p className="font-semibold text-danger">Đơn đã huỷ: nhớ huỷ hoặc điều chỉnh hoá đơn ở nơi phát hành.</p> : null}
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <Alert tone="success">
+            Đã xuất hoá đơn số {invoice.number} ngày {dateVN(invoice.issuedOn)}, {formatPrice(invoice.amount)}.
+          </Alert>
+          {order.cancelledAt ? <Alert tone="danger">Đơn đã huỷ: nhớ huỷ hoặc điều chỉnh hoá đơn ở nơi phát hành.</Alert> : null}
+          <div className="action-row">
             {invoice.hasFile ? (
-              <Button variant="outline" asChild>
+              <Button variant="secondary" icon="file-text" asChild>
                 <a href={`/api/hoa-don/${invoice.id}`}>Xem PDF hoá đơn</a>
               </Button>
             ) : null}
@@ -59,10 +58,11 @@ export function InvoiceBox({ order, invoice }: { order: OrderDetail; invoice: In
         </>
       ) : order.invoiceWanted ? (
         <>
-          <p className="font-semibold">Đang chờ xuất hoá đơn.</p>
+          <Alert tone="booked" action={<WantForm orderId={order.id} wanted={false} />}>
+            Đang chờ xuất hoá đơn.
+          </Alert>
           <Buyer customer={order.customer} />
           <InvoiceForm orderId={order.id} total={order.total} today={todayVN()} />
-          <WantForm orderId={order.id} wanted={false} />
         </>
       ) : (
         <>
@@ -70,16 +70,16 @@ export function InvoiceBox({ order, invoice }: { order: OrderDetail; invoice: In
           <WantForm orderId={order.id} wanted />
         </>
       )}
-    </section>
+    </Section>
   );
 }
 
 function WantForm({ orderId, wanted }: { orderId: number; wanted: boolean }) {
   return (
-    <form action={wantInvoiceAction}>
+    <form action={wantInvoiceAction} className="action-row">
       <input type="hidden" name="orderId" value={orderId} />
       <input type="hidden" name="wanted" value={wanted ? "1" : "0"} />
-      <Button variant="outline" size="sale" type="submit">
+      <Button variant="secondary" type="submit">
         {wanted ? "Thêm vào chờ xuất" : "Bỏ khỏi chờ xuất"}
       </Button>
     </form>

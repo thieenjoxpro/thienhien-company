@@ -1,8 +1,9 @@
 "use client";
 
 import { docSoThanhChu } from "@thien-hien/shared";
-import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "catalogue/cn";
+import { Field, control } from "@/components/ui/Field";
 import { formatMoneyInput, parseMoney } from "@/lib/sales/money";
 
 interface Props {
@@ -22,7 +23,6 @@ interface Props {
 
 /** Ô tiền: tự chèn dấu chấm khi gõ, con trỏ đứng yên đúng chỗ, số bằng chữ ngay dưới, lỗi nằm dưới ô tới khi sửa. */
 export function MoneyInput({ label, value, onChange, error, words = true, hint, children, className, name }: Props) {
-  const id = useId();
   const ref = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
 
@@ -34,46 +34,34 @@ export function MoneyInput({ label, value, onChange, error, words = true, hint, 
   }, [value]);
 
   const amount = parseMoney(value);
+  // luôn chừa một dòng cho số bằng chữ: gõ số đầu tiên không làm các ô bên dưới nhảy xuống
+  const below = words ? <span className="block min-h-7">{amount > 0 ? docSoThanhChu(amount) : null}</span> : hint;
   return (
-    <div className={className} data-error={error ? "" : undefined}>
-      <label htmlFor={id} className="mb-2 block text-sale font-semibold text-ink">
-        {label}
-      </label>
-      <div className="flex flex-wrap items-stretch gap-3">
-        <div className="relative min-w-0 grow basis-48">
-          <input
-            ref={ref}
-            id={id}
-            name={name}
-            inputMode="numeric"
-            autoComplete="off"
-            value={value}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={`${id}-words ${id}-error`}
-            onChange={(event) => {
-              const next = formatMoneyInput(event.target.value, event.target.selectionStart ?? event.target.value.length);
-              caret.current = next.caret;
-              onChange(next.text);
-            }}
-            className={cn(
-              "h-14 w-full rounded-btn border-2 bg-ground pr-12 pl-4 text-sale-lg font-semibold text-ink tabular-nums",
-              error ? "border-danger" : "border-ink-muted",
-            )}
-          />
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sale text-ink-soft">
-            đ
-          </span>
+    <Field label={label} error={error} hint={below} className={className}>
+      {(a11y) => (
+        <div className="flex flex-wrap items-stretch gap-3">
+          <div className="relative min-w-0 grow basis-48">
+            <input
+              {...a11y}
+              ref={ref}
+              name={name}
+              inputMode="numeric"
+              autoComplete="off"
+              value={value}
+              onChange={(event) => {
+                const next = formatMoneyInput(event.target.value, event.target.selectionStart ?? event.target.value.length);
+                caret.current = next.caret;
+                onChange(next.text);
+              }}
+              className={cn(control(error), "pr-12 text-sale-lg font-semibold tabular-nums")}
+            />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-ink-muted">
+              đ
+            </span>
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
-      <p id={`${id}-words`} className="mt-2 min-h-7 text-sale text-ink-soft">
-        {words ? (amount > 0 ? docSoThanhChu(amount) : null) : hint}
-      </p>
-      {error ? (
-        <p id={`${id}-error`} className="mt-1 text-sale font-semibold text-danger">
-          {error}
-        </p>
-      ) : null}
-    </div>
+      )}
+    </Field>
   );
 }

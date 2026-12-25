@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "catalogue/ui/Button";
-import { Input } from "catalogue/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Field";
 import type { FormState } from "@/lib/admin/form";
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
 export function ImageUpload({ action, hidden, alt = "", fileOptional = false, submitLabel }: Props) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, null);
   return (
-    <form key={state?.nonce} action={formAction} className="flex max-w-xl flex-col gap-4">
+    <form key={state?.nonce} action={formAction} className="flex flex-col gap-4">
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -31,8 +31,8 @@ export function ImageUpload({ action, hidden, alt = "", fileOptional = false, su
         hint="webp, jpg hoặc png, tối đa 8 MB; cạnh dài từ 1600px."
       />
       <Input label="Mô tả ảnh" name="alt" defaultValue={state?.values.alt ?? alt} error={state?.errors.alt} hint="Tả thứ có trong ảnh, ví dụ: Bản lề cối Ø16, thép mạ kẽm, nhìn nghiêng." />
-      <div>
-        <Button variant="outline" type="submit" disabled={pending}>
+      <div className="action-row">
+        <Button variant="secondary" type="submit" disabled={pending}>
           {pending ? "Đang tải" : submitLabel}
         </Button>
       </div>

@@ -73,6 +73,8 @@ test("kho: phiếu xưởng làm ra nhiều mặt hàng, đếm lại, đặt m�
 test("khách: hồ sơ có nợ cũ, lỗi cạnh ô, thu nợ, ghi hẹn; công nợ và Tổng quan cập nhật theo", async ({ page }, info) => {
   const { customer, area } = names(info);
   await page.goto("/khach-hang");
+  await page.getByRole("link", { name: "Thêm khách mới" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Thêm khách mới" })).toBeVisible();
   const form = page.locator("form", { has: page.getByRole("button", { name: "Lưu khách" }) });
   await form.getByLabel("Tên khách").fill(customer);
   await form.getByLabel("Số điện thoại").fill("0908 765 432");
@@ -85,6 +87,12 @@ test("khách: hồ sơ có nợ cũ, lỗi cạnh ô, thu nợ, ghi hẹn; công
   await expect(form.getByText(/^Mã số thuế gồm 10 số/)).toBeVisible();
   await expect(form.getByLabel("Tên khách")).toHaveValue(customer);
   await expect(form.getByLabel("Số tiền nợ cũ")).toHaveValue("5.000.000");
+  await expect(form.getByLabel("Mã số thuế")).toBeFocused(); // bấm lưu ở đáy màn hình thì được đưa tới ô sai
+  // ô sai và lời báo lỗi không nằm dưới thanh lưu dính đáy
+  const message = await form.getByText(/^Mã số thuế gồm 10 số/).boundingBox();
+  const save = await form.getByText(/^Chưa lưu: sửa các ô/).boundingBox();
+  expect((message?.y ?? 0) + (message?.height ?? 0)).toBeLessThan(save?.y ?? 0);
+  await shot(page, info, "khach-moi");
   await form.getByLabel("Mã số thuế").fill("0312345678");
   await form.getByRole("button", { name: "Lưu khách" }).click();
   await expect(page.getByText("Đã lưu khách.")).toBeVisible();
@@ -100,14 +108,14 @@ test("khách: hồ sơ có nợ cũ, lỗi cạnh ô, thu nợ, ghi hẹn; công
   await page.getByRole("button", { name: "Lưu ghi chú" }).click();
   await expect(page.getByText("Đã lưu ghi chú.")).toBeVisible();
 
-  // đổi loại khách rồi lưu: ô chọn phải giữ giá trị mới sau khi trang tải lại số liệu
-  await form.getByLabel("Loại khách").selectOption("le");
-  await form.getByRole("button", { name: "Lưu khách" }).click();
-  await expect(page.getByText("Đã lưu khách.")).toBeVisible();
-  await expect(form.getByLabel("Loại khách")).toHaveValue("le");
-  await form.getByLabel("Loại khách").selectOption("si");
-  await form.getByRole("button", { name: "Lưu khách" }).click();
-  await expect(form.getByLabel("Loại khách")).toHaveValue("si");
+  // đổi loại khách rồi lưu: mở lại trang sửa, ô chọn phải giữ giá trị mới
+  for (const kind of ["le", "si"]) {
+    await page.getByRole("link", { name: "Sửa thông tin" }).click();
+    await form.getByLabel("Loại khách").selectOption(kind);
+    await form.getByRole("button", { name: "Lưu khách" }).click();
+    await expect(page.getByText("Đã lưu khách.")).toBeVisible();
+    await expect(page.getByText(kind === "le" ? /^Khách lẻ · / : /^Khách sỉ · /)).toBeVisible();
+  }
   await page.getByRole("button", { name: "Copy tin nhắc nợ" }).click();
   await expect(page.getByText(/xin gửi công nợ tới hôm nay: 3\.500\.000 đ/)).toBeVisible();
   await shot(page, info, "khach");

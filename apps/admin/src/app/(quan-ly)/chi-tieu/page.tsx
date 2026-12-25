@@ -2,13 +2,16 @@ import { formatPrice } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import { cancelExpenseAction } from "@/actions/expenses";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { noticeFrom } from "@/components/admin/Notice";
 import { ExpenseForm } from "@/components/crm/ExpenseForm";
-import { FilterField, FilterForm, filterBox } from "@/components/crm/FilterForm";
-import { PageHead } from "@/components/crm/PageHead";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Card";
+import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
+import { Cell, List, Row } from "@/components/ui/List";
+import { PageHead } from "@/components/ui/PageHead";
+import { Chip, Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
+import { noticeFrom } from "@/lib/admin/notice";
 import { dateVN, monthRange, monthVN, todayVN } from "@/lib/sales/dates";
 import { EXPENSE_CATEGORIES } from "@/lib/sales/expenses";
 import { salesEnabled } from "@/lib/server/sales/customers";
@@ -26,58 +29,59 @@ export default async function ExpensesPage({ searchParams }: Props) {
   const expenses = await listExpenses(from, to);
   const live = expenses.filter((e) => !e.cancelled);
   return (
-    <div className="flex flex-col gap-10 text-sale">
+    <>
       <PageHead title="Chi tiêu" notice={await noticeFrom(searchParams)} />
-      <section aria-labelledby="ghi-chi">
-        <h2 id="ghi-chi" className="mb-4 text-h3">
-          Ghi khoản chi
-        </h2>
+      <Section id="ghi-chi" title="Ghi khoản chi" card>
         <ExpenseForm key={`${month}-${expenses.length}`} today={todayVN()} />
-      </section>
-      <section aria-labelledby="da-chi" className="flex flex-col gap-4 border-t border-line pt-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 id="da-chi" className="text-h3">
+      </Section>
+      <Section
+        id="da-chi"
+        title={
+          <>
             Tháng {monthVN(month)}: đã chi <span className="whitespace-nowrap">{formatPrice(live.reduce((sum, e) => sum + e.amount, 0))}</span>
-          </h2>
-          <Button variant="outline" size="sale" asChild>
+          </>
+        }
+        aside={
+          <Button variant="secondary" icon="download" asChild>
             <a href={`/api/export/chi-tieu.xlsx?thang=${month}`}>Tải file Excel</a>
           </Button>
-        </div>
-        <FilterForm>
-          <FilterField id="loc-thang" label="Xem tháng khác">
+        }
+      >
+        <FilterForm reset={typeof thang === "string" ? "/chi-tieu" : false}>
+          <FilterField id="loc-thang" label="Xem tháng khác" wide>
             <input id="loc-thang" name="thang" type="month" defaultValue={month} className={filterBox} />
           </FilterField>
         </FilterForm>
         {expenses.length ? (
-          <ul className="flex flex-col border-t border-line">
+          <List head={["Khoản chi", "Số tiền"]}>
             {expenses.map((e) => (
-              <li key={e.id} className="flex flex-col gap-3 border-b border-line py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                <span className="grow">
-                  <span className="block font-semibold">{EXPENSE_CATEGORIES[e.category]}</span>
-                  <span className="text-ink-soft">{[dateVN(e.on), e.note, e.user].filter(Boolean).join(" · ")}</span>
-                </span>
-                {e.cancelled ? (
-                  <span className="shrink-0 text-ink-soft tabular-nums">
-                    <s>{formatPrice(e.amount)}</s> đã huỷ
-                  </span>
-                ) : (
-                  <>
-                    <span className="shrink-0 font-semibold tabular-nums">{formatPrice(e.amount)}</span>
-                    <form action={cancelExpenseAction}>
+              <Row
+                key={e.id}
+                title={EXPENSE_CATEGORIES[e.category]}
+                meta={[dateVN(e.on), e.note, e.user].filter(Boolean).join(" · ")}
+                action={
+                  e.cancelled ? (
+                    <Chip tone="danger" icon="ban">
+                      Đã huỷ
+                    </Chip>
+                  ) : (
+                    <form action={cancelExpenseAction} className="action-row">
                       <input type="hidden" name="thang" value={month} />
-                      <ConfirmButton name="id" value={String(e.id)} question={`Huỷ khoản chi ${formatPrice(e.amount)} này?`}>
+                      <ConfirmButton icon="ban" name="id" value={String(e.id)} question={`Huỷ khoản chi ${formatPrice(e.amount)} này?`}>
                         Huỷ khoản này
                       </ConfirmButton>
                     </form>
-                  </>
-                )}
-              </li>
+                  )
+                }
+              >
+                <Cell strong={!e.cancelled}>{e.cancelled ? <s>{formatPrice(e.amount)}</s> : formatPrice(e.amount)}</Cell>
+              </Row>
             ))}
-          </ul>
+          </List>
         ) : (
-          <p>Chưa ghi khoản chi nào trong tháng này.</p>
+          <Empty icon="banknote">Chưa ghi khoản chi nào trong tháng này.</Empty>
         )}
-      </section>
-    </div>
+      </Section>
+    </>
   );
 }

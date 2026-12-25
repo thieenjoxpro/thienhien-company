@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin/guard";
 import { SaleScreen } from "@/components/sales/SaleScreen";
 import { SalesOff } from "@/components/sales/SalesOff";
+import { PageHead } from "@/components/ui/PageHead";
 import { loadProducts } from "@/lib/admin/repo";
 import { emptySale, type SaleState } from "@/lib/sales/sale-state";
 import { moneyText, quantityText } from "@/lib/sales/money";
@@ -34,7 +35,7 @@ export default async function SalePage({ searchParams }: Props) {
 
   return (
     <>
-      <h1 className="mb-6 text-h2">Bán hàng</h1>
+      <PageHead title="Bán hàng" />
       <SaleScreen
         products={products}
         customers={customers}

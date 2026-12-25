@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Section } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
 import { dataFileExists } from "@/lib/admin/files";
 import { loadCategories, loadProducts, loadSite } from "@/lib/admin/repo";
 import { serverMode } from "catalogue/server/mode";
@@ -16,10 +18,7 @@ export async function WebsiteStatus() {
     !(site.bankBin && site.bankAccount) && "Chưa có tài khoản ngân hàng nên phiếu chưa in mã chuyển khoản (Thông tin xưởng).",
   ].filter((item): item is string => Boolean(item));
   return (
-    <section aria-labelledby="trang-web" className="flex flex-col gap-4">
-      <h2 id="trang-web" className="text-h3">
-        Trang web
-      </h2>
+    <Section id="trang-web" title="Trang web" card>
       <p>
         Đang hiện{" "}
         <Link href="/san-pham?web=hien" className="font-semibold underline underline-offset-4">
@@ -28,14 +27,15 @@ export async function WebsiteStatus() {
         trong tổng số {products.length} mặt hàng, {categories.length} danh mục.
       </p>
       {todo.length ? (
-        <ul className="list-disc pl-6">
+        <ul className="flex flex-col gap-2">
           {todo.map((item) => (
-            <li key={item} className="py-1">
-              {item}
+            <li key={item} className="flex items-start gap-3">
+              <Icon name="circle-dashed" className="mt-1 size-5 text-ink-muted" />
+              <span className="min-w-0">{item}</span>
             </li>
           ))}
         </ul>
       ) : null}
-    </section>
+    </Section>
   );
 }

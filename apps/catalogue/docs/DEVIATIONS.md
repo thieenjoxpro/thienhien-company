@@ -216,3 +216,14 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 154. **Tổng kết tháng** (plan V6): "thu trừ chi" là tiền vào trừ tiền ra, không phải lãi. Tiền hàng trên phiếu nhập kho không tự cộng vào chi, vì có thể đã ghi ở trang Chi tiêu; trang ghi rõ điều này. Nợ của khách là số hôm nay, không phải số cuối tháng đang xem.
 155. **Docker đã chạy thật** (thay mục 118, 136): lần chạy đầu với PostgreSQL 17 lộ một lỗi mà e2e không thấy, phiếu PDF và PNG trả 503 vì bản standalone thiếu `browsers.json` của `playwright-core`. Đã khai cả gói trong `outputFileTracingIncludes`. Workflow `docker.yml` dựng stack, bán thử một đơn, tải PDF, sao lưu rồi khôi phục.
 156. **Sao lưu** (plan V3.3): `pg_dump -Fc` và `tar` trong một thư mục theo giờ, giữ 14 bản; khôi phục tự sao lưu trước. Chưa tự chép ra ngoài VPS.
+
+## Design system của trang quản lý (25/12/2026)
+
+157. **Trang quản lý có design riêng** (thay phần giao diện của mục 133): chủ dự án đưa một design system có sẵn để dùng lại. Áp cho `apps/admin`, vì nó viết cho màn hình quản lý; trang khách giữ nguyên design 3. Bảng quy đổi và cách ghép trang ở `apps/admin/design/README.md`. Hai app chung font Be Vietnam Pro, logo Thiện Hiền và mẫu phiếu.
+158. **Khác chuẩn gốc vì người dùng lớn tuổi**: chữ thân 18px thay cho 14 đến 15, ô nhập cao 56, viền ô nhập đậm hơn (chuẩn gốc chỉ đạt tương phản 1,33:1), ô chọn và ô ngày dùng của trình duyệt. Bộ component gốc cần React gắn trên `window` nên không nhúng; dựng lại bằng component của app, không thêm thư viện, icon là SVG nằm trong code.
+159. **Màu đỏ có hai nghĩa**: nền đỏ là nút chính và mục menu đang mở, chữ đỏ đậm là nợ, lỗi, huỷ, xoá. Nút huỷ, xoá luôn là nút viền.
+160. **Thêm và sửa ở trang riêng**: thêm `/khach-hang/moi`, `/khach-hang/[id]/sua`, `/tai-khoan/moi`; trước đây hai form này mở ngay trong trang danh sách và trang khách. Nhập nhanh khách mới trong màn bán hàng giữ nguyên. Khách vãng lai không có trang sửa.
+161. **Phiếu in** giữ nguyên bố cục, cỡ chữ; mực đổi từ đen sang xanh đen rất đậm theo `ink` của trang quản lý, in ra gần như không phân biệt được.
+162. **Lỗi có từ trước, sửa luôn**: số điện thoại hoặc tên người nghe máy sai ở trang Thông tin xưởng làm form không lưu mà không báo gì; giờ báo ngay tại ô của đúng người đó.
+163. **`rules/button-verbs.json`** thêm động từ "sửa". `Button`, `Input` cỡ lớn (`xl`, `sale`, `big`) của trang khách không còn được trang quản lý dùng; để lại, dọn ở lần sửa trang khách kế tiếp.
+164. **Đầu trang, menu, thanh lưu dính theo màn hình và thẻ có bóng nhẹ**, khác luật chung cấm `sticky` và `shadow-*`. Chỉ có qua các utility đặt tên trong `apps/admin/src/app/globals.css` (`head-bar`, `side-rail`, `bar-save`, `lift-card`, `lift-footer`); ESLint vẫn chặn viết thẳng class gốc trong component.

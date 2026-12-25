@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderRows } from "@/components/crm/OrderRows";
-import { PageHead } from "@/components/crm/PageHead";
-import { Stats } from "@/components/crm/Stat";
 import { TodoList } from "@/components/crm/TodoList";
 import { WebsiteStatus } from "@/components/crm/WebsiteStatus";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Card, Section } from "@/components/ui/Card";
+import { PageHead } from "@/components/ui/PageHead";
+import { Stats } from "@/components/ui/Stats";
+import { Empty } from "@/components/ui/Status";
 import { formatPrice } from "@thien-hien/shared";
 import { requireAdmin } from "@/lib/admin/guard";
 import { loadProducts } from "@/lib/admin/repo";
@@ -26,19 +28,19 @@ export const metadata: Metadata = { title: "Tổng quan" };
 export default async function AdminHome() {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   return (
-    <div className="flex flex-col gap-10 text-sale">
+    <>
       {salesEnabled() ? (
         <Workshop />
       ) : (
         <>
           <PageHead title="Tổng quan" />
-          <p className="max-w-prose">
+          <Card>
             Đơn hàng, công nợ, kho cần database: đặt <code>DATABASE_URL</code> như trong <code>.env.development</code> rồi chạy lại <code>pnpm dev</code>.
-          </p>
+          </Card>
         </>
       )}
       <WebsiteStatus />
-    </div>
+    </>
   );
 }
 
@@ -62,10 +64,10 @@ async function Workshop() {
   return (
     <>
       <PageHead title={`Tổng quan ngày ${dateVN(now.toISOString())}`}>
-        <Button variant="dark" size="sale" asChild>
+        <Button variant="primary" icon="shopping-cart" asChild>
           <Link href="/ban-hang">Bán đơn mới</Link>
         </Button>
-        <Button variant="outline" size="sale" asChild>
+        <Button variant="secondary" icon="warehouse" asChild>
           <Link href="/kho/nhap">Nhập kho</Link>
         </Button>
       </PageHead>
@@ -77,19 +79,13 @@ async function Workshop() {
           { label: "Khách đang nợ", value: formatPrice(debt), note: `${debtors.length} người`, href: "/cong-no", danger: debt > 0 },
         ]}
       />
-      <div className="grid gap-10 lg:grid-cols-2">
-        <section aria-labelledby="viec-can-lam" className="flex flex-col gap-4">
-          <h2 id="viec-can-lam" className="text-h3">
-            Việc cần làm
-          </h2>
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+        <Section id="viec-can-lam" title="Việc cần làm">
           <TodoList reminders={reminders} oldDebt={{ count: old.length, amount: old.reduce((sum, d) => sum + d.old, 0) }} short={short} waitingInvoices={waiting.length} />
-        </section>
-        <section aria-labelledby="don-gan-day" className="flex flex-col gap-4">
-          <h2 id="don-gan-day" className="text-h3">
-            Đơn gần đây
-          </h2>
-          {orders.length ? <OrderRows orders={orders} /> : <p>Chưa có đơn nào. Bấm Bán đơn mới để tạo đơn đầu tiên.</p>}
-        </section>
+        </Section>
+        <Section id="don-gan-day" title="Đơn gần đây">
+          {orders.length ? <OrderRows orders={orders} /> : <Empty icon="receipt-text">Chưa có đơn nào. Bấm Bán đơn mới để tạo đơn đầu tiên.</Empty>}
+        </Section>
       </div>
     </>
   );
