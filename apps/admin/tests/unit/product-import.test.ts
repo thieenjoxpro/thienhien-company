@@ -5,7 +5,8 @@ import type { Table } from "../../src/lib/admin/import-columns";
 import { planImport } from "../../src/lib/admin/import-plan";
 import { nextSku } from "../../src/lib/admin/standards";
 import { CategorySchema, ProductSchema, type Product } from "catalogue/schema";
-import { productSheet, readTable } from "../../src/lib/server/product-sheet";
+import { readTable } from "../../src/lib/server/import-sheet";
+import { productSheet } from "../../src/lib/server/product-sheet";
 import fixtureCategories from "../../../catalogue/tests/fixtures/categories.json";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";
 

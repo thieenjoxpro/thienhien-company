@@ -1,59 +1,63 @@
 "use server";
 
-// Nhập mặt hàng từ Excel, hai bước trong một action:
-// 1. Gửi file: đọc, tính trước từng dòng, chưa ghi gì.
-// 2. Gửi lại bảng đã đọc: tính lại từ đầu trên dữ liệu lúc đó. Khác bản vừa xem thì cho xem lại, giống thì ghi một lần.
-import { createHash } from "node:crypto";
+// Nhập từ Excel: mặt hàng, khách kèm nợ cũ, tồn đầu kỳ. Hai bước xem trước rồi ghi nằm ở lib/server/import-step.ts.
+import { formatPrice } from "@thien-hien/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { writeData } from "@/lib/admin/files";
 import { assertAdmin } from "@/lib/admin/guard";
-import type { Table } from "@/lib/admin/import-columns";
-import { planImport, type PlanRow } from "@/lib/admin/import-plan";
+import { PRODUCT_SHEET } from "@/lib/admin/import-columns";
+import { planImport } from "@/lib/admin/import-plan";
 import { loadCategories, loadProducts } from "@/lib/admin/repo";
+import { todayVN } from "@/lib/sales/dates";
 import { logAction } from "@/lib/server/audit";
-import { MAX_ROWS, readTable } from "@/lib/server/product-sheet";
+import { sentTable, toReview, type ImportState } from "@/lib/server/import-step";
 import { salesEnabled } from "@/lib/server/sales/customers";
+import { CUSTOMER_SHEET, importCustomers } from "@/lib/server/sales/import-customers";
+import { importStock, STOCK_SHEET } from "@/lib/server/sales/import-stock";
 import { usedSkus } from "@/lib/server/sales/stock-moves";
-
-export type ImportState =
-  | null
-  | { ok: false; message: string }
-  | { ok: true; rows: PlanRow[]; unchanged: number; ignored: string[]; table: string; seal: string; message: string | null };
-
-const TableSchema = z.object({
-  headers: z.array(z.string()).max(60),
-  rows: z.array(z.object({ line: z.number().int(), cells: z.array(z.union([z.string(), z.number(), z.boolean(), z.null()])).max(60) })).max(MAX_ROWS),
-});
-
-function parseTable(text: string): Table | null {
-  try {
-    return TableSchema.parse(JSON.parse(text));
-  } catch {
-    return null;
-  }
-}
+import { assertSales } from "@/lib/server/sales/user";
 
 export async function importProducts(_prev: ImportState, formData: FormData): Promise<ImportState> {
   await assertAdmin();
-  const sent = formData.get("table");
-  const read = typeof sent === "string" ? { table: parseTable(sent) } : await readTable(formData.get("file"));
-  if ("error" in read) return { ok: false, message: read.error };
-  if (!read.table) return { ok: false, message: "Bảng gửi lên không đọc được. Chọn lại file." };
-
+  const sent = await sentTable(formData, PRODUCT_SHEET);
+  if ("error" in sent) return { ok: false, message: sent.error };
   const [products, categories, used] = await Promise.all([loadProducts(), loadCategories(), salesEnabled() ? usedSkus() : new Set<string>()]);
-  const plan = planImport(read.table, { products, categories, used });
+  const plan = planImport(sent.table, { products, categories, used });
   if (!plan.ok) return plan;
-  const rows = plan.rows.filter((row) => row.status !== "nguyen");
-  const seal = createHash("sha256").update(JSON.stringify(rows)).digest("hex");
-  const seen = formData.get("seal");
-  if (seen !== seal || !rows.length || rows.some((row) => row.status === "loi")) {
-    const message = typeof seen === "string" ? "Danh sách sản phẩm vừa có người sửa. Xem lại rồi bấm nhập lần nữa." : null;
-    return { ok: true, rows, unchanged: plan.rows.length - rows.length, ignored: plan.ignored, table: JSON.stringify(read.table), seal, message };
-  }
+  const review = toReview(formData, sent.table, plan, "Danh sách sản phẩm");
+  if (review) return review;
+  const count = plan.rows.filter((row) => row.status !== "nguyen").length;
   await writeData("products.json", plan.products);
-  await logAction("san-pham.excel", { detail: `${rows.length} mặt hàng` });
+  await logAction("san-pham.excel", { detail: `${count} mặt hàng` });
   revalidatePath("/", "layout");
-  redirect(`/san-pham?excel=${rows.length}`);
+  redirect(`/san-pham?excel=${count}`);
+}
+
+export async function importCustomersAction(_prev: ImportState, formData: FormData): Promise<ImportState> {
+  const user = await assertSales();
+  const sent = await sentTable(formData, CUSTOMER_SHEET);
+  if ("error" in sent) return { ok: false, message: sent.error };
+  let review: ImportState = null;
+  const plan = await importCustomers(sent.table, todayVN(), (ready) => (review = toReview(formData, sent.table, ready, "Danh sách khách")) === null);
+  if (!plan.ok) return plan;
+  if (review) return review;
+  const fresh = plan.writes.filter((write) => write.id === null);
+  const debt = fresh.reduce((sum, write) => sum + (write.data.openingDebt ?? 0), 0);
+  await logAction("khach.excel", { detail: `${fresh.length} khách mới, ${plan.writes.length - fresh.length} khách sửa${debt ? `, nợ cũ của khách mới ${formatPrice(debt)}` : ""}`, user });
+  revalidatePath("/", "layout");
+  redirect(`/khach-hang?excel=${plan.writes.length}`);
+}
+
+export async function importStockAction(_prev: ImportState, formData: FormData): Promise<ImportState> {
+  const user = await assertSales();
+  const sent = await sentTable(formData, STOCK_SHEET);
+  if ("error" in sent) return { ok: false, message: sent.error };
+  let review: ImportState = null;
+  const plan = await importStock(sent.table, await loadProducts(), user, (ready) => (review = toReview(formData, sent.table, ready, "Sổ kho")) === null);
+  if (!plan.ok) return plan;
+  if (review) return review;
+  await logAction("kho.dau-ky", { detail: `${plan.writes.length} mặt hàng`, user });
+  revalidatePath("/", "layout");
+  redirect(`/kho?excel=${plan.writes.length}`);
 }

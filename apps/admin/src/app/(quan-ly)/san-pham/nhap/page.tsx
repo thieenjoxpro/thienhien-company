@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { importProducts } from "@/actions/import";
 import { ImportForm } from "@/components/crm/ImportForm";
 import { Button } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Card";
@@ -35,7 +36,7 @@ export default async function ImportProducts() {
           </Button>
         </div>
       </Section>
-      <ImportForm />
+      <ImportForm action={importProducts} noun="mặt hàng" fresh="Mẫu mới" changed="Mẫu được sửa" />
     </>
   );
 }

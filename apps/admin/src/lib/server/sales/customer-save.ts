@@ -2,7 +2,7 @@
 import type { OrderErrors } from "@/lib/sales/order";
 import type { CustomerKind } from "@/lib/sales/types";
 import { getDb } from "../db";
-import { isDay, vnMidnight } from "./sql";
+import { isDay, vnMidnight, type Query } from "./sql";
 
 export interface NewCustomer {
   name: string;
@@ -47,8 +47,8 @@ const values = (input: NewCustomer) => [
 ];
 const param = (column: string, n: number) => (column === "opening_at" ? vnMidnight(`$${n}`) : `$${n}`);
 
-export async function createCustomer(input: NewCustomer): Promise<number> {
-  const [row] = await (await getDb()).query<{ id: number }>(
+export async function createCustomer(input: NewCustomer, q: Query | null = null): Promise<number> {
+  const [row] = await (q ?? (await getDb())).query<{ id: number }>(
     `INSERT INTO customers (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map((c, i) => param(c, i + 1)).join(", ")}) RETURNING id`,
     values(input),
   );
@@ -56,6 +56,6 @@ export async function createCustomer(input: NewCustomer): Promise<number> {
   return row.id;
 }
 
-export async function updateCustomer(id: number, input: NewCustomer): Promise<void> {
-  await (await getDb()).query(`UPDATE customers SET ${COLUMNS.map((c, i) => `${c} = ${param(c, i + 2)}`).join(", ")} WHERE id = $1 AND NOT walk_in`, [id, ...values(input)]);
+export async function updateCustomer(id: number, input: NewCustomer, q: Query | null = null): Promise<void> {
+  await (q ?? (await getDb())).query(`UPDATE customers SET ${COLUMNS.map((c, i) => `${c} = ${param(c, i + 2)}`).join(", ")} WHERE id = $1 AND NOT walk_in`, [id, ...values(input)]);
 }

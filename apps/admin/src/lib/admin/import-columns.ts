@@ -8,7 +8,28 @@ export interface Table {
   rows: { line: number; cells: Cell[] }[];
 }
 
-interface ImportColumn {
+/** Một dòng trong bảng xem trước, dùng chung cho mọi loại file nhập. */
+export interface PlanRow {
+  line: number;
+  /** "bo": đọc được nhưng không nhập, lý do nằm ở `details`. */
+  status: "moi" | "sua" | "nguyen" | "bo" | "loi";
+  /** Mã hàng hoặc số điện thoại, hiện cạnh số dòng. */
+  code: string;
+  name: string;
+  /** Dòng mới: tóm tắt; dòng sửa: "Giá lẻ từ: 18000 thành 19000". */
+  details: string[];
+  errors: string[];
+}
+
+/** Điều cần biết để tìm dòng tiêu đề của một loại file. */
+export interface SheetKind {
+  keyOf: (header: string) => string | null;
+  /** Phải có ít nhất một trong các cột này. */
+  needs: string[];
+  missing: string;
+}
+
+export interface ImportColumn {
   key: string;
   header: string;
   width: number;
@@ -39,16 +60,25 @@ export const COLUMNS: ImportColumn[] = [
 /** Cột gộp khổ và dày trong một ô, hay gặp ở file có sẵn: "400 x 600 x 0.8". */
 const SIZE = ["kich thuoc", "quy cach", "size", "kt"];
 
-/** Nhận ra cột theo tên, bỏ dấu, bỏ phần trong ngoặc và dấu chấm. "Kho" là nơi để hàng, không phải "Khổ". */
-export function columnKey(header: string): string | null {
-  if (/^kho$/i.test(header.trim())) return null;
-  const name = normalizeVietnamese(header)
+/** Tên cột bỏ dấu, bỏ phần trong ngoặc và dấu chấm. */
+const headerName = (header: string) =>
+  normalizeVietnamese(header)
     .replace(/\(.*?\)|[.*:]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (SIZE.includes(name)) return "size";
-  return COLUMNS.find((c) => normalizeVietnamese(c.header).replace(/\s*\(.*\)/, "") === name || c.also.includes(name))?.key ?? null;
+
+export const matchColumn = (header: string, columns: ImportColumn[]): string | null => {
+  const name = headerName(header);
+  return columns.find((c) => headerName(c.header) === name || c.also.includes(name))?.key ?? null;
+};
+
+/** Cột của file mặt hàng. "Kho" là nơi để hàng, không phải "Khổ". */
+export function columnKey(header: string): string | null {
+  if (/^kho$/i.test(header.trim())) return null;
+  return SIZE.includes(headerName(header)) ? "size" : matchColumn(header, COLUMNS);
 }
+
+export const PRODUCT_SHEET: SheetKind = { keyOf: columnKey, needs: ["name", "sku"], missing: "Không thấy cột Mã hàng hoặc Tên hàng. Dùng file mẫu cho chắc." };
 
 /** Tiêu đề ghi đơn vị khác mm, kg, ví dụ "Dài (m)": gắn đơn vị đó vào số của từng dòng. */
 export function withHeaderUnit(header: string, text: string): string {
