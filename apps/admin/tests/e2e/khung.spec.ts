@@ -36,7 +36,7 @@ test("ảnh sản phẩm của trang khách hiện được trên trang quản l
 
 test("chưa đăng nhập: mọi trang quản lý đưa về trang đăng nhập", async ({ playwright, baseURL }) => {
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, maxRedirects: 0 });
-  for (const path of ["/", "/san-pham", "/danh-muc", "/chinh-sach", "/xuong", "/san-pham/nhap", "/ban-hang", "/don-hang", "/khach-hang", "/khach-hang/moi", "/tai-khoan/moi", "/cong-no", "/kho", "/kho/nhap", "/kho/phieu-nhap", "/hoa-don"]) {
+  for (const path of ["/", "/san-pham", "/danh-muc", "/chinh-sach", "/xuong", "/san-pham/nhap", "/ban-hang", "/don-hang", "/khach-hang", "/khach-hang/moi", "/khach-hang/nhap", "/tai-khoan/moi", "/cong-no", "/kho", "/kho/dau-ky", "/kho/nhap", "/kho/phieu-nhap", "/hoa-don"]) {
     const response = await anonymous.get(path);
     expect(response.status(), path).toBe(307);
     expect(response.headers().location, path).toBe("/dang-nhap");

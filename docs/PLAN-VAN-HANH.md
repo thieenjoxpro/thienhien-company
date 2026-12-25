@@ -21,7 +21,7 @@ Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0
 | V2 | Trang `/tai-khoan`, đổi mật khẩu, tắt tài khoản, `ADMIN_RESET`, nút hiện mật khẩu, phiên 90 ngày tự gia hạn, chặn dò mật khẩu theo tên và theo địa chỉ mạng (DEVIATIONS 152, 200, 201) | Tên hiển thị |
 | V3 | Stack Docker chạy thật với PostgreSQL, workflow `docker.yml`, `/api/health`, giới hạn log, header, Chromium tự tắt, sao lưu và khôi phục (DEVIATIONS 155, 156) | Giới hạn RAM; `SITE_LOCK`; chép bản sao lưu ra ngoài VPS; đo trên VPS 2 GB |
 | V4.0 | Chủ dự án giao tự đặt quy chuẩn: DEVIATIONS 146, 147 | Có mẫu thật thì đối chiếu lại cột trước khi nhập |
-| V4.1 | Nhập, xuất Excel cho mặt hàng ở `/san-pham/nhap` | Nhập khách kèm nợ đầu kỳ, tồn đầu kỳ; nhật ký `nhap.<loại>` |
+| V4.1 | Nhập từ Excel: mặt hàng ở `/san-pham/nhap`, khách kèm nợ cũ ở `/khach-hang/nhap`, tồn đầu kỳ ở `/kho/dau-ky` (DEVIATIONS 202 đến 205) | không |
 | V6 | `/chi-tieu`, `/tong-ket`, Excel chi tiêu và tổng kết (DEVIATIONS 154, 196) | không |
 | Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan; màn bán hàng kiểu quầy (DEVIATIONS 176 đến 183); hai cỡ chữ (184 đến 187); trang trưng bày, bảng mẫu in, phóng to ảnh (188 đến 193); sổ tiền và đếm két, dán tin Zalo, copy báo giá, tìm nhanh (194 đến 199) | không |
 

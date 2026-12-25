@@ -32,6 +32,7 @@
 - Khoản thu có `method` trống là khoản cũ: luôn hiện riêng, không cộng vào tiền mặt (`daybook.ts`).
 - Thêm và sửa nằm ở trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`), huỷ và xoá nằm trong `DangerZone` cuối trang. Danh sách trên điện thoại xếp thành dòng, không để bảng cuộn ngang.
 - Luật về mặt hàng chỉ nằm ở `productFromForm` (`src/lib/admin/product-form.ts`), dùng chung cho form và nhập Excel. Số đo sửa ở các ô quy cách, không ghi thẳng vào `specs`, `filters`, `mainSpec`. Thêm cột Excel: khai ở `import-columns.ts`; test xuất rồi nhập lại phải ra không đổi gì.
+- Nhập Excel loại nào cũng qua hai bước ở `src/lib/server/import-step.ts`: hàm `plan…` thuần tính trước từng dòng, bước ghi tính lại trong một transaction có khoá. Khách ở `sales/import-customers.ts`, tồn đầu kỳ ở `sales/import-stock.ts`.
 - App không phát hành hoá đơn điện tử, chỉ ghi số và giữ file PDF (DEVIATIONS 141).
 - Phiếu: một template duy nhất `components/sales/Receipt.tsx`, trang trơn `/phieu/[id]`; PDF, PNG do Chromium chụp chính trang này (`src/lib/server/sales/render.ts`).
 - Ghi chú triển khai và quyết định: `../catalogue/docs/DEVIATIONS.md`, mục "Bán hàng và phiếu" và "CRM".

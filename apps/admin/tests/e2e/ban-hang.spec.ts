@@ -195,7 +195,7 @@ test("API: chưa đăng nhập 401, đơn không có 404, Excel đúng kiểu v�
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   expect((await anonymous.get("/api/orders/1/receipt.pdf")).status()).toBe(401);
   expect((await anonymous.get("/api/export/khach-hang.xlsx")).status()).toBe(401);
-  for (const path of ["/api/export/cong-no.xlsx", "/api/export/hoa-don.xlsx", "/api/export/san-pham.xlsx", "/api/export/san-pham.xlsx?mau=1", "/api/export/chi-tieu.xlsx", "/api/hoa-don/1"]) expect((await anonymous.get(path)).status(), path).toBe(401);
+  for (const path of ["/api/export/cong-no.xlsx", "/api/export/hoa-don.xlsx", "/api/export/san-pham.xlsx", "/api/export/san-pham.xlsx?mau=1", "/api/export/chi-tieu.xlsx", "/api/export/khach-hang.xlsx?mau=1", "/api/export/ton-dau-ky.xlsx", "/api/export/tong-ket.xlsx", "/api/hoa-don/1"]) expect((await anonymous.get(path)).status(), path).toBe(401);
   expect((await anonymous.get("/phieu/1")).status()).toBe(404); // trang phiếu không công khai
   await anonymous.dispose();
 
@@ -214,7 +214,7 @@ test("API: chưa đăng nhập 401, đơn không có 404, Excel đúng kiểu v�
 
 test("trang đơn, khách, kho không lộ dữ liệu khi chưa đăng nhập, kể cả request RSC", async ({ playwright, baseURL }) => {
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, maxRedirects: 0 });
-  for (const path of ["/don-hang", "/don-hang/1", "/khach-hang", "/khach-hang/1", "/khach-hang/moi", "/khach-hang/2/sua", "/kho", "/kho/nhap", "/kho/phieu-nhap", "/kho/phieu-nhap/1", "/kho/mat-hang/TH-BL03", "/ban-hang", "/cong-no", "/hoa-don", "/san-pham", "/san-pham/nhap", "/chi-tieu", "/so-tien", "/tim?q=khach", "/tong-ket", "/nhat-ky", "/tai-khoan", "/tai-khoan/moi", "/tai-khoan/1", "/trung-bay", "/trung-bay/moi", "/trung-bay/lam-cong-sat", "/"]) {
+  for (const path of ["/don-hang", "/don-hang/1", "/khach-hang", "/khach-hang/1", "/khach-hang/moi", "/khach-hang/nhap", "/khach-hang/2/sua", "/kho", "/kho/dau-ky", "/kho/nhap", "/kho/phieu-nhap", "/kho/phieu-nhap/1", "/kho/mat-hang/TH-BL03", "/ban-hang", "/cong-no", "/hoa-don", "/san-pham", "/san-pham/nhap", "/chi-tieu", "/so-tien", "/tim?q=khach", "/tong-ket", "/nhat-ky", "/tai-khoan", "/tai-khoan/moi", "/tai-khoan/1", "/trung-bay", "/trung-bay/moi", "/trung-bay/lam-cong-sat", "/"]) {
     for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
       const response = await anonymous.get(path, { headers });
       const body = await response.text();

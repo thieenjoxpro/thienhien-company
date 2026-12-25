@@ -295,3 +295,10 @@ Chủ dự án muốn có trang trưng bày sản phẩm và tự sắp được
 
 200. **Chặn dò mật khẩu theo địa chỉ mạng** (plan V2 mục 5): 20 lần sai trong 10 phút, đếm chung mọi tên. Bỏ qua địa chỉ nội bộ, vì khi Docker không giữ được địa chỉ thật thì mọi người hiện ra cùng một địa chỉ và một kẻ dò sẽ khoá cả nhà. IPv6 tính theo dải /64. Lần thử được đếm trước khi so mật khẩu, để gửi nhiều lần cùng lúc không lách được.
 201. **Phiên tự gia hạn**, thay phần "phiên cố định 90 ngày" của mục 152: cookie sống 400 ngày, hạn thật nằm trong database, còn dưới 60 ngày thì đặt lại đủ 90 ngày. Chỉ ghi database nên làm được trong server component. Ai còn mở trang quản lý thì không phải đăng nhập lại cho tới khi cookie hết 400 ngày.
+
+## Nhập sổ sách từ Excel (26/12/2026)
+
+202. **Ba trang nhập riêng thay cho một trang `/nhap-du-lieu`** (plan V4.1): khách ở `/khach-hang/nhap`, tồn đầu kỳ ở `/kho/dau-ky`, mặt hàng ở `/san-pham/nhap`, vì người dùng tìm ở đúng mục đó. Nhật ký là `khach.excel`, `kho.dau-ky`, `san-pham.excel` thay cho `nhap.<loại>`, để lọc theo Khách hàng hay Kho đều thấy. Hai bước xem trước rồi ghi dùng chung `import-step.ts`.
+203. **Nhận khách theo tên có dấu và số điện thoại**: bỏ dấu thì Hùng và Hưng thành một người. Dòng không rõ là khách nào thì báo lỗi, không tự tạo khách mới. Số điện thoại, mã số thuế bị Excel bỏ số 0 đầu thì thêm lại.
+204. **Cột "Đang nợ", "Công nợ" không được nhận làm nợ cũ**, trang nêu rõ tên cột bị bỏ: nợ hiện tại đã gồm đơn bán trong phần mềm, nhận vào là tính hai lần. Khách đã có đơn hoặc đã trả tiền thì không sửa nợ cũ bằng Excel.
+205. **Tồn đầu kỳ bỏ qua mã đã có phát sinh** thay vì báo lỗi, để một mã đã bán không chặn cả file. File tải về điền sẵn đúng các mã còn lại; khi mã nào cũng có phát sinh thì nút ở trang Kho tự mất. Chữ "1.200" không rõ là một nghìn hai hay một phẩy hai nên bị báo lỗi, ô số thật thì nhận.

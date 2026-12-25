@@ -29,16 +29,22 @@ export default async function StockPage({ searchParams }: Props) {
   const levels = stockLevels(products, stock, minimums);
   const needle = normalizeVietnamese(q);
   const shown = levels.filter((s) => (!onlyShort || shortage(s) > 0) && normalizeVietnamese(`${s.sku} ${s.name}`).includes(needle));
+  const imported = Number(params.excel);
   const shortCount = levels.filter((s) => shortage(s) > 0).length;
   return (
     <>
-      <PageHead title="Kho">
+      <PageHead title="Kho" notice={imported > 0 ? `Đã ghi tồn đầu kỳ cho ${imported} mặt hàng.` : null}>
         <Button variant="primary" icon="plus" asChild>
           <Link href="/kho/nhap">Nhập kho</Link>
         </Button>
         <Button variant="secondary" icon="history" asChild>
           <Link href="/kho/phieu-nhap">Xem phiếu nhập</Link>
         </Button>
+        {products.some((p) => !(p.sku in stock)) ? (
+          <Button variant="secondary" icon="file-text" asChild>
+            <Link href="/kho/dau-ky">Nhập tồn đầu kỳ</Link>
+          </Button>
+        ) : null}
       </PageHead>
       <FilterForm reset={q || onlyShort ? "/kho" : false}>
         <FilterField id="tim-kho" label="Tìm theo mã hoặc tên" wide>

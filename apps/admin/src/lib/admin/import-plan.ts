@@ -5,20 +5,10 @@
 import { formatNumber, normalizeVietnamese } from "@thien-hien/shared";
 import type { Category, Product } from "catalogue/schema";
 import type { FieldErrors, Values } from "./form";
-import { cellText, COLUMNS, columnKey, priceText, unitOf, withHeaderUnit, yesNo, type Table } from "./import-columns";
+import { cellText, COLUMNS, columnKey, priceText, PRODUCT_SHEET, unitOf, withHeaderUnit, yesNo, type PlanRow, type Table } from "./import-columns";
 import { parseSize, parseThickness, plain } from "./measure";
 import { productFromForm, SPEC_ROWS, valuesOf } from "./product-form";
 import { findByName, knownFinishes, knownMaterials, sameName, standardSpelling } from "./standards";
-
-export interface PlanRow {
-  line: number;
-  status: "moi" | "sua" | "nguyen" | "loi";
-  sku: string;
-  name: string;
-  /** Hàng mới: tóm tắt; hàng sửa: "Giá lẻ từ: 18000 thành 19000". */
-  details: string[];
-  errors: string[];
-}
 
 export type Plan = { ok: false; message: string } | { ok: true; rows: PlanRow[]; ignored: string[]; products: Product[] };
 
@@ -91,7 +81,7 @@ function changesOf(before: Product, after: Product): string[] {
 
 export function planImport(table: Table, { products, categories, used }: Context): Plan {
   const keys = table.headers.map(columnKey);
-  if (!keys.includes("name") && !keys.includes("sku")) return { ok: false, message: "Không thấy cột Mã hàng hoặc Tên hàng. Dùng file mẫu cho chắc." };
+  if (!keys.includes("name") && !keys.includes("sku")) return { ok: false, message: PRODUCT_SHEET.missing };
   const twice = keys.find((key, i) => key && keys.indexOf(key) !== i);
   if (twice) return { ok: false, message: `File có hai cột cùng là ${TITLE[twice] ?? "Kích thước"}. Bỏ bớt một cột rồi thử lại.` };
 
@@ -117,7 +107,7 @@ export function planImport(table: Table, { products, categories, used }: Context
     // Ô danh mục, kích thước gộp đã báo rồi thì không nhắc lại dưới tên khác
     if (errors.category) delete found.categorySlug;
     if (errors.size) delete found.thicknessMm;
-    const row = { line, sku: sku ?? existing?.sku ?? "", name: cells.name ?? existing?.name ?? "" };
+    const row = { line, code: sku ?? existing?.sku ?? "", name: cells.name ?? existing?.name ?? "" };
     if (!result.ok || Object.keys(found).length) return { ...row, status: "loi", details: [], errors: Object.entries(found).map(([key, text]) => `${TITLE[key] ?? "Kích thước"}: ${text}`) };
 
     const product = result.data;
@@ -126,7 +116,7 @@ export function planImport(table: Table, { products, categories, used }: Context
       product.filters.material && !standardIn(product.filters.material, knownMaterials(list)) && `Vật liệu mới: ${product.filters.material}`,
       product.filters.finish && !standardIn(product.filters.finish, knownFinishes(list)) && `Bề mặt mới: ${product.filters.finish}`,
     ].filter((note): note is string => Boolean(note));
-    const saved = { ...row, sku: product.sku, name: product.name, errors: [] };
+    const saved = { ...row, code: product.sku, name: product.name, errors: [] };
     if (!existing) {
       list = [...list, product];
       return { ...saved, status: "moi", details: [product.mainSpec, ...fresh] };

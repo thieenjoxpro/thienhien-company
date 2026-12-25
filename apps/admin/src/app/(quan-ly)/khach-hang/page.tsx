@@ -27,15 +27,19 @@ export default async function CustomersPage({ searchParams }: Props) {
   const customers = all.filter(
     (c) => matchCustomer(c, query) && (!area || c.area === area) && (kind === "si" || kind === "le" ? c.kind === kind && !c.walkIn : kind === "no" ? c.debt > 0 : true),
   );
+  const imported = Number(get("excel"));
   const totalDebt = customers.reduce((sum, c) => sum + Math.max(0, c.debt), 0);
   return (
     <>
-      <PageHead title="Khách hàng">
+      <PageHead title="Khách hàng" notice={imported > 0 ? `Đã nhập ${imported} khách từ Excel.` : null}>
         <Button variant="primary" icon="plus" asChild>
           <Link href="/khach-hang/moi">Thêm khách mới</Link>
         </Button>
         <Button variant="secondary" icon="download" asChild>
           <a href="/api/export/khach-hang.xlsx">Tải file Excel</a>
+        </Button>
+        <Button variant="secondary" icon="file-text" asChild>
+          <Link href="/khach-hang/nhap">Nhập từ Excel</Link>
         </Button>
       </PageHead>
       <FilterForm reset={query || kind || area ? "/khach-hang" : false}>

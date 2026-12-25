@@ -1,12 +1,16 @@
+import { areasOf } from "@/lib/sales/search";
+import { customerTemplate } from "@/lib/server/sales/customer-columns";
 import { listCustomers } from "@/lib/server/sales/customers";
 import { workbook, xlsxResponse } from "@/lib/server/sales/excel";
 
 export const dynamic = "force-dynamic";
 
-// Danh sách khách và tổng nợ hiện tại
-export function GET() {
-  return xlsxResponse("khach-hang", async () => {
+// Danh sách khách và tổng nợ hiện tại. ?mau=1 là file mẫu trống để nhập khách.
+export function GET(request: Request) {
+  const blank = new URL(request.url).searchParams.get("mau") === "1";
+  return xlsxResponse(blank ? "mau-nhap-khach" : "khach-hang", async () => {
     const customers = await listCustomers();
+    if (blank) return customerTemplate(areasOf(customers));
     return workbook(
       "Khách hàng",
       [
