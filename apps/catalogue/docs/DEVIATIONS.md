@@ -167,7 +167,7 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 | A. Màn `/admin/ban-hang` cho người lớn tuổi | Xong | RTL `sale-screen.test.tsx`, e2e 390×844 và 1280×800, axe |
 | Milestone 5 (B1 đến B6): phiếu A5, in, PNG, PDF, VietQR, số thành chữ | Xong | unit `so-thanh-chu`, `vietqr`, e2e PDF A5, PNG, bản in một trang |
 | C. Excel khách, sổ nợ, đơn | Xong | unit `sales-excel.test.ts`, e2e số dòng |
-| Docker image có Chromium | Chưa chạy thử | máy không có Docker |
+| Docker image có Chromium | Xong | workflow `docker.yml`, mục 155 |
 | VietQR quét bằng app ngân hàng thật | Chưa thử | cần số tài khoản thật |
 | `pnpm lhci` | Không chạy lại | không đổi trang công khai |
 | M16 phiếu nhập kho, lịch sử kho | Xong | `stock-receipts-db.test.ts` (PGlite), e2e `kho.spec.ts` 390×844 và 1280×800, axe |
@@ -208,3 +208,11 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 149. **Chặn đổi đơn vị tính** của mã đã có đơn hoặc phát sinh kho, cả ở form lẫn khi nhập Excel: 50 tấm không thể thành 50 kg.
 150. **Chưa nhập được từ Excel**: khách kèm nợ cũ, tồn ban đầu. Hiện nhập khách ở `/khach-hang`, tồn ở `/kho/nhap`.
 151. **Trang khách không biết gì về phần này** ngoài `showOnWeb`: hàng ẩn bị lọc ở `createCatalog`. Vì là hai tiến trình, e2e của trang quản lý chỉ kiểm trạng thái "Đang hiện", "Đang ẩn" và địa chỉ link sang trang khách; việc lọc kiểm bằng `catalog.test.ts`, việc nhận bản sửa kiểm bằng `store.test.ts`.
+
+## Vận hành: tài khoản, nhật ký, chi tiêu, Docker, sao lưu (25/12/2026)
+
+152. **Tài khoản** (plan V2): mọi tài khoản có quyền như nhau, không có cột tên hiển thị. Phiên cố định 90 ngày thay cho phiên tự gia hạn, vì server component của Next không ghi được cookie; bù lại đổi mật khẩu hay tắt tài khoản thì phiên hết hiệu lực ngay. Không ai tự tắt được tài khoản mình, và luôn còn một tài khoản bật. Chưa chặn dò mật khẩu theo IP, chỉ có theo tên đăng nhập.
+153. **Nhật ký** (plan V1.3): `detail` là một câu chữ, không phải `jsonb`, vì chỉ để người đọc. Ghi sau khi việc đã lưu; ghi nhật ký lỗi thì báo ra log máy chủ, không làm hỏng việc chính. Nhập sai mật khẩu cũng được ghi, nhưng chỉ khi tên đăng nhập có thật: người gõ nhầm mật khẩu vào ô tên thì mật khẩu không lọt vào nhật ký. Chưa ghi: ghi chú khách, mức tồn tối thiểu, ảnh, đánh dấu đơn chờ hoá đơn.
+154. **Tổng kết tháng** (plan V6): "thu trừ chi" là tiền vào trừ tiền ra, không phải lãi. Tiền hàng trên phiếu nhập kho không tự cộng vào chi, vì có thể đã ghi ở trang Chi tiêu; trang ghi rõ điều này. Nợ của khách là số hôm nay, không phải số cuối tháng đang xem.
+155. **Docker đã chạy thật** (thay mục 118, 136): lần chạy đầu với PostgreSQL 17 lộ một lỗi mà e2e không thấy, phiếu PDF và PNG trả 503 vì bản standalone thiếu `browsers.json` của `playwright-core`. Đã khai cả gói trong `outputFileTracingIncludes`. Workflow `docker.yml` dựng stack, bán thử một đơn, tải PDF, sao lưu rồi khôi phục.
+156. **Sao lưu** (plan V3.3): `pg_dump -Fc` và `tar` trong một thư mục theo giờ, giữ 14 bản; khôi phục tự sao lưu trước. Chưa tự chép ra ngoài VPS.

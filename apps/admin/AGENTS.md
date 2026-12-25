@@ -6,6 +6,7 @@
 - Dùng lại từ catalogue chỉ qua `catalogue/...` (mục `exports` trong `../catalogue/package.json`), không import đường dẫn tương đối sang app kia (trừ test).
 - Trang mới nằm trong `src/app/(quan-ly)/` và tự gọi `requireAdmin` hoặc `lib/admin/repo` trước khi đọc dữ liệu (layout và page render song song). Server action nằm trong `src/actions/`, dòng đầu là `assertAdmin`, hoặc `assertSales` cho phần cần database (kiểm quyền, kiểm database, trả tên người làm). Thêm trang thì thêm đường dẫn vào test chống lộ dữ liệu trong `tests/e2e/ban-hang.spec.ts`.
 - `pnpm dev`: không đăng nhập, ghi thẳng vào `../catalogue/src/data` và `../catalogue/public`. Chế độ máy chủ (`CATALOGUE_SERVER=1`): ghi PostgreSQL, bắt buộc đăng nhập. Bản build thường trả 404 mọi trang.
+- Server action nào làm đổi dữ liệu thì gọi `logAction` (`src/lib/server/audit.ts`) sau khi ghi xong; việc mới thì thêm vào `ACTIONS`. Không đưa mật khẩu, token vào nhật ký.
 - Bảng nội dung khai ở `catalogue/server/db`. Bảng tài khoản, bán hàng: thêm một bước mới trong `src/lib/server/migrations/` và khai ở `run.ts`; không sửa bước đã merge.
 
 | Lệnh | Làm gì |
@@ -15,7 +16,7 @@
 | `pnpm verify:full` | verify + e2e |
 | `pnpm test:e2e` | build chế độ máy chủ vào `.next-e2e`, PGlite trong bộ nhớ, cổng 4320 |
 
-## Khu xưởng (bán, đơn, khách, công nợ, kho, hoá đơn, phiếu)
+## Khu xưởng (bán, đơn, khách, công nợ, kho, hoá đơn, phiếu, chi tiêu, tổng kết)
 
 - Chỉ chạy khi có database (`DATABASE_URL`); `pnpm dev` lấy sẵn từ `.env.development`. Không có thì các trang hiện hướng dẫn bật.
 - Người dùng chính là ba mẹ chủ xưởng, lớn tuổi: chữ từ `text-sale` (18px), tổng tiền `text-sale-total`, nút chính `size="xl"` (56px), nút phụ `size="sale"` (48px), mọi nút có chữ, lỗi nằm cạnh ô tới khi sửa, không hộp thoại "Bạn có chắc không?" ở luồng bán.

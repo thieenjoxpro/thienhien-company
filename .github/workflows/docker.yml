@@ -1,0 +1,37 @@
+# Dựng cả stack như trên VPS (PostgreSQL thật, Caddy, Chromium trong container) rồi bán thử một đơn.
+# Bắt những lỗi mà e2e với PGlite không thấy: file thiếu trong image, câu SQL chỉ hỏng trên PostgreSQL.
+name: Docker
+
+on:
+  pull_request:
+    paths: [Dockerfile, docker-compose.yml, Caddyfile, .dockerignore, pnpm-lock.yaml, "apps/*/next.config.ts", "apps/admin/src/lib/server/**", "scripts/**", .github/workflows/docker.yml]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  thu-khoi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: node scripts/make-env.mjs localhost
+      - name: Build image, cài Chromium
+        run: |
+          docker compose build & build=$!
+          pnpm install --frozen-lockfile && pnpm --filter admin exec playwright install --with-deps chromium
+          wait $build
+      - run: docker compose up -d --wait --wait-timeout 120
+      - name: Thử khói
+        run: |
+          set -a; . ./.env; set +a
+          pnpm --filter admin thu-khoi
+      - name: Sao lưu rồi khôi phục
+        run: bash scripts/thu-sao-luu.sh
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 100

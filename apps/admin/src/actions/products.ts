@@ -7,6 +7,7 @@ import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { assertAdmin } from "@/lib/admin/guard";
 import { move, productFromForm, upsert } from "@/lib/admin/product-form";
 import { loadCategories, loadProducts } from "@/lib/admin/repo";
+import { logAction } from "@/lib/server/audit";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { skuInUse } from "@/lib/server/sales/stock-moves";
 
@@ -25,6 +26,7 @@ export async function toggleProductWeb(formData: FormData): Promise<void> {
   const showOnWeb = formData.get("web") === "1";
   const products = await loadProducts();
   await writeData("products.json", products.map((p) => (p.sku === sku ? { ...p, showOnWeb } : p)));
+  await logAction("san-pham.luu", { target: sku, detail: showOnWeb ? "Đưa lên web" : "Ẩn khỏi web" });
   revalidatePath("/", "layout");
 }
 
@@ -45,6 +47,7 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
     if (renamed && renamed.src !== image.src) await renamePublic(image.src, renamed.src);
   }
   await writeData("products.json", upsert(products, product, (p) => p.sku === originalSku));
+  await logAction("san-pham.luu", { target: product.sku, detail: `${before ? "Sửa" : "Hàng mới"}: ${product.name}` });
   done(`/san-pham/${product.sku}?luu=1`);
   return null;
 }
@@ -58,6 +61,7 @@ export async function deleteProduct(formData: FormData): Promise<void> {
   if (await locked(sku)) return done(`/san-pham/${sku}`);
   for (const image of product.images) await removePublic(image.src);
   await writeData("products.json", products.filter((p) => p.sku !== sku));
+  await logAction("san-pham.xoa", { target: sku, detail: product.name });
   done("/san-pham?xoa=1");
 }
 

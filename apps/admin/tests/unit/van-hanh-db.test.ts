@@ -1,0 +1,138 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { z } from "zod";
+import { ProductSchema } from "catalogue/schema";
+import { monthRange, monthVN } from "../../src/lib/sales/dates";
+import { listLog, logAction, logUsers } from "../../src/lib/server/audit";
+import { connect, prepare, type Db } from "../../src/lib/server/db";
+import { verifyPassword } from "../../src/lib/server/password";
+import { createCustomer } from "../../src/lib/server/sales/customer-save";
+import { addExpense, cancelExpense, listExpenses } from "../../src/lib/server/sales/expenses";
+import { addPayment } from "../../src/lib/server/sales/ledger";
+import { cancelOrder, createOrder } from "../../src/lib/server/sales/orders";
+import { monthReport } from "../../src/lib/server/sales/report";
+import { checkLogin, throttled } from "../../src/lib/server/session";
+import { accountName, createUser, listUsers, setDisabled, setPassword } from "../../src/lib/server/users";
+import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";
+
+const products = z.array(ProductSchema).parse(fixtureProducts);
+const [a, b] = products as [(typeof products)[number], (typeof products)[number]];
+
+describe("tháng theo giờ Việt Nam", () => {
+  it("đầu tháng, cuối năm, tháng sai thì lấy tháng này", () => {
+    expect(monthRange("2026-12")).toEqual({ month: "2026-12", from: "2026-12-01", to: "2027-01-01" });
+    expect(monthRange("2026-02")).toEqual({ month: "2026-02", from: "2026-02-01", to: "2026-03-01" });
+    // 17 giờ UTC ngày 30/11 đã là 0 giờ ngày 1/12 ở Việt Nam
+    for (const wrong of ["", "2026-13", "12/2026", "2026-1"]) expect(monthRange(wrong, new Date("2026-11-30T17:00:00Z")).month).toBe("2026-12");
+    expect(monthVN("2026-12")).toBe("12/2026");
+  });
+});
+
+describe("vận hành trên database (PGlite)", () => {
+  let db: Db;
+  const id = async (name: string) => (await listUsers()).find((u) => u.username === name)?.id ?? 0;
+  beforeAll(async () => {
+    process.env.DATABASE_URL = "pglite://memory";
+    db = await connect("pglite://memory");
+    (globalThis as { __thDb?: Promise<Db> }).__thDb = Promise.resolve(db);
+  });
+  afterAll(async () => {
+    delete (globalThis as { __thDb?: Promise<Db> }).__thDb;
+    delete process.env.DATABASE_URL;
+    await db.close();
+  });
+
+  it("tổng kết tháng: đúng ranh giới tháng, bỏ đơn huỷ và khoản chi huỷ", async () => {
+    const khach = await createCustomer({ name: "Anh Tư", phone: null, address: null, kind: "si" });
+    const sell = async (sku: string, price: number, paid: number, at: string) => {
+      const result = await createOrder({ customerId: khach, lines: [{ sku, quantity: 2, unitPrice: price }], discount: 0, paid }, products, "me", new Date(at));
+      if (!result.ok) throw new Error(JSON.stringify(result.errors));
+      return result.id;
+    };
+    await sell(a.sku, 1_000, 0, "2026-11-30T16:59:59Z"); // 23:59:59 ngày 30/11: tháng trước
+    await sell(a.sku, 10_000, 5_000, "2026-11-30T17:00:00Z"); // 0 giờ ngày 1/12
+    await sell(b.sku, 100_000, 0, "2026-12-31T16:59:59Z"); // 23:59:59 ngày 31/12
+    await sell(b.sku, 7, 0, "2026-12-31T17:00:00Z"); // sang tháng 1
+    await cancelOrder(await sell(a.sku, 9_000_000, 9_000_000, "2026-12-10T03:00:00Z"), "me");
+    await addPayment(khach, 50_000, null, new Date("2026-12-15T03:00:00Z"), "me");
+    await addExpense({ on: "2026-11-30", category: "khac", amount: 1, note: null }, "me");
+    await addExpense({ on: "2026-12-01", category: "vat-tu", amount: 30_000, note: "Sắt hộp" }, "me");
+    await addExpense({ on: "2026-12-31", category: "dien-nuoc", amount: 12_000, note: null }, "me");
+    await addExpense({ on: "2026-12-20", category: "sua-may", amount: 900_000, note: "Ghi nhầm" }, "me");
+    const wrong = (await listExpenses("2026-12-01", "2027-01-01")).find((e) => e.note === "Ghi nhầm");
+    expect(await cancelExpense(wrong?.id ?? 0, "me")).toBe(900_000);
+    expect(await cancelExpense(wrong?.id ?? 0, "me")).toBeNull();
+
+    const report = await monthReport("2026-12-01", "2027-01-01");
+    expect(report).toMatchObject({ sold: 220_000, orders: 2, paid: 55_000, spent: 42_000 });
+    expect(report.top.map((p) => [p.sku, p.quantity, p.amount])).toEqual([
+      [b.sku, 2, 200_000],
+      [a.sku, 2, 20_000],
+    ]);
+    expect((await listExpenses("2026-12-01", "2027-01-01")).map((e) => [e.on, e.cancelled])).toEqual([
+      ["2026-12-31", false],
+      ["2026-12-20", true],
+      ["2026-12-01", false],
+    ]);
+    expect(await monthReport("2025-01-01", "2025-02-01")).toEqual({ sold: 0, orders: 0, paid: 0, spent: 0, top: [] });
+  });
+
+  it("tài khoản: kiểm tên và mật khẩu, không trùng tên, đăng nhập không phân biệt hoa thường", async () => {
+    expect(await createUser("Chị Lan", "ngan")).toEqual({ username: expect.any(String), password: expect.any(String) });
+    expect(await createUser("chi.lan", "mat-khau-lan")).toBeNull();
+    expect(await createUser("chi.lan", "mat-khau-khac")).toHaveProperty("username");
+    expect(await checkLogin("Chi.Lan", "mat-khau-lan")).toBe(await id("chi.lan"));
+    expect(await accountName("CHI.LAN")).toBe("chi.lan");
+    expect(await accountName("mat-khau-go-nham-o")).toBeNull();
+    // đổi hoa thường không lách được giới hạn 5 lần sai
+    for (const name of ["chi.lan", "Chi.lan", "cHi.lan", "chI.lan"]) expect(await checkLogin(name, "sai-mat-khau")).toBeNull();
+    expect(throttled("chi.lan")).toBe(false);
+    expect(await checkLogin("CHI.LAN", "sai-mat-khau")).toBeNull();
+    expect(["chi.lan", "CHI.lan"].map((name) => throttled(name))).toEqual([true, true]);
+    expect(await checkLogin("chi.LAN", "mat-khau-lan")).toBe(await id("chi.lan"));
+    expect(throttled("chi.lan")).toBe(false);
+  });
+
+  it("đổi mật khẩu đăng xuất máy khác; tắt thì đăng xuất hết và không đăng nhập được; luôn còn một tài khoản bật", async () => {
+    await createUser("ba", "mat-khau-ba");
+    const [ba, lan] = [await id("ba"), await id("chi.lan")];
+    const open = (token: string) => db.query("INSERT INTO admin_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '1 day')", [token, ba]);
+    const sessions = async () => (await db.query<{ t: string }>("SELECT token_hash AS t FROM admin_sessions WHERE user_id = $1", [ba])).map((r) => r.t);
+    await open("may-nay");
+    await open("may-khac");
+    await setPassword(ba, "mat-khau-moi", "may-nay");
+    expect(await sessions()).toEqual(["may-nay"]);
+    expect(await checkLogin("ba", "mat-khau-moi")).toBe(ba);
+
+    expect(await setDisabled(ba, true)).toBe(true);
+    expect(await sessions()).toEqual([]);
+    expect(await checkLogin("ba", "mat-khau-moi")).toBeNull();
+    expect(await setDisabled(lan, true)).toBe(false);
+    expect((await listUsers()).find((u) => u.id === lan)?.disabledAt).toBeNull();
+    await setDisabled(ba, false);
+    expect(await checkLogin("ba", "mat-khau-moi")).toBe(ba);
+  });
+
+  it("ADMIN_RESET đặt lại mật khẩu (mật khẩu có dấu hai chấm), bật lại tài khoản; sai dạng thì bỏ qua", async () => {
+    await setDisabled(await id("ba"), true);
+    await prepare(db, { ADMIN_RESET: "ba:mat:khau:moi-nua" });
+    expect(await checkLogin("ba", "mat:khau:moi-nua")).toBe(await id("ba"));
+    await prepare(db, { ADMIN_RESET: "BA:mat:khau:moi-nua" });
+    expect((await listUsers()).filter((u) => u.username.toLowerCase() === "ba")).toHaveLength(1);
+    await prepare(db, { ADMIN_RESET: "ba:ngan" });
+    await prepare(db, { ADMIN_RESET: "khong-co-dau-hai-cham" });
+    expect(await checkLogin("ba", "mat:khau:moi-nua")).toBe(await id("ba"));
+    const [row] = await db.query<{ h: string }>("SELECT password_hash AS h FROM admin_users WHERE username = 'ba'");
+    expect(await verifyPassword("mat:khau:moi-nua", row?.h ?? "")).toBe(true);
+  });
+
+  it("nhật ký: mới nhất trước, lọc theo người và việc, báo còn dòng nữa; lỗi ghi không làm hỏng việc chính", async () => {
+    await logAction("don.tao", { target: "PH000001", detail: "20.000 đ", user: "ba" });
+    await logAction("no.thu", { target: "Anh Tư", user: "chi.lan" });
+    await logAction("kho.dem", { target: a.sku }); // không có đăng nhập (pnpm dev)
+    expect((await listLog({}, 2)).rows.map((r) => r.action)).toEqual(["kho.dem", "no.thu"]);
+    expect((await listLog({}, 2)).more).toBe(true);
+    expect((await listLog({ user: "ba" }, 10)).rows).toMatchObject([{ user: "ba", action: "don.tao", target: "PH000001", detail: "20.000 đ" }]);
+    expect((await listLog({ group: "no" }, 10)).rows.map((r) => r.target)).toEqual(["Anh Tư"]);
+    expect(await logUsers()).toEqual(["ba", "chi.lan", "may-nay"]);
+  });
+});

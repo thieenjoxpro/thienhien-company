@@ -12,6 +12,7 @@ import { assertAdmin } from "@/lib/admin/guard";
 import type { Table } from "@/lib/admin/import-columns";
 import { planImport, type PlanRow } from "@/lib/admin/import-plan";
 import { loadCategories, loadProducts } from "@/lib/admin/repo";
+import { logAction } from "@/lib/server/audit";
 import { MAX_ROWS, readTable } from "@/lib/server/product-sheet";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { usedSkus } from "@/lib/server/sales/stock-moves";
@@ -52,6 +53,7 @@ export async function importProducts(_prev: ImportState, formData: FormData): Pr
     return { ok: true, rows, unchanged: plan.rows.length - rows.length, ignored: plan.ignored, table: JSON.stringify(read.table), seal, message };
   }
   await writeData("products.json", plan.products);
+  await logAction("san-pham.excel", { detail: `${rows.length} mặt hàng` });
   revalidatePath("/", "layout");
   redirect(`/san-pham?excel=${rows.length}`);
 }

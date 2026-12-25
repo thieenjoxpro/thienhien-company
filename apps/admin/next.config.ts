@@ -14,8 +14,10 @@ const config: NextConfig = {
     // Vercel tự đóng gói; standalone chỉ cho Docker
     ...(!process.env.VERCEL && { output: "standalone" as const }),
     outputFileTracingRoot: join(import.meta.dirname, "../.."),
-    // Ảnh đi kèm trang khách được đọc lúc chạy nên phải khai để có trong bản đóng gói (khoá là glob)
+    // File đọc lúc chạy, Next không tự dò ra nên phải khai để có trong bản đóng gói (khoá là glob): ảnh đi kèm trang khách,
+    // và cả gói playwright-core vì nó đọc browsers.json của mình bằng đường dẫn tính lúc chạy
     outputFileTracingIncludes: {
+      "/api/orders/**": ["../../node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**"],
       "/products/*": ["../catalogue/public/products/**"],
       "/workshop/*": ["../catalogue/public/workshop/**"],
     },

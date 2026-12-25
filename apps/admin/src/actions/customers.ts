@@ -3,8 +3,10 @@
 // Server action của hồ sơ khách: lưu thông tin, ghi chú chăm sóc, đánh dấu việc hẹn đã xong.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { formatPrice } from "@thien-hien/shared";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { parseMoney } from "@/lib/sales/money";
+import { logAction } from "@/lib/server/audit";
 import { checkCustomer, createCustomer, updateCustomer, type NewCustomer } from "@/lib/server/sales/customer-save";
 import { getCustomer } from "@/lib/server/sales/customers";
 import { addNote, finishNote } from "@/lib/server/sales/notes";
@@ -26,7 +28,7 @@ const customerFrom = (values: Record<string, string>): NewCustomer => ({
 });
 
 export async function saveCustomerAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  await assertSales();
+  const user = await assertSales();
   const values = formValues(formData);
   const data = customerFrom(values);
   const errors = checkCustomer(data);
@@ -35,6 +37,7 @@ export async function saveCustomerAction(_prev: FormState, formData: FormData): 
   const existing = Number.isInteger(id) && id > 0;
   if (existing) await updateCustomer(id, data);
   const target = existing ? id : await createCustomer(data);
+  await logAction("khach.luu", { target: data.name.trim(), detail: `${existing ? "Sửa hồ sơ" : "Khách mới"}${data.openingDebt ? `, nợ cũ ${formatPrice(data.openingDebt)}` : ""}`, user });
   revalidatePath("/", "layout");
   redirect(`/khach-hang/${target}?luu=1`);
 }

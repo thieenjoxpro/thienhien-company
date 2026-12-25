@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { parseMoney } from "@/lib/sales/money";
+import { receiptCode } from "@/lib/sales/order";
+import { logAction } from "@/lib/server/audit";
 import { readInvoicePdf, storeInvoicePdf } from "@/lib/server/sales/invoice-files";
 import { removeInvoice, saveInvoice, setInvoiceWanted } from "@/lib/server/sales/invoices";
 import { isDay } from "@/lib/server/sales/sql";
@@ -38,6 +40,7 @@ export async function saveInvoiceAction(_prev: FormState, formData: FormData): P
   const file = pdf.body ? await storeInvoicePdf(orderId, pdf.body) : null;
   const saved = await saveInvoice({ orderId, number, issuedOn: values.issuedOn ?? "", amount, file }, user);
   if (!saved) return failed({ number: "Đơn này đã huỷ hoặc đã có hoá đơn. Tải lại trang để xem." }, values);
+  await logAction("hoa-don.luu", { target: receiptCode(orderId), detail: `Số ${number}`, user });
   done(orderId);
   return null;
 }
@@ -46,5 +49,6 @@ export async function removeInvoiceAction(formData: FormData): Promise<void> {
   const user = await assertSales();
   const id = Number(formData.get("id"));
   if (Number.isInteger(id)) await removeInvoice(id, user);
+  await logAction("hoa-don.bo", { target: receiptCode(Number(formData.get("orderId"))), user });
   done(Number(formData.get("orderId")));
 }
