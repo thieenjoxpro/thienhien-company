@@ -42,6 +42,31 @@ test.describe("lọc và tìm trên /san-pham", () => {
     await expect(page.getByText("Không có mẫu nào khớp với lọc này.")).toBeVisible();
   });
 
+  // React ngừng nhận sự kiện từ lúc view transition bắt đầu tới lúc đổi DOM: gõ đúng khoảng đó từng bị mất
+  test("gõ đúng lúc hiệu ứng chuyển lưới bắt đầu thì vẫn tìm", async ({ page }) => {
+    await page.goto("/san-pham");
+    await expect(cards(page)).toHaveCount(22);
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      let typed = false;
+      document.startViewTransition = (update) => {
+        const transition = start(update);
+        const box = document.querySelector<HTMLInputElement>("main aside input[type=search]");
+        if (!typed && box) {
+          typed = true;
+          queueMicrotask(() => {
+            box.focus();
+            document.execCommand("insertText", false, "ban le coi");
+          });
+        }
+        return transition;
+      };
+    });
+    await page.locator("main").getByRole("group", { name: "Vật liệu" }).getByRole("checkbox", { name: /Thép SS400/ }).check();
+    await expect(page.getByRole("searchbox", { name: "Tìm theo mã hoặc tên" })).toHaveValue("ban le coi");
+    await expect(page).toHaveURL(/q=ban\+le\+coi/);
+  });
+
   test("vào trang chi tiết rồi Back thì lọc vẫn còn", async ({ page }) => {
     await page.goto("/san-pham?vl=inox-201&sx=gia");
     await expect(cards(page)).toHaveCount(2);
