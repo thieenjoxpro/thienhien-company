@@ -11,7 +11,8 @@ import { addExpense, cancelExpense, listExpenses } from "../../src/lib/server/sa
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
 import { cancelOrder, createOrder } from "../../src/lib/server/sales/orders";
 import { monthReport } from "../../src/lib/server/sales/report";
-import { checkLogin, throttled } from "../../src/lib/server/session";
+import { checkLogin, sessionOf } from "../../src/lib/server/session";
+import { throttled } from "../../src/lib/server/throttle";
 import { accountName, createUser, listUsers, setDisabled, setPassword } from "../../src/lib/server/users";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";
 
@@ -146,6 +147,24 @@ describe("vận hành trên database (PGlite)", () => {
     expect((await listUsers()).find((u) => u.id === lan)?.disabledAt).toBeNull();
     await setDisabled(ba, false);
     expect(await checkLogin("ba", "mat-khau-moi")).toBe(ba);
+  });
+
+  it("gửi nhiều mật khẩu cùng lúc: lần nào cũng được đếm trước khi so", async () => {
+    const tries = Array.from({ length: 5 }, () => checkLogin("ba-khac", "do-mo"));
+    expect(throttled("ba-khac")).toBe(true);
+    expect(await Promise.all(tries)).toEqual([null, null, null, null, null]);
+  });
+
+  it("phiên còn dưới 60 ngày thì tự gia hạn đủ 90 ngày; phiên mới, phiên hết hạn thì không đụng tới", async () => {
+    const ba = await id("ba");
+    const daysLeft = async (token: string) => (await db.query<{ d: number }>("SELECT round(extract(epoch FROM expires_at - now()) / 86400)::int AS d FROM admin_sessions WHERE token_hash = $1", [token]))[0]?.d;
+    for (const [token, days] of [["sap-het", 59], ["con-lau", 61], ["het-han", -1]] as const) {
+      await db.query("INSERT INTO admin_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))", [token, ba, days]);
+    }
+    expect(await sessionOf("sap-het")).toEqual({ userId: ba, username: "ba", tokenHash: "sap-het" });
+    expect(await sessionOf("con-lau")).toMatchObject({ username: "ba" });
+    expect(await sessionOf("het-han")).toBeNull();
+    expect([await daysLeft("sap-het"), await daysLeft("con-lau"), await daysLeft("het-han")]).toEqual([90, 61, -1]);
   });
 
   it("ADMIN_RESET đặt lại mật khẩu (mật khẩu có dấu hai chấm), bật lại tài khoản; sai dạng thì bỏ qua", async () => {

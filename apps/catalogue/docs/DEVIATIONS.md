@@ -290,3 +290,8 @@ Chủ dự án muốn có trang trưng bày sản phẩm và tự sắp được
 197. **Dán tin Zalo thành đơn** (ngoài plan): đọc tin do trang khách soạn và tin khách tự gõ. Tên khớp nhiều mặt hàng, mã lạ thì nêu nguyên dòng để người bán tự tìm, không đoán. Tin không ghi số lượng thì để ô trống, không tự điền 1.
 198. **Copy báo giá** là đoạn chữ soạn từ đơn đang mở, không lưu, không có số báo giá. Cần lưu và theo dõi báo giá thì làm bảng riêng, không dùng bảng `orders`: mọi phép tính nợ, kho, tổng kết đọc từ đó.
 199. **Tìm nhanh `/tim`** tìm khách, mặt hàng, số phiếu cùng lúc. Nhân đó sửa lỗi tìm đơn chỉ quét 500 đơn mới nhất, đơn cũ hơn không ra.
+
+## Đăng nhập (26/12/2026)
+
+200. **Chặn dò mật khẩu theo địa chỉ mạng** (plan V2 mục 5): 20 lần sai trong 10 phút, đếm chung mọi tên. Bỏ qua địa chỉ nội bộ, vì khi Docker không giữ được địa chỉ thật thì mọi người hiện ra cùng một địa chỉ và một kẻ dò sẽ khoá cả nhà. IPv6 tính theo dải /64. Lần thử được đếm trước khi so mật khẩu, để gửi nhiều lần cùng lúc không lách được.
+201. **Phiên tự gia hạn**, thay phần "phiên cố định 90 ngày" của mục 152: cookie sống 400 ngày, hạn thật nằm trong database, còn dưới 60 ngày thì đặt lại đủ 90 ngày. Chỉ ghi database nên làm được trong server component. Ai còn mở trang quản lý thì không phải đăng nhập lại cho tới khi cookie hết 400 ngày.

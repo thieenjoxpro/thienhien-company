@@ -112,8 +112,8 @@ Dự án Vercel `thienhien-quanly`, thư mục gốc `apps/admin`, mỗi lần p
 ## Bảo mật đã có
 
 - Mật khẩu băm bằng scrypt có salt; database không lưu mật khẩu gốc.
-- Phiên đăng nhập là token ngẫu nhiên trong cookie `httpOnly`, `SameSite=Lax`, `Secure`; database chỉ lưu SHA-256 của token; hết hạn sau 90 ngày, hoặc ngay khi đổi mật khẩu hay tắt tài khoản.
-- Sai mật khẩu 5 lần thì khoá tên đăng nhập đó 10 phút.
+- Phiên đăng nhập là token ngẫu nhiên trong cookie `httpOnly`, `SameSite=Lax`, `Secure`; database chỉ lưu SHA-256 của token; hết hạn khi 90 ngày không mở trang quản lý (còn dùng thì tự gia hạn), hoặc ngay khi đổi mật khẩu hay tắt tài khoản.
+- Sai mật khẩu 5 lần thì khoá tên đăng nhập đó 10 phút; sai 20 lần từ một địa chỉ mạng, trên bất kỳ tên nào, thì khoá địa chỉ đó 10 phút. Đếm trong bộ nhớ: khởi động lại `admin` là mở khoá ngay.
 - Mọi server action của trang quản lý kiểm phiên trước khi ghi.
 - PostgreSQL không mở cổng ra ngoài, chỉ `web` và `admin` trong mạng nội bộ của compose gọi được.
 - Cookie đăng nhập chỉ thuộc tên miền quản lý, trình duyệt không gửi nó cho trang khách.

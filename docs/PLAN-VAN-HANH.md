@@ -18,7 +18,7 @@ Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0
 | V1.1 | Sổ kho `stock_moves`, phiếu nhập (xưởng làm ra hoặc mua về, có giá nhập và nơi nhập, huỷ được), đếm lại, lịch sử, thêm mức tồn tối thiểu | không |
 | V1.2 | Nợ cũ từ sổ tay ở mọi chỗ tính nợ | không |
 | V1.3 | Người làm trên khoản thu, huỷ đơn, phát sinh kho, hoá đơn, ghi chú, và nhật ký `/nhat-ky` (DEVIATIONS 153) | không |
-| V2 | Trang `/tai-khoan`, đổi mật khẩu, tắt tài khoản, `ADMIN_RESET`, nút hiện mật khẩu, phiên 90 ngày (DEVIATIONS 152) | Chặn dò mật khẩu theo IP; phiên tự gia hạn; tên hiển thị |
+| V2 | Trang `/tai-khoan`, đổi mật khẩu, tắt tài khoản, `ADMIN_RESET`, nút hiện mật khẩu, phiên 90 ngày tự gia hạn, chặn dò mật khẩu theo tên và theo địa chỉ mạng (DEVIATIONS 152, 200, 201) | Tên hiển thị |
 | V3 | Stack Docker chạy thật với PostgreSQL, workflow `docker.yml`, `/api/health`, giới hạn log, header, Chromium tự tắt, sao lưu và khôi phục (DEVIATIONS 155, 156) | Giới hạn RAM; `SITE_LOCK`; chép bản sao lưu ra ngoài VPS; đo trên VPS 2 GB |
 | V4.0 | Chủ dự án giao tự đặt quy chuẩn: DEVIATIONS 146, 147 | Có mẫu thật thì đối chiếu lại cột trước khi nhập |
 | V4.1 | Nhập, xuất Excel cho mặt hàng ở `/san-pham/nhap` | Nhập khách kèm nợ đầu kỳ, tồn đầu kỳ; nhật ký `nhap.<loại>` |
