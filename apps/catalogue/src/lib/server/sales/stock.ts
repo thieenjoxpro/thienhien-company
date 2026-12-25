@@ -4,15 +4,8 @@ import { getDb } from "../db";
 import { debtOf } from "./customers";
 
 export async function stockMap(): Promise<Record<string, number>> {
-  const rows = await (await getDb()).query<{ sku: string; quantity: number }>("SELECT sku, quantity::float8 AS quantity FROM stock");
+  const rows = await (await getDb()).query<{ sku: string; quantity: number }>("SELECT sku, sum(quantity)::float8 AS quantity FROM stock_moves GROUP BY sku");
   return Object.fromEntries(rows.map((r) => [r.sku, r.quantity]));
-}
-
-export async function setStock(sku: string, quantity: number): Promise<void> {
-  await (await getDb()).query(
-    "INSERT INTO stock (sku, quantity) VALUES ($1, $2) ON CONFLICT (sku) DO UPDATE SET quantity = EXCLUDED.quantity, updated_at = now()",
-    [sku, quantity],
-  );
 }
 
 /** Mặt hàng bán chạy theo tổng số lượng 60 ngày gần đây. */

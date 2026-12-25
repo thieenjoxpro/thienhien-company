@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 
 interface Row {
   href: string;
@@ -23,8 +24,8 @@ export function AdminList({ title, addHref, addLabel, rows, empty, notice }: { t
       {rows.length ? (
         <ul className="max-w-3xl border-t border-line">
           {rows.map((row) => (
-            <li key={row.href} className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-3">
-              <Link href={row.href} className={row.indent ? "pl-6 underline underline-offset-4" : "underline underline-offset-4"}>
+            <li key={row.href} className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-2">
+              <Link href={row.href} className={cn("flex min-h-11 min-w-11 items-center underline underline-offset-4", row.indent && "ml-6")}>
                 {row.title}
               </Link>
               <span className="text-small text-ink-muted">{row.meta}</span>

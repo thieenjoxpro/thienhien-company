@@ -2,11 +2,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ProductSchema } from "../../src/lib/schema";
 import { connect, type Db } from "../../src/lib/server/db";
-import { createCustomer, debtOf, frequentCustomerIds, listCustomers } from "../../src/lib/server/sales/customers";
+import { createCustomer } from "../../src/lib/server/sales/customer-save";
+import { debtOf, frequentCustomerIds, listCustomers } from "../../src/lib/server/sales/customers";
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
 import { listOrders } from "../../src/lib/server/sales/order-list";
 import { cancelOrder, createOrder, getOrder } from "../../src/lib/server/sales/orders";
-import { customerContext, setStock, stockMap, topSkus } from "../../src/lib/server/sales/stock";
+import { customerContext, stockMap, topSkus } from "../../src/lib/server/sales/stock";
+import { receiveStock } from "../../src/lib/server/sales/stock-moves";
 import fixtureProducts from "../fixtures/products.json";
 
 const products = z.array(ProductSchema).parse(fixtureProducts);
@@ -37,7 +39,7 @@ describe("bán hàng trên database (PGlite)", () => {
   });
 
   it("máy chủ tự tính tổng, trừ tồn, ghi khoản trả ngay cùng thời điểm với đơn", async () => {
-    await setStock(a.sku, 10);
+    await receiveStock([{ sku: a.sku, quantity: 10 }], "xuong-lam", null, "chu-xuong");
     const t1 = new Date("2026-11-01T03:00:00Z");
     const result = await createOrder(
       { customerId: hung, lines: [{ sku: a.sku, quantity: 4, unitPrice: 250_000 }, { sku: b.sku, quantity: 1.5, unitPrice: 100_001 }], discount: 50_000, paid: 500_000 },
@@ -91,15 +93,15 @@ describe("bán hàng trên database (PGlite)", () => {
     const result = await createOrder({ customerId: hung, lines: [{ sku: a.sku, quantity: 1, unitPrice: 300_000 }], discount: 0, paid: 100_000 }, products, null, new Date("2026-11-03T03:00:00Z"));
     if (!result.ok) throw new Error("không lưu được");
     expect(await debtOf(hung)).toBe(800_002);
-    expect(await cancelOrder(result.id)).toBe(true);
-    expect(await cancelOrder(result.id)).toBe(false);
+    expect(await cancelOrder(result.id, "chu-xuong")).toBe(true);
+    expect(await cancelOrder(result.id, "chu-xuong")).toBe(false);
     expect(await debtOf(hung)).toBe(600_002);
     expect((await stockMap())[a.sku]).toBe(6);
     expect((await listOrders({ status: "huy" })).map((o) => o.id)).toEqual([result.id]);
   });
 
   it("trả nợ riêng vào sổ, số dư luỹ kế đúng", async () => {
-    await addPayment(hung, 200_002, "Trả nợ tiền mặt", new Date("2026-11-04T03:00:00Z"));
+    await addPayment(hung, 200_002, "Trả nợ tiền mặt", new Date("2026-11-04T03:00:00Z"), "chu-xuong");
     const rows = await ledger(hung);
     expect(rows.map((r) => [r.debit, r.credit, r.balance])).toEqual([
       [1_100_002, 0, 1_100_002],

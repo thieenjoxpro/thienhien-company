@@ -2,29 +2,23 @@
 
 // Server action của màn bán hàng. Mọi action kiểm phiên trước; máy chủ tự tính tổng tiền.
 import { revalidatePath } from "next/cache";
-import { assertAdmin } from "@/lib/admin/guard";
 import { loadProducts } from "@/lib/admin/repo";
 import type { OrderErrors, OrderInput } from "@/lib/sales/order";
 import type { CustomerContext, CustomerKind, SaleCustomer } from "@/lib/sales/types";
-import { checkCustomer, createCustomer, salesEnabled } from "@/lib/server/sales/customers";
+import { checkCustomer, createCustomer } from "@/lib/server/sales/customer-save";
 import { createOrder } from "@/lib/server/sales/orders";
 import { customerContext } from "@/lib/server/sales/stock";
-import { currentUser } from "@/lib/server/sales/user";
-
-async function guard() {
-  await assertAdmin();
-  if (!salesEnabled()) throw new Error("Bán hàng cần database (DATABASE_URL)");
-}
+import { assertSales } from "@/lib/server/sales/user";
 
 export async function loadCustomerContext(customerId: number): Promise<CustomerContext> {
-  await guard();
+  await assertSales();
   return customerContext(customerId);
 }
 
 export type SubmitResult = { ok: true; id: number; warnings: string[] } | { ok: false; errors: OrderErrors };
 
 export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
-  await guard();
+  const user = await assertSales();
   // chỉ nhận đúng các trường cần, kiểu số; tổng tiền không nhận từ client
   const clean: OrderInput = {
     customerId: Number(input.customerId) || null,
@@ -33,7 +27,7 @@ export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
     paid: Number(input.paid) || 0,
     note: typeof input.note === "string" ? input.note.slice(0, 200) : "",
   };
-  const result = await createOrder(clean, await loadProducts(), await currentUser());
+  const result = await createOrder(clean, await loadProducts(), user);
   if (result.ok) revalidatePath("/admin", "layout");
   return result;
 }
@@ -42,7 +36,7 @@ export type NewCustomerResult = { ok: true; customer: SaleCustomer } | { ok: fal
 
 /** Thêm khách ngay trên màn bán hàng, không rời màn. */
 export async function addCustomer(input: { name: string; phone: string; kind: CustomerKind }): Promise<NewCustomerResult> {
-  await guard();
+  await assertSales();
   const data = { name: String(input.name ?? ""), phone: String(input.phone ?? "").trim() || null, address: null, kind: input.kind === "le" ? ("le" as const) : ("si" as const) };
   const errors = checkCustomer(data);
   if (Object.keys(errors).length) return { ok: false, errors };

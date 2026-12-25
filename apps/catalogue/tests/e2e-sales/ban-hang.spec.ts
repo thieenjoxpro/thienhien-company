@@ -116,6 +116,7 @@ test("API: chưa đăng nhập 401, đơn không có 404, Excel đúng kiểu v�
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   expect((await anonymous.get("/api/orders/1/receipt.pdf")).status()).toBe(401);
   expect((await anonymous.get("/api/export/khach-hang.xlsx")).status()).toBe(401);
+  for (const path of ["/api/export/cong-no.xlsx", "/api/export/hoa-don.xlsx", "/api/export/san-pham.xlsx", "/api/export/san-pham.xlsx?mau=1", "/api/hoa-don/1"]) expect((await anonymous.get(path)).status(), path).toBe(401);
   expect((await anonymous.get("/phieu/1")).status()).toBe(404); // trang phiếu không công khai
   await anonymous.dispose();
 
@@ -134,13 +135,13 @@ test("API: chưa đăng nhập 401, đơn không có 404, Excel đúng kiểu v�
 
 test("trang đơn, khách, kho không lộ dữ liệu khi chưa đăng nhập, kể cả request RSC", async ({ playwright, baseURL }) => {
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, maxRedirects: 0 });
-  for (const path of ["/admin/don-hang", "/admin/don-hang/1", "/admin/khach-hang", "/admin/khach-hang/1", "/admin/kho", "/admin/ban-hang"]) {
+  for (const path of ["/admin/don-hang", "/admin/don-hang/1", "/admin/khach-hang", "/admin/khach-hang/1", "/admin/kho", "/admin/kho/nhap", "/admin/kho/TH-BL03", "/admin/ban-hang", "/admin/cong-no", "/admin/hoa-don", "/admin/san-pham", "/admin/san-pham/nhap", "/admin"]) {
     for (const headers of [{}, { RSC: "1" }] as Record<string, string>[]) {
       const response = await anonymous.get(path, { headers });
       const body = await response.text();
       expect(body, `${path} ${JSON.stringify(headers)}`).not.toContain("Khách lẻ");
       expect(body).not.toContain("PH000001");
-      expect(body).not.toMatch(/Nợ \d|Đang nợ/);
+      expect(body).not.toMatch(/Nợ \d|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi web/);
     }
   }
   await anonymous.dispose();

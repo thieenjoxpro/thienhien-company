@@ -14,11 +14,11 @@ const newestFirst = (a: Product, b: Product) => b.updatedAt.localeCompare(a.upda
 /** Dựng catalogue từ dữ liệu thô. Dữ liệu sai schema thì ném lỗi ngay khi build. */
 export function createCatalog(source: { categories: unknown; products: unknown }) {
   const allCategories = z.array(CategorySchema).parse(source.categories).toSorted(byOrder);
-  // Sản phẩm chưa có ảnh không lên trang (mục 4.3)
+  // Sản phẩm chưa có ảnh (mục 4.3) hoặc đang ẩn không lên trang
   const products = z
     .array(ProductSchema)
     .parse(source.products)
-    .filter((p) => p.images.length > 0);
+    .filter((p) => p.images.length > 0 && p.showOnWeb);
 
   const parentOf = new Map(allCategories.map((c) => [c.slug, c.parentSlug]));
   const descendantsOf = (slug: string): string[] => [

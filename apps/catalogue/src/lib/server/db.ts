@@ -7,7 +7,7 @@ import policiesJson from "@/data/policies.json";
 import productsJson from "@/data/products.json";
 import siteJson from "@/data/site.json";
 import { hashPassword } from "./password";
-import { SALES_SCHEMA } from "./sales/schema";
+import { runMigrations } from "./migrations/run";
 
 type Row = Record<string, unknown>;
 export interface Db {
@@ -15,26 +15,6 @@ export interface Db {
   transaction<T>(run: (tx: Pick<Db, "query">) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
-
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS content (
-  name text PRIMARY KEY,
-  data jsonb NOT NULL,
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS admin_users (
-  id serial PRIMARY KEY,
-  username text NOT NULL UNIQUE,
-  password_hash text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS admin_sessions (
-  token_hash text PRIMARY KEY,
-  user_id integer NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
-  expires_at timestamptz NOT NULL
-);
-${SALES_SCHEMA}
-`;
 
 /** Dữ liệu ban đầu của database mới: đúng các file JSON đi kèm bản build. */
 const SEED: Record<string, unknown> = {
@@ -81,7 +61,7 @@ async function connectPglite(url: string): Promise<Db> {
 
 /** Tạo bảng, nạp dữ liệu ban đầu, tạo tài khoản quản trị đầu tiên từ ADMIN_USERNAME, ADMIN_PASSWORD. */
 export async function prepare(db: Db, env: Record<string, string | undefined> = process.env): Promise<void> {
-  for (const statement of SCHEMA.split(";").map((s) => s.trim()).filter(Boolean)) await db.query(statement);
+  await runMigrations(db);
   for (const [name, data] of Object.entries(SEED)) {
     await db.query("INSERT INTO content (name, data) VALUES ($1, $2::jsonb) ON CONFLICT (name) DO NOTHING", [name, JSON.stringify(data)]);
   }

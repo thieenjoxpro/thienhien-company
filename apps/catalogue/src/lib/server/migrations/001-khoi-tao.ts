@@ -1,7 +1,22 @@
-// Bảng của phần bán hàng; db.ts chạy cùng các bảng khác lúc khởi động (CREATE ... IF NOT EXISTS, chạy lại không sao).
+// Bảng có từ trước khi có migration. Giữ IF NOT EXISTS: database cũ đã có sẵn các bảng này thì chạy qua, không đổi gì.
 // Tiền là bigint (đồng), số lượng numeric(14, 3) để bán theo mét, kg. Mỗi database có đúng một "Khách lẻ" (walk_in).
-// Không có dấu chấm phẩy trong thân lệnh: db.ts tách lệnh theo dấu chấm phẩy.
-export const SALES_SCHEMA = `
+export const KHOI_TAO = `
+CREATE TABLE IF NOT EXISTS content (
+  name text PRIMARY KEY,
+  data jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS admin_users (
+  id serial PRIMARY KEY,
+  username text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  token_hash text PRIMARY KEY,
+  user_id integer NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL
+);
 CREATE TABLE IF NOT EXISTS customers (
   id serial PRIMARY KEY,
   name text NOT NULL,

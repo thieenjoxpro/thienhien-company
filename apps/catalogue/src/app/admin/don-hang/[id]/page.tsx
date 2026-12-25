@@ -4,12 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cancelOrderAction } from "@/app/admin/_actions/sales-admin";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
+import { InvoiceBox } from "@/components/crm/InvoiceBox";
 import { Receipt } from "@/components/sales/Receipt";
 import { ReceiptActions } from "@/components/sales/ReceiptActions";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
+import { dateTimeVN } from "@/lib/sales/dates";
 import { receiptCode } from "@/lib/sales/order";
 import { salesEnabled } from "@/lib/server/sales/customers";
+import { invoiceOfOrder } from "@/lib/server/sales/invoices";
 import { receiptData, receiptFileName } from "@/lib/server/sales/receipt";
 
 export const metadata: Metadata = { title: "Phiếu bán hàng" };
@@ -35,6 +38,12 @@ export default async function OrderPage({ params, searchParams }: Props) {
           </p>
         ) : null}
         {order.cancelledAt ? <p className="text-sale-lg font-semibold text-danger">Đơn này đã huỷ, không tính vào nợ.</p> : null}
+        {order.cancelledAt ? (
+          <p>
+            Huỷ lúc {dateTimeVN(order.cancelledAt)}
+            {order.cancelledBy ? `, người huỷ: ${order.cancelledBy}` : ""}
+          </p>
+        ) : null}
       </div>
       <ReceiptActions orderId={order.id} fileName={receiptFileName(order, "pdf").replace(/\.pdf$/, "")} />
       <div className="rounded-card border border-line py-4 print:border-0 print:py-0">
@@ -54,6 +63,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           </form>
         ) : null}
       </div>
+      <InvoiceBox order={order} invoice={await invoiceOfOrder(order.id)} />
     </div>
   );
 }

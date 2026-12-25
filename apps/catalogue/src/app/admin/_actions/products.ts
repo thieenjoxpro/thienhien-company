@@ -7,11 +7,26 @@ import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { assertAdmin } from "@/lib/admin/guard";
 import { move, productFromForm, upsert } from "@/lib/admin/product-form";
 import { loadCategories, loadProducts } from "@/lib/admin/repo";
+import { salesEnabled } from "@/lib/server/sales/customers";
+import { skuInUse } from "@/lib/server/sales/stock-moves";
 
 const done = (path: string) => {
   revalidatePath("/", "layout");
   redirect(path);
 };
+
+/** Sổ kho và đơn cũ nối theo mã: mã đã dùng thì không đổi mã, đổi đơn vị tính, hay xoá sản phẩm. */
+const locked = async (sku: string) => salesEnabled() && (await skuInUse(sku));
+
+/** Nút "Đưa lên web", "Ẩn khỏi web" ở danh sách sản phẩm: ở lại danh sách đang lọc. */
+export async function toggleProductWeb(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const sku = String(formData.get("sku"));
+  const showOnWeb = formData.get("web") === "1";
+  const products = await loadProducts();
+  await writeData("products.json", products.map((p) => (p.sku === sku ? { ...p, showOnWeb } : p)));
+  revalidatePath("/", "layout");
+}
 
 export async function saveProduct(_prev: FormState, formData: FormData): Promise<FormState> {
   await assertAdmin();
@@ -22,6 +37,9 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
   if (!result.ok) return failed(result.errors, values);
   const product = result.data;
   const before = products.find((p) => p.sku === originalSku);
+  if (before && (product.sku !== before.sku || product.unit !== before.unit) && (await locked(before.sku))) {
+    return failed({ [product.sku === before.sku ? "unit" : "sku"]: "Đã có đơn hoặc phát sinh kho nên không đổi được." }, values);
+  }
   for (const [i, image] of (before?.images ?? []).entries()) {
     const renamed = product.images[i];
     if (renamed && renamed.src !== image.src) await renamePublic(image.src, renamed.src);
@@ -37,6 +55,7 @@ export async function deleteProduct(formData: FormData): Promise<void> {
   const products = await loadProducts();
   const product = products.find((p) => p.sku === sku);
   if (!product) return;
+  if (await locked(sku)) return done(`/admin/san-pham/${sku}`);
   for (const image of product.images) await removePublic(image.src);
   await writeData("products.json", products.filter((p) => p.sku !== sku));
   done("/admin/san-pham?xoa=1");
