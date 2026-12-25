@@ -16,6 +16,7 @@ const useLargeType = (page: Page, baseURL?: string) => page.context().addCookies
 test("cỡ chữ: mặc định theo design gốc, đổi sang chữ lớn thì cả trang đổi và máy nhớ lại", async ({ page }, info) => {
   const phone = info.project.name === "mobile";
   await page.goto("/khach-hang/moi");
+  await page.screenshot({ path: `test-results/review/khach-moi-${info.project.name}.png` });
   expect(await sizes(page)).toEqual({ title: 22, section: 19, field: phone ? 16 : 15, height: phone ? 48 : 44 });
   if (phone) {
     await page.getByRole("button", { name: "Mở menu" }).click();
@@ -50,6 +51,20 @@ test("chữ lớn: trang chủ là các ô việc hay làm, menu gọn, trang n�
     await page.goto(path);
     await expectPageBasics(page);
   }
+});
+
+test("chưa đăng nhập vẫn đổi được cỡ chữ ở trang đăng nhập, và không vì thế mà vào được bên trong", async ({ browser, baseURL }, info) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL });
+  const page = await context.newPage();
+  await page.goto("/dang-nhap");
+  await page.getByRole("group", { name: "Cỡ chữ" }).getByRole("button", { name: "Lớn" }).click();
+  await expect.poll(async () => (await sizes(page)).title).toBe(26);
+  await expect(page).toHaveURL(/\/dang-nhap$/);
+  await expectPageBasics(page);
+  await page.screenshot({ path: `test-results/review/dang-nhap-chu-lon-${info.project.name}.png` });
+  await page.goto("/khach-hang");
+  await expect(page).toHaveURL(/\/dang-nhap$/);
+  await context.close();
 });
 
 test("phiếu in giữ nguyên cỡ chữ ở cả hai chế độ", async ({ page, baseURL }) => {
