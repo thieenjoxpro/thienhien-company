@@ -32,6 +32,11 @@ test("bộ trưng bày: thêm, thiếu thì báo đúng chỗ, xếp thứ tự 
   await expectPageBasics(page);
   await page.screenshot({ path: `test-results/review/trung-bay-${info.project.name}.png`, fullPage: true });
 
+  await page.goto("/nhat-ky");
+  await expect(page.getByText(`Bộ trưng bày ${title}`).first()).toBeVisible();
+  await expect(page.getByText("Đưa lên", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/trung-bay");
   await page.getByRole("link", { name: title }).click();
   await expect(chosen).toHaveText([/Mâm cầu thang tròn/, /Pano dập trống đồng/]);
   page.once("dialog", (dialog) => void dialog.accept());

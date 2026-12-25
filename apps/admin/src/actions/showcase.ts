@@ -39,6 +39,10 @@ export async function moveShowcase(formData: FormData): Promise<void> {
   await assertAdmin();
   const sets = await loadShowcase();
   const index = sets.findIndex((set) => set.slug === formData.get("slug"));
-  await writeData(FILE, move(sets, index, formData.get("huong") === "len" ? -1 : 1));
+  const set = sets[index];
+  if (!set) return;
+  const up = formData.get("huong") === "len";
+  await writeData(FILE, move(sets, index, up ? -1 : 1));
+  await logAction("noi-dung.luu", { target: `Bộ trưng bày ${set.title}`, detail: up ? "Đưa lên" : "Đưa xuống" });
   revalidatePath("/", "layout");
 }
