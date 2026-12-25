@@ -1,0 +1,435 @@
+/*
+ * Cánh cửa sắt 3D ở hero (GateScene.tsx). Hình học và chuyển động của riêng cảnh này nằm ở đây, chỉ trang
+ * chủ tải; chuyển động dùng chung của site vẫn ở globals.css.
+ *
+ * Ba thuộc tính tách việc để không đè nhau: `transform` giữ chỗ đứng của từng món và nhịp khép cửa lúc mở
+ * trang, `translate` là quãng tháo rời theo cuộn, `rotate` là góc nhìn. Không có scroll-driven animation
+ * hoặc bật giảm chuyển động thì cửa đứng yên ở dạng đã ráp.
+ *
+ * Mốc cuộn: --from và --span là lúc bắt đầu và quãng tháo, mỗi nhóm một phần. Điện thoại tính theo lúc
+ * cảnh đi qua màn hình; máy tính thì hero đứng yên (.track) nên tính theo px đã cuộn.
+ */
+.scene {
+  --timeline: --gate;
+  --range: cover;
+  --from: 30%;
+  --span: 38%;
+  --size: 0.63;
+
+  view-timeline: --gate block;
+}
+
+.stage {
+  position: relative;
+  flex-grow: 1;
+  min-height: 352px;
+  overflow: clip;
+  perspective: 1400px;
+}
+
+.tilt,
+.turn,
+.leaf,
+.sheet,
+.stack,
+.hinge {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.tilt {
+  top: 50%;
+  left: 50%;
+  transform: translateY(-14px) scale(var(--size)) rotateX(-13deg);
+}
+
+.turn {
+  rotate: y -30deg;
+}
+
+.stack > svg,
+.board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/*
+ * Độ dày: mỗi lớp nhô ra trước lớp sau 4px, các lớp trong tối hơn mặt trước. Từng món đổi màu bằng
+ * --side (cạnh), --base (lớp áp chót: mặt tấm dưới hoa văn nổi), --front (lớp cuối).
+ */
+.stack > svg {
+  --face: var(--side, var(--color-ink-muted));
+
+  transform: translateZ(calc(var(--layer, 0) * 4px));
+}
+
+.stack > svg:nth-child(2) {
+  --layer: 1;
+}
+
+.stack > svg:nth-child(3) {
+  --layer: 2;
+}
+
+.stack > svg:nth-child(4) {
+  --layer: 3;
+}
+
+.stack > svg:nth-last-child(2) {
+  --face: var(--base, var(--side, var(--color-ink-muted)));
+}
+
+.stack > svg:last-child {
+  --face: var(--front, var(--color-line-strong));
+}
+
+/* Tông thép phẳng, không chuyển màu: cùng cách tô với logo khối thép */
+.face {
+  fill: var(--face);
+  stroke: var(--edge, var(--color-ink-muted));
+  stroke-width: 1;
+}
+
+.lit {
+  fill: var(--lit, var(--color-ground));
+}
+
+.mid {
+  fill: var(--mid, var(--color-line-strong));
+}
+
+.shade {
+  fill: var(--shade, var(--color-on-ink-faint));
+}
+
+.cap {
+  fill: var(--lit, var(--color-line));
+  stroke: var(--color-ink-muted);
+}
+
+.heart {
+  fill: var(--color-accent);
+}
+
+.crease {
+  stroke: var(--color-line-strong);
+  stroke-width: 1.5;
+}
+
+.floor {
+  position: absolute;
+  top: 25px;
+  left: -200px;
+  width: 540px;
+  height: 400px;
+  border-radius: var(--radius-card);
+  background: var(--color-ink-line);
+  transform: rotateX(90deg);
+}
+
+.jamb {
+  --side: var(--color-ink);
+  --front: var(--color-ink-soft);
+
+  top: -225px;
+  left: -150px;
+  width: 300px;
+  height: 450px;
+  transform: translateZ(-8px);
+}
+
+.leaf {
+  top: -199px;
+  left: -124px;
+  width: 248px;
+  height: 420px;
+  transform-origin: 0 50%;
+}
+
+.frame,
+.sheet,
+.sheet > .stack {
+  inset: 0;
+}
+
+.sheet {
+  --front: var(--color-on-ink-faint);
+
+  transform: translateZ(-22px);
+}
+
+.ridges {
+  --front: var(--ridge, var(--color-line));
+
+  transform: translateZ(4px);
+}
+
+.panel {
+  --base: var(--color-line);
+
+  left: 22px;
+  width: 204px;
+}
+
+.upper {
+  top: 22px;
+  height: 228px;
+}
+
+.lower {
+  top: 272px;
+  height: 126px;
+}
+
+.hinge {
+  left: -160px;
+  width: 36px;
+  height: 100px;
+  transform: translateZ(16px);
+}
+
+.high-spot {
+  top: -160px;
+}
+
+.low-spot {
+  top: 80px;
+}
+
+/* Hình tròn xoay nhìn từ hướng nào cũng như nhau: tấm phẳng luôn quay mặt về người xem */
+.board {
+  rotate: y 30deg;
+}
+
+.hinge > .board {
+  height: 52px;
+}
+
+.hinge > .foot {
+  top: 48px;
+}
+
+.plate {
+  top: 158px;
+  left: 180px;
+  width: 130px;
+  height: 130px;
+  transform: translateZ(50px) rotateX(90deg);
+}
+
+.post {
+  top: -36px;
+  left: 223px;
+  width: 44px;
+  height: 250px;
+  transform: translateZ(50px);
+}
+
+.part {
+  position: relative;
+}
+
+/* Vạch của từng nhóm: nền là vạch mờ, phần vàng chạy đầy khi món đó rời cửa */
+.part::before,
+.part::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--color-ink-line);
+  content: "";
+}
+
+.part::after {
+  background: var(--color-accent);
+  transform-origin: 0 50%;
+}
+
+/* Rê chuột hay dừng bàn phím ở link nhóm nào thì món đó trên cửa ngả vàng */
+.scene:has([data-part="pano"] a:is(:hover, :focus-visible)) .panel {
+  --base: var(--color-accent);
+}
+
+.scene:has([data-part="ton"] a:is(:hover, :focus-visible)) .sheet {
+  --front: var(--color-accent-strong);
+  --ridge: var(--color-accent);
+}
+
+.scene:has([data-part="mam-cau-thang"] a:is(:hover, :focus-visible)) .plate {
+  --front: var(--color-accent);
+}
+
+.scene:has([data-part="ban-le"] a:is(:hover, :focus-visible)) .hinge {
+  --mid: var(--color-accent);
+  --shade: var(--color-accent-strong);
+}
+
+@media (width >= 1024px) {
+  .scene {
+    --size: 0.78;
+  }
+
+  .stage {
+    min-height: 500px;
+  }
+}
+
+@media (width >= 1280px) {
+  .scene {
+    --size: 0.92;
+  }
+}
+
+@media (width >= 1280px) and (height >= 860px) {
+  .scene {
+    --size: 1.1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .leaf {
+    animation: close 1200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Máy tính, màn đủ cao: hero đứng yên thêm 560px cuộn để xem cửa tháo rời */
+    @media (width >= 1024px) and (height >= 720px) {
+      .track::after {
+        display: block;
+        height: 560px;
+        content: "";
+      }
+
+      .pin {
+        position: sticky;
+        top: 16px;
+        min-height: min(100svh - 32px, 960px);
+      }
+
+      .scene {
+        --timeline: scroll(root block);
+        --range: ;
+        --from: 40px;
+        --span: 600px;
+      }
+    }
+
+    .turn,
+    .board,
+    .upper,
+    .lower,
+    .hinge,
+    .barrel,
+    .sheet,
+    .plate,
+    .post,
+    .part::after {
+      --start: calc(var(--from) + var(--span) * 0.22 * var(--step, 0));
+
+      animation: apart linear both;
+      animation-timeline: var(--timeline);
+      animation-range: var(--range) var(--start) var(--range) calc(var(--start) + var(--span) * 0.34);
+    }
+
+    .turn {
+      animation-name: turn;
+      animation-range-end: var(--range) calc(var(--from) + var(--span));
+    }
+
+    .board {
+      animation-name: face;
+      animation-range-end: var(--range) calc(var(--from) + var(--span));
+    }
+
+    .upper {
+      --apart: 0 -14px 120px;
+    }
+
+    .lower {
+      --apart: 0 12px 90px;
+    }
+
+    .hinge,
+    .part:nth-child(2) {
+      --step: 1;
+    }
+
+    .hinge {
+      --apart: -130px 0 40px;
+    }
+
+    /* Cối trên nhấc khỏi cối dưới, vẫn quay mặt về người xem */
+    .hinge > .barrel {
+      animation-name: face, apart;
+      animation-range:
+        var(--range) var(--from) var(--range) calc(var(--from) + var(--span)),
+        var(--range) var(--start) var(--range) calc(var(--start) + var(--span) * 0.34);
+
+      --apart: 0 -34px 0;
+    }
+
+    .sheet {
+      --step: 2;
+      --apart: 20px -6px -150px;
+    }
+
+    .part:nth-child(3) {
+      --step: 2;
+    }
+
+    .plate,
+    .post,
+    .part:nth-child(4) {
+      --step: 3;
+    }
+
+    .plate {
+      --apart: 8px 0 24px;
+    }
+
+    .post {
+      animation-name: face, apart;
+      animation-range:
+        var(--range) var(--from) var(--range) calc(var(--from) + var(--span)),
+        var(--range) var(--start) var(--range) calc(var(--start) + var(--span) * 0.34);
+
+      --apart: 8px -72px 24px;
+    }
+
+    .part::after {
+      animation-name: fill;
+    }
+  }
+}
+
+@keyframes close {
+  from {
+    transform: rotateY(-74deg);
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: y -48deg;
+  }
+}
+
+@keyframes face {
+  to {
+    rotate: y 48deg;
+  }
+}
+
+@keyframes apart {
+  to {
+    translate: var(--apart);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}

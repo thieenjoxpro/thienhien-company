@@ -227,3 +227,14 @@ Yêu cầu gốc là prompt "Tối ưu màn Bán hàng cho người lớn tuổi
 162. **Lỗi có từ trước, sửa luôn**: số điện thoại hoặc tên người nghe máy sai ở trang Thông tin xưởng làm form không lưu mà không báo gì; giờ báo ngay tại ô của đúng người đó.
 163. **`rules/button-verbs.json`** thêm động từ "sửa". `Button`, `Input` cỡ lớn (`xl`, `sale`, `big`) của trang khách không còn được trang quản lý dùng; để lại, dọn ở lần sửa trang khách kế tiếp.
 164. **Đầu trang, menu, thanh lưu dính theo màn hình và thẻ có bóng nhẹ**, khác luật chung cấm `sticky` và `shadow-*`. Chỉ có qua các utility đặt tên trong `apps/admin/src/app/globals.css` (`head-bar`, `side-rail`, `bar-save`, `lift-card`, `lift-footer`); ESLint vẫn chặn viết thẳng class gốc trong component.
+
+## Trang chủ 3D (25/12/2026)
+
+Chủ dự án yêu cầu tìm web xây dựng, trang trí, thiết kế có 3D và motion graphic mượt rồi đưa lên trang chủ của khách. Đã mở xem: Q Industrial (vật 3D xoay theo cuộn), Armory (tách rời từng bộ phận), Edelstahlschlosserei (xưởng cơ khí, vật thép cạnh chữ và nút), Métaltek (mặt cắt tấm tôn nhiều lớp). Chỉ lấy cách kể, không lấy hình, chữ hay mã.
+
+165. **Hero là cánh cửa sắt 3D** (`GateScene`, `GateArt`, `GateScene.module.css`) thay ô ảnh kho hàng: ráp từ đúng bốn nhóm hàng, mở trang thì cửa khép lại, cuộn thì tháo rời theo thứ tự pano, bản lề, tôn, mâm. Mỗi món có link nhóm hàng với vạch vàng chạy đầy theo; rê chuột vào link thì món đó ngả vàng. Ảnh kho hàng vẫn hiện ở khối "Ghé xưởng" và trang giới thiệu; ghi chú ảnh ở trang quản lý sửa theo.
+166. **Làm bằng CSS thuần** (`preserve-3d`, scroll-driven animation), không WebGL, không thư viện: các web mẫu chạy canvas, video hoặc GSAP, trong khi trang chủ có trần JS 168 KiB và luật cấm thư viện chuyển động. Độ dày của thép là cùng một hình SVG chồng nhiều lớp, tô mặt phẳng ba tông như logo khối thép.
+167. **Hình học và chuyển động của cảnh nằm trong CSS module riêng**, khác luật "mọi chuyển động ở `globals.css`": khoảng 400 dòng chỉ trang chủ dùng, `globals.css` thì trang nào cũng tải, kể cả trang quản lý. `position: sticky` của hero cũng nằm ở đó.
+168. **Hero đứng yên thêm 560px cuộn** trên máy tính cao từ 720px để xem cửa tháo rời; chữ và hai nút vẫn trong màn hình. Điện thoại không giữ hero lại, cửa tháo rời trong lúc cảnh trôi qua, nên trang không dài thêm vì hiệu ứng. Bật giảm chuyển động hoặc trình duyệt chưa có scroll-driven animation thì cửa đứng yên, ráp nguyên.
+169. **Lỗi có từ mục 87**: ảnh trong `m-reveal` chưa bao giờ mờ dần, vì `view()` đặt trên ảnh đo theo ô ảnh `overflow: hidden` chứ không theo trang. Giờ ảnh dùng mốc cuộn của khối (`--reveal`) và dựng đứng dần lên trong không gian 3D.
+170. **Thêm `m-draw`** (vạch vàng dưới tiêu đề khối kéo dài) và **`m-flip`** (ô số của ba bước hỏi giá lật lên); `m-zoom` nghiêng ảnh theo phối cảnh khi rê chuột. Chữ, link và nút không bị xoay hay đổi độ mờ, để tương phản và vùng chạm 44px luôn đúng.

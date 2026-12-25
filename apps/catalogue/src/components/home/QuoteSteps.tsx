@@ -21,7 +21,7 @@ export function QuoteSteps() {
         </div>
         <ol className="grid grow gap-4 md:grid-cols-3">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="flex flex-col gap-2 rounded-card border border-line bg-ground p-5">
+            <li key={step.title} className="m-flip flex flex-col gap-2 rounded-card border border-line bg-ground p-5">
               <span aria-hidden className="flex size-10 items-center justify-center rounded-tag bg-accent font-display text-h3 text-on-accent">
                 {index + 1}
               </span>

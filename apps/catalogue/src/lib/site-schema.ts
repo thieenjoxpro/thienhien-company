@@ -16,7 +16,7 @@ export const SiteDataSchema = z.object({
   zaloRetail: text, // null: dùng chung zaloWholesale
   // Ảnh xưởng trong public/workshop (mục 4.3); null thì khối dùng ảnh đó không render ảnh hoặc bị bỏ
   photos: z.object({
-    warehouse: PhotoSchema, // kho hàng hoặc hàng xếp chồng, 4:5, cho hero
+    warehouse: PhotoSchema, // kho hàng hoặc hàng xếp chồng, cho khối Ghé xưởng và trang giới thiệu
     workshop: PhotoSchema, // máy dập đang chạy, 3:2
     storefront: PhotoSchema, // mặt tiền xưởng
   }),
