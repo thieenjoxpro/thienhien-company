@@ -28,6 +28,16 @@ export function SearchBox({ value, onChange }: { value: string; onChange: (q: st
     if (node && node.value !== value && document.activeElement !== node) node.value = value;
   }, [value]);
 
+  // Nghe thẳng sự kiện của trình duyệt chứ không dùng onChange: từ lúc view transition bắt đầu tới lúc đổi DOM
+  // (lưới hiện ra, lưới lọc lại), React tắt mọi sự kiện của nó nên chữ gõ đúng lúc đó sẽ mất.
+  useEffect(() => {
+    const node = input.current;
+    if (!node) return;
+    const read = () => setText(node.value);
+    node.addEventListener("input", read);
+    return () => node.removeEventListener("input", read);
+  }, []);
+
   useEffect(() => {
     if (text === value) return;
     const timer = window.setTimeout(() => onChange(text), DELAY);
@@ -42,7 +52,6 @@ export function SearchBox({ value, onChange }: { value: string; onChange: (q: st
       name="q"
       autoComplete="off"
       defaultValue={value}
-      onChange={(event) => setText(event.target.value)}
     />
   );
 }
