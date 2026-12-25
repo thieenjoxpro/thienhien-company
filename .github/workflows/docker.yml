@@ -4,7 +4,7 @@ name: Docker
 
 on:
   pull_request:
-    paths: [Dockerfile, docker-compose.yml, Caddyfile, .dockerignore, pnpm-lock.yaml, "apps/*/next.config.ts", "apps/admin/src/lib/server/**", "scripts/**", .github/workflows/docker.yml]
+    paths: [Dockerfile, docker-compose.yml, Caddyfile, .dockerignore, pnpm-lock.yaml, "apps/*/next.config.ts", "apps/admin/src/lib/server/**", "scripts/**", .github/workflows/docker.yml, .github/compose.ci.yml]
   push:
     branches: [main]
   workflow_dispatch:
@@ -13,6 +13,10 @@ jobs:
   thu-khoi:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      COMPOSE_FILE: docker-compose.yml:.github/compose.ci.yml
+      SITE: https://localhost:18443
+      ADMIN: https://quanly.localhost:18443
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
