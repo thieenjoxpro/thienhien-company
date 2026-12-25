@@ -16,13 +16,11 @@ export interface Db {
   close(): Promise<void>;
 }
 
-const CONTENT_SCHEMA = `
-CREATE TABLE IF NOT EXISTS content (
+const CONTENT_SCHEMA = `CREATE TABLE IF NOT EXISTS content (
   name text PRIMARY KEY,
   data jsonb NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
-);
-`;
+)`;
 
 /** Dữ liệu ban đầu của database mới: đúng các file JSON đi kèm bản build. */
 const SEED: Record<string, unknown> = {
@@ -71,11 +69,8 @@ async function connectPglite(url: string): Promise<Db> {
 
 type Env = Record<string, string | undefined>;
 
-/** Phần thêm của từng ứng dụng: bảng riêng và việc cần làm một lần sau khi tạo bảng. */
-interface Extension {
-  schema: string;
-  setup: (tx: Pick<Db, "query">, env: Env) => Promise<void>;
-}
+/** Phần thêm của từng ứng dụng, chạy trong cùng transaction sau bảng nội dung: tạo bảng riêng, đổi bảng, tài khoản đầu tiên. */
+export type Setup = (tx: Pick<Db, "query">, env: Env) => Promise<void>;
 
 const LOCK = 4310;
 
@@ -83,31 +78,30 @@ const LOCK = 4310;
  * Tạo bảng và nạp dữ liệu ban đầu. Hai ứng dụng có thể khởi động cùng lúc trên database mới: khoá trong
  * transaction để chúng lần lượt chạy, vì CREATE TABLE IF NOT EXISTS song song vẫn có thể báo trùng.
  */
-export async function prepare(db: Db, extension?: Extension, env: Env = process.env): Promise<void> {
+export async function prepare(db: Db, setup?: Setup, env: Env = process.env): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.query(`SELECT pg_advisory_xact_lock(${LOCK})`);
-    const statements = `${CONTENT_SCHEMA};${extension?.schema ?? ""}`.split(";").map((s) => s.trim());
-    for (const statement of statements.filter(Boolean)) await tx.query(statement);
+    await tx.query(CONTENT_SCHEMA);
     for (const [name, data] of Object.entries(SEED)) {
       await tx.query("INSERT INTO content (name, data) VALUES ($1, $2::jsonb) ON CONFLICT (name) DO NOTHING", [name, JSON.stringify(data)]);
     }
-    await extension?.setup(tx, env);
+    await setup?.(tx, env);
   });
 }
 
-export async function connect(url: string, extension?: Extension): Promise<Db> {
+export async function connect(url: string, setup?: Setup): Promise<Db> {
   const db = url.startsWith("pglite://") ? await connectPglite(url) : await connectPostgres(url);
-  await prepare(db, extension);
+  await prepare(db, setup);
   return db;
 }
 
 // Một kết nối cho cả tiến trình; để trên globalThis vì Next có thể nạp module này ở nhiều bundle.
 const shared = globalThis as { __thDb?: Promise<Db> };
 
-export function getDb(extension?: Extension): Promise<Db> {
+export function getDb(setup?: Setup): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("Chế độ máy chủ cần DATABASE_URL");
-  shared.__thDb ??= connect(url, extension).catch((error) => {
+  shared.__thDb ??= connect(url, setup).catch((error) => {
     delete shared.__thDb; // lần gọi sau thử lại, không giữ kết nối hỏng
     throw error;
   });

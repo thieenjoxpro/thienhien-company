@@ -9,6 +9,9 @@ const adminEnabled = () => serverMode() || process.env.NODE_ENV === "development
 
 const signedIn = async () => !serverMode() || (await (await import("@/lib/server/session")).currentAdmin()) !== null;
 
+/** Cho route handler: không đủ quyền thì trả 401, không chuyển trang. */
+export const adminAllowed = async (): Promise<boolean> => adminEnabled() && (await signedIn());
+
 /** Cho page và layout: trang quản lý tắt thì 404, chưa đăng nhập thì sang trang đăng nhập. */
 export async function requireAdmin(): Promise<void> {
   if (!adminEnabled()) notFound();

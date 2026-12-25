@@ -1,82 +1,82 @@
+import { formatNumber, normalizeVietnamese } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin/guard";
-import { Notice, noticeFrom } from "@/components/admin/Notice";
+import { FilterField, FilterForm, filterBox } from "@/components/crm/FilterForm";
+import { PageHead } from "@/components/crm/PageHead";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { StockRow } from "@/components/sales/StockRow";
 import { Button } from "catalogue/ui/Button";
-import { formatPrice } from "@thien-hien/shared";
+import { requireAdmin } from "@/lib/admin/guard";
 import { loadProducts } from "@/lib/admin/repo";
-import { dateTimeVN } from "@/lib/sales/dates";
-import { stockReceiptCode } from "@/lib/sales/stock-receipt";
+import { shortage, stockLevels, stockStatus } from "@/lib/sales/stock-status";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { stockMap } from "@/lib/server/sales/stock";
-import { listStockReceipts } from "@/lib/server/sales/stock-receipts";
+import { minimumMap } from "@/lib/server/sales/stock-moves";
 
 export const metadata: Metadata = { title: "Kho" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-// Tồn kho theo mặt hàng của catalogue. Nhập hàng thì ghi phiếu nhập; bán tự trừ, huỷ đơn cộng lại; đếm kho xong thì đặt lại số ở đây.
+// Tồn kho tính từ lịch sử: nhập cộng, bán trừ, huỷ đơn trả lại, đếm kho ghi phần chênh.
 export default async function StockPage({ searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
-  const [products, stock, receipts] = await Promise.all([loadProducts(), stockMap(), listStockReceipts(10)]);
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q : "";
+  const onlyShort = params.loc === "thieu";
+  const [products, stock, minimums] = await Promise.all([loadProducts(), stockMap(), minimumMap()]);
+  const levels = stockLevels(products, stock, minimums);
+  const needle = normalizeVietnamese(q);
+  const shown = levels.filter((s) => (!onlyShort || shortage(s) > 0) && normalizeVietnamese(`${s.sku} ${s.name}`).includes(needle));
+  const shortCount = levels.filter((s) => shortage(s) > 0).length;
   return (
-    <div className="flex flex-col gap-6 text-sale">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="text-h2">Kho</h1>
+    <div className="flex flex-col gap-8 text-sale">
+      <PageHead title="Kho" >
         <Button variant="dark" size="sale" asChild>
-          <Link href="/kho/nhap">Nhập hàng vào kho</Link>
+          <Link href="/kho/nhap">Nhập kho</Link>
         </Button>
-      </div>
-      <Notice text={await noticeFrom(searchParams)} />
-      <p className="max-w-prose">
-        Hàng về thì bấm &ldquo;Nhập hàng vào kho&rdquo;, số tồn tự cộng. Bán hàng tự trừ, huỷ đơn thì cộng lại. Đếm kho thấy lệch thì sửa số tồn rồi bấm lưu ở dòng đó.
-      </p>
-
-      <section aria-labelledby="kho-phieu" className="flex flex-col gap-3">
-        <h2 id="kho-phieu" className="text-sale-lg font-semibold">
-          Phiếu nhập gần đây
-        </h2>
-        {receipts.length ? (
-          <ul className="flex flex-col">
-            {receipts.map((r) => (
-              <li key={r.id} className="border-b border-line">
-                <Link href={`/kho/phieu-nhap/${r.id}`} className="flex min-h-14 flex-col gap-1 py-3 hover:bg-surface sm:flex-row sm:items-center sm:justify-between">
+        <Button variant="outline" size="sale" asChild>
+          <Link href="/kho/phieu-nhap">Xem phiếu nhập</Link>
+        </Button>
+      </PageHead>
+      <FilterForm>
+        <FilterField id="tim-kho" label="Tìm theo mã hoặc tên">
+          <input id="tim-kho" name="q" type="search" defaultValue={q} className={filterBox} />
+        </FilterField>
+        <FilterField id="loc-kho" label="Tình trạng">
+          <select id="loc-kho" name="loc" defaultValue={onlyShort ? "thieu" : ""} className={filterBox}>
+            <option value="">Tất cả</option>
+            <option value="thieu">Cần làm thêm ({shortCount})</option>
+          </select>
+        </FilterField>
+      </FilterForm>
+      {shown.length ? (
+        <ul className="flex flex-col border-t border-line">
+          {shown.map((s) => {
+            const status = stockStatus(s);
+            return (
+              <li key={s.sku} className="border-b border-line">
+                <Link href={`/kho/mat-hang/${encodeURIComponent(s.sku)}`} className="flex min-h-16 items-center justify-between gap-4 py-3 hover:bg-surface">
                   <span>
-                    <span className="font-semibold">{stockReceiptCode(r.id)}</span> · {dateTimeVN(r.createdAt)}
-                    {r.supplier ? ` · ${r.supplier}` : ""}
-                    {r.cancelled ? <span className="font-semibold text-danger"> · Đã huỷ</span> : null}
+                    <span className="block font-semibold">{s.name}</span>
+                    <span className="text-ink-soft">
+                      {s.sku}
+                      {s.minimum > 0 ? ` · giữ ít nhất ${formatNumber(s.minimum)} ${s.unit}` : ""}
+                    </span>
                   </span>
-                  <span className="font-semibold tabular-nums">
-                    {r.lineCount} mặt hàng{r.total ? ` · ${formatPrice(r.total)}` : ""}
+                  <span className="shrink-0 text-end tabular-nums">
+                    <span className={status === "du" ? "block font-semibold" : "block font-semibold text-danger"}>
+                      {formatNumber(s.quantity)} {s.unit}
+                    </span>
+                    {status === "du" ? null : <span className="text-danger">{status === "am" ? "Bán vượt tồn" : `Cần thêm ${formatNumber(shortage(s))}`}</span>}
                   </span>
                 </Link>
               </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Chưa có phiếu nhập nào.</p>
-        )}
-      </section>
-
-      <section aria-labelledby="kho-ton" className="flex flex-col gap-3">
-        <h2 id="kho-ton" className="text-sale-lg font-semibold">
-          Số tồn từng mặt hàng
-        </h2>
-        {products.length ? (
-          <ul className="flex flex-col">
-            {products
-              .toSorted((a, b) => a.name.localeCompare(b.name, "vi"))
-              .map((p) => (
-                <StockRow key={p.sku} sku={p.sku} name={p.name} unit={p.unit} quantity={stock[p.sku] ?? 0} />
-              ))}
-          </ul>
-        ) : (
-          <p>Chưa có mặt hàng nào. Thêm ở trang Sản phẩm.</p>
-        )}
-      </section>
+            );
+          })}
+        </ul>
+      ) : (
+        <p>{levels.length ? "Không có mặt hàng nào khớp bộ lọc." : "Chưa có mặt hàng nào. Thêm ở trang Sản phẩm."}</p>
+      )}
     </div>
   );
 }

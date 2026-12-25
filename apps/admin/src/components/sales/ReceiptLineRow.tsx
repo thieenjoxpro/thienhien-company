@@ -13,6 +13,8 @@ interface RowProps {
   index: number;
   line: SaleLine;
   product: SaleProduct | undefined;
+  /** Chỉ hàng mua về mới có ô giá nhập. */
+  withCost: boolean;
   lastCost: number | undefined;
   errors: ReceiptErrors;
   onChange: (patch: Partial<SaleLine>) => void;
@@ -20,7 +22,7 @@ interface RowProps {
 }
 
 /** Một dòng của phiếu nhập: số lượng nhập (kèm tồn trước, sau), giá nhập không bắt buộc. */
-export function ReceiptLineRow({ index, line, product, lastCost, errors, onChange, onRemove }: RowProps) {
+export function ReceiptLineRow({ index, line, product, withCost, lastCost, errors, onChange, onRemove }: RowProps) {
   const id = useId();
   const quantity = parseQuantity(line.quantity);
   const quantityError = errors[`line-${index}-quantity`];
@@ -61,14 +63,16 @@ export function ReceiptLineRow({ index, line, product, lastCost, errors, onChang
             </p>
           ) : null}
         </div>
-        <MoneyInput
-          label="Giá nhập mỗi đơn vị"
-          value={line.price}
-          onChange={(price) => onChange({ price })}
-          error={errors[`line-${index}-cost`]}
-          words={false}
-          hint={lastCost !== undefined ? `Lần trước nhập: ${formatPrice(lastCost)}` : "Không biết giá thì để trống."}
-        />
+        {withCost ? (
+          <MoneyInput
+            label="Giá nhập mỗi đơn vị"
+            value={line.price}
+            onChange={(price) => onChange({ price })}
+            error={errors[`line-${index}-cost`]}
+            words={false}
+            hint={lastCost !== undefined ? `Lần trước nhập: ${formatPrice(lastCost)}` : "Không biết giá thì để trống."}
+          />
+        ) : null}
       </div>
     </li>
   );

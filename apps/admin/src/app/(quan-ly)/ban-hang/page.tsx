@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { SaleScreen } from "@/components/sales/SaleScreen";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { loadProducts } from "@/lib/admin/repo";
-import type { SaleState } from "@/lib/sales/sale-state";
+import { emptySale, type SaleState } from "@/lib/sales/sale-state";
 import { moneyText, quantityText } from "@/lib/sales/money";
 import { suggestPrice, type SaleCustomer, type SaleProduct } from "@/lib/sales/types";
 import { frequentCustomerIds, listCustomers, salesEnabled } from "@/lib/server/sales/customers";
@@ -41,11 +41,15 @@ export default async function SalePage({ searchParams }: Props) {
         frequent={frequentIds.flatMap((id) => byId.get(id) ?? [])}
         top={topProducts}
         user={user}
-        initial={await fromOrder(params.tu, bySku)}
+        initial={(await fromOrder(params.tu, bySku)) ?? forCustomer(byId.get(Number(params.khach)))}
       />
     </>
   );
 }
+
+/** "Bán cho khách này" ở trang khách: chọn sẵn khách, đơn trống. */
+const forCustomer = (customer: SaleCustomer | undefined): SaleState | null =>
+  customer ? { ...emptySale, customerId: customer.id, paidMode: customer.kind === "le" ? "full" : "none" } : null;
 
 /** "Tạo lại từ đơn": cùng khách, cùng hàng và số lượng, giá theo giá gợi ý hiện tại. */
 async function fromOrder(param: string | string[] | undefined, bySku: Map<string, SaleProduct>): Promise<SaleState | null> {

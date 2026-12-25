@@ -5,6 +5,7 @@ import { getDb } from "../db";
 import { debtOf, getCustomer, type Customer } from "./customers";
 import { iso } from "./sql";
 import { stockMap } from "./stock";
+import { addMove } from "./stock-moves";
 
 export type CreateResult = { ok: true; id: number; warnings: string[] } | { ok: false; errors: OrderErrors };
 
@@ -47,18 +48,16 @@ export async function createOrder(input: OrderInput, products: Product[], user: 
         "INSERT INTO order_items (order_id, line, sku, name, unit, quantity, unit_price, amount) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
         [orderId, i + 1, line.sku, product.name, product.unit, line.quantity, line.unitPrice, Math.round(line.quantity * line.unitPrice)],
       );
-      await tx.query(
-        "INSERT INTO stock (sku, quantity) VALUES ($1, -$2::numeric) ON CONFLICT (sku) DO UPDATE SET quantity = stock.quantity - $2::numeric, updated_at = now()",
-        [line.sku, line.quantity],
-      );
+      await addMove(tx, { sku: line.sku, quantity: -line.quantity, kind: "ban", orderId, user, at: createdAt });
     }
     if (input.paid > 0) {
-      await tx.query("INSERT INTO payments (customer_id, order_id, amount, note, created_at) VALUES ($1, $2, $3, $4, $5)", [
+      await tx.query("INSERT INTO payments (customer_id, order_id, amount, note, created_at, created_by) VALUES ($1, $2, $3, $4, $5, $6)", [
         customer.id,
         orderId,
         input.paid,
         "Trả khi mua",
         createdAt,
+        user,
       ]);
     }
     return orderId;
@@ -86,6 +85,8 @@ export interface OrderDetail {
   note: string | null;
   createdBy: string | null;
   cancelledAt: string | null;
+  cancelledBy: string | null;
+  invoiceWanted: boolean;
   customer: Customer;
   lines: OrderLine[];
   /** Nợ trước đơn này (chỉ tính phát sinh trước created_at của đơn). */
@@ -97,7 +98,8 @@ export async function getOrder(id: number): Promise<OrderDetail | null> {
   const db = await getDb();
   const [row] = await db.query<Record<string, unknown>>(
     `SELECT o.id, o.created_at AS "createdAt", o.subtotal::float8 AS subtotal, o.discount::float8 AS discount, o.total::float8 AS total,
-       o.paid::float8 AS paid, o.note, o.created_by AS "createdBy", o.cancelled_at AS "cancelledAt", o.customer_id AS "customerId"
+       o.paid::float8 AS paid, o.note, o.created_by AS "createdBy", o.cancelled_at AS "cancelledAt", o.cancelled_by AS "cancelledBy",
+       o.invoice_wanted AS "invoiceWanted", o.customer_id AS "customerId"
      FROM orders o WHERE o.id = $1`,
     [id],
   );
@@ -120,6 +122,8 @@ export async function getOrder(id: number): Promise<OrderDetail | null> {
     note: (row.note as string | null) ?? null,
     createdBy: (row.createdBy as string | null) ?? null,
     cancelledAt: iso(row.cancelledAt),
+    cancelledBy: (row.cancelledBy as string | null) ?? null,
+    invoiceWanted: Boolean(row.invoiceWanted),
     customer,
     lines,
     debtBefore: await debtOf(customer.id, createdAt, db),
@@ -127,15 +131,11 @@ export async function getOrder(id: number): Promise<OrderDetail | null> {
 }
 
 /** Huỷ đơn: giữ lại để tra, không tính vào nợ, trả hàng về kho. Đã huỷ rồi thì thôi. */
-export async function cancelOrder(id: number): Promise<boolean> {
+export async function cancelOrder(id: number, user: string | null = null): Promise<boolean> {
   return (await getDb()).transaction(async (tx) => {
-    const [row] = await tx.query<{ id: number }>("UPDATE orders SET cancelled_at = now() WHERE id = $1 AND cancelled_at IS NULL RETURNING id", [id]);
+    const [row] = await tx.query<{ id: number }>("UPDATE orders SET cancelled_at = now(), cancelled_by = $2 WHERE id = $1 AND cancelled_at IS NULL RETURNING id", [id, user]);
     if (!row) return false;
-    await tx.query(
-      `UPDATE stock s SET quantity = s.quantity + i.quantity, updated_at = now()
-       FROM (SELECT sku, sum(quantity) AS quantity FROM order_items WHERE order_id = $1 GROUP BY sku) i WHERE s.sku = i.sku`,
-      [id],
-    );
+    await tx.query("INSERT INTO stock_moves (sku, quantity, kind, order_id, created_by) SELECT sku, quantity, 'huy-don', order_id, $2::text FROM order_items WHERE order_id = $1 ORDER BY line", [id, user]);
     return true;
   });
 }

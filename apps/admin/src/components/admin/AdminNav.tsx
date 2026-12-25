@@ -9,12 +9,15 @@ import { BRAND } from "@/lib/brand";
 
 const GROUPS = [
   {
-    title: "Bán hàng",
+    title: "Xưởng",
     links: [
+      { href: "/", label: "Tổng quan" },
       { href: "/ban-hang", label: "Bán hàng" },
       { href: "/don-hang", label: "Đơn hàng" },
       { href: "/khach-hang", label: "Khách hàng" },
+      { href: "/cong-no", label: "Công nợ" },
       { href: "/kho", label: "Kho" },
+      { href: "/hoa-don", label: "Hoá đơn" },
     ],
   },
   {
@@ -65,7 +68,7 @@ export function AdminNav({ children }: { children: ReactNode }) {
                       href={link.href}
                       onClick={() => setOpen(false)}
                       aria-current={active(link.href) ? "page" : undefined}
-                      className={cn("flex min-h-11 items-center rounded-btn px-3", active(link.href) ? "bg-ink font-semibold text-on-ink" : "hover:bg-line")}
+                      className={cn("flex min-h-11 items-center rounded-btn px-3 text-sale", active(link.href) ? "bg-ink font-semibold text-on-ink" : "hover:bg-line")}
                     >
                       {link.label}
                     </Link>

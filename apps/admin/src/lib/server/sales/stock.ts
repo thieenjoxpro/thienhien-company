@@ -4,20 +4,8 @@ import { getDb } from "../db";
 import { debtOf } from "./customers";
 
 export async function stockMap(): Promise<Record<string, number>> {
-  const rows = await (await getDb()).query<{ sku: string; quantity: number }>("SELECT sku, quantity::float8 AS quantity FROM stock");
+  const rows = await (await getDb()).query<{ sku: string; quantity: number }>("SELECT sku, sum(quantity)::float8 AS quantity FROM stock_moves GROUP BY sku");
   return Object.fromEntries(rows.map((r) => [r.sku, r.quantity]));
-}
-
-/** Đặt lại số tồn sau khi đếm kho; số đổi thì ghi một lần đếm (trước, sau) vào lịch sử của mặt hàng. */
-export async function setStock(sku: string, quantity: number, user: string | null = null): Promise<void> {
-  await (await getDb()).transaction(async (tx) => {
-    await tx.query("INSERT INTO stock (sku, quantity) VALUES ($1, 0) ON CONFLICT (sku) DO NOTHING", [sku]);
-    const [row] = await tx.query<{ quantity: number }>("SELECT quantity::float8 AS quantity FROM stock WHERE sku = $1 FOR UPDATE", [sku]);
-    const before = row?.quantity ?? 0;
-    if (before === quantity) return;
-    await tx.query("UPDATE stock SET quantity = $2, updated_at = now() WHERE sku = $1", [sku, quantity]);
-    await tx.query("INSERT INTO stock_counts (sku, quantity_before, quantity_after, created_by) VALUES ($1, $2, $3, $4)", [sku, before, quantity, user]);
-  });
 }
 
 /** Mặt hàng bán chạy theo tổng số lượng 60 ngày gần đây. */

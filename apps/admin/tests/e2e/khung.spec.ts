@@ -6,7 +6,7 @@ test("khung trang quản lý: menu tới đủ các mục, mục đang mở đư
   await expectPageBasics(page);
   await page.screenshot({ path: `test-results/review/tong-quan-${info.project.name}.png`, fullPage: true });
   const nav = page.getByRole("navigation", { name: "Khu quản trị" });
-  for (const [label, path] of [["Đơn hàng", "/don-hang"], ["Kho", "/kho"], ["Sản phẩm", "/san-pham"], ["Danh mục", "/danh-muc"], ["Chính sách", "/chinh-sach"], ["Thông tin xưởng", "/xuong"]] as const) {
+  for (const [label, path] of [["Đơn hàng", "/don-hang"], ["Công nợ", "/cong-no"], ["Kho", "/kho"], ["Hoá đơn", "/hoa-don"], ["Sản phẩm", "/san-pham"], ["Danh mục", "/danh-muc"], ["Chính sách", "/chinh-sach"], ["Thông tin xưởng", "/xuong"]] as const) {
     if (info.project.name === "mobile") {
       await expect(nav).toBeHidden(); // bấm link xong menu tự đóng
       await page.getByRole("button", { name: "Mở menu" }).click();
@@ -36,7 +36,7 @@ test("ảnh sản phẩm của trang khách hiện được trên trang quản l
 
 test("chưa đăng nhập: mọi trang quản lý đưa về trang đăng nhập", async ({ playwright, baseURL }) => {
   const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, maxRedirects: 0 });
-  for (const path of ["/", "/san-pham", "/danh-muc", "/chinh-sach", "/xuong", "/ban-hang", "/don-hang", "/khach-hang", "/kho"]) {
+  for (const path of ["/", "/san-pham", "/danh-muc", "/chinh-sach", "/xuong", "/san-pham/nhap", "/ban-hang", "/don-hang", "/khach-hang", "/cong-no", "/kho", "/kho/nhap", "/kho/phieu-nhap", "/hoa-don"]) {
     const response = await anonymous.get(path);
     expect(response.status(), path).toBe(307);
     expect(response.headers().location, path).toBe("/dang-nhap");
