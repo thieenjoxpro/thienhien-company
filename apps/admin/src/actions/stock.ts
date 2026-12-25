@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { loadProducts } from "@/lib/admin/repo";
-import { parseQuantity } from "@/lib/sales/money";
-import type { ReceiptErrors, StockReceiptInput } from "@/lib/sales/stock-receipt";
+import { parseQuantity, quantityText } from "@/lib/sales/money";
+import { stockReceiptCode, type ReceiptErrors, type StockReceiptInput } from "@/lib/sales/stock-receipt";
+import { logAction } from "@/lib/server/audit";
 import { countStock, setMinimum } from "@/lib/server/sales/stock-moves";
 import { cancelStockReceipt, createStockReceipt } from "@/lib/server/sales/stock-receipts";
 import { assertSales } from "@/lib/server/sales/user";
@@ -26,14 +27,17 @@ export async function submitStockReceipt(input: StockReceiptInput): Promise<Subm
     lines: (Array.isArray(input.lines) ? input.lines : []).slice(0, 200).map((l) => ({ sku: String(l.sku), quantity: Number(l.quantity), unitCost: Number(l.unitCost) })),
   };
   const result = await createStockReceipt(clean, await loadProducts(), user);
-  if (result.ok) revalidatePath("/", "layout");
+  if (result.ok) {
+    await logAction("kho.nhap", { target: stockReceiptCode(result.id), detail: `${clean.lines.length} mặt hàng`, user });
+    revalidatePath("/", "layout");
+  }
   return result;
 }
 
 export async function cancelStockReceiptAction(formData: FormData): Promise<void> {
   const user = await assertSales();
   const id = Number(formData.get("id"));
-  if (Number.isInteger(id)) await cancelStockReceipt(id, user);
+  if (Number.isInteger(id) && (await cancelStockReceipt(id, user))) await logAction("kho.huy-nhap", { target: stockReceiptCode(id), user });
   revalidatePath("/", "layout");
   redirect(`/kho/phieu-nhap/${id}`);
 }
@@ -45,7 +49,8 @@ export async function countStockAction(_prev: FormState, formData: FormData): Pr
   const counted = parseQuantity(values.counted ?? "");
   if (!Number.isFinite(counted)) return failed({ counted: WRONG }, values);
   if (!(await loadProducts()).some((p) => p.sku === sku)) return failed({ counted: "Không thấy mặt hàng này." }, values);
-  await countStock(sku, counted, user);
+  const diff = await countStock(sku, counted, user);
+  await logAction("kho.dem", { target: sku, detail: `Đếm được ${quantityText(counted)}, chênh ${quantityText(diff)}`, user });
   revalidatePath("/", "layout");
   redirect(`${itemPath(sku)}?dem=1`);
 }

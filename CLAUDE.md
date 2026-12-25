@@ -38,5 +38,5 @@ Khi `DEMO.md` đã bị xoá thì xưởng đang dùng thật: hỏi trước kh
 
 - E2e của hai app phải chạy lần lượt, vì bước dọn dẹp của app này tắt cổng của app kia.
 - Test rớt chỉ được gọi là chập chờn sau khi chính nó cũng rớt trên `main`. Trước đó coi là lỗi của mình và tìm nguyên nhân.
-- Unit test và e2e dùng PGlite. Câu SQL khó (kiểu `jsonb`, mảng, khoá, `ON CONFLICT`) thì thử thêm với PostgreSQL thật bằng `docker compose`; trên máy Windows này Docker nằm trong WSL.
+- Unit test và e2e dùng PGlite. Câu SQL khó (kiểu `jsonb`, mảng, khoá, `ON CONFLICT`) thì thử thêm với PostgreSQL thật bằng `docker compose` (trên máy Windows này Docker nằm trong WSL), rồi chạy `pnpm --filter admin thu-khoi`.
 - Báo cáo nêu lệnh đã chạy và kết quả, và nói rõ phần nào chưa kiểm được.

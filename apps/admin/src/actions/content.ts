@@ -8,6 +8,7 @@ import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { assertAdmin } from "@/lib/admin/guard";
 import { upsert } from "@/lib/admin/product-form";
 import { loadCategories, loadPolicies, loadProducts, loadSite } from "@/lib/admin/repo";
+import { logAction } from "@/lib/server/audit";
 import type { SitePhotoSlot } from "catalogue/site-schema";
 
 const done = (path: string) => {
@@ -25,6 +26,7 @@ export async function saveCategory(_prev: FormState, formData: FormData): Promis
   const renamed = original ? renameCategory(products, categories, original, result.data.slug) : { products, categories };
   await writeData("categories.json", upsert(renamed.categories, result.data, (c) => c.slug === original));
   if (renamed.products !== products) await writeData("products.json", renamed.products);
+  await logAction("noi-dung.luu", { target: `Danh mục ${result.data.name}` });
   done(`/danh-muc/${result.data.slug}?luu=1`);
   return null;
 }
@@ -36,6 +38,7 @@ export async function deleteCategory(_prev: FormState, formData: FormData): Prom
   const reason = categoryInUse(slug, products, categories);
   if (reason) return failed({ delete: reason }, {});
   await writeData("categories.json", categories.filter((c) => c.slug !== slug));
+  await logAction("noi-dung.luu", { target: `Xoá danh mục ${slug}` });
   done("/danh-muc?xoa=1");
   return null;
 }
@@ -48,6 +51,7 @@ export async function savePolicy(_prev: FormState, formData: FormData): Promise<
   const result = policyFromForm(values, policies, original);
   if (!result.ok) return failed(result.errors, values);
   await writeData("policies.json", upsert(policies, result.data, (p) => p.slug === original));
+  await logAction("noi-dung.luu", { target: `Chính sách ${result.data.title}` });
   done(`/chinh-sach/${result.data.slug}?luu=1`);
   return null;
 }
@@ -56,6 +60,7 @@ export async function deletePolicy(formData: FormData): Promise<void> {
   await assertAdmin();
   const slug = String(formData.get("slug"));
   await writeData("policies.json", (await loadPolicies()).filter((p) => p.slug !== slug));
+  await logAction("noi-dung.luu", { target: `Xoá chính sách ${slug}` });
   done("/chinh-sach?xoa=1");
 }
 
@@ -65,6 +70,7 @@ export async function saveSite(_prev: FormState, formData: FormData): Promise<Fo
   const result = siteFromForm(values, await loadSite());
   if (!result.ok) return failed(result.errors, values);
   await writeData("site.json", result.data);
+  await logAction("noi-dung.luu", { target: "Thông tin xưởng" });
   done("/xuong?luu=1");
   return null;
 }

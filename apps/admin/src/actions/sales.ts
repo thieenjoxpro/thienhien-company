@@ -2,9 +2,11 @@
 
 // Server action của màn bán hàng. Mọi action kiểm phiên trước; máy chủ tự tính tổng tiền.
 import { revalidatePath } from "next/cache";
+import { formatPrice } from "@thien-hien/shared";
 import { loadProducts } from "@/lib/admin/repo";
-import type { OrderErrors, OrderInput } from "@/lib/sales/order";
+import { orderTotals, receiptCode, type OrderErrors, type OrderInput } from "@/lib/sales/order";
 import type { CustomerContext, CustomerKind, SaleCustomer } from "@/lib/sales/types";
+import { logAction } from "@/lib/server/audit";
 import { checkCustomer, createCustomer } from "@/lib/server/sales/customer-save";
 import { createOrder } from "@/lib/server/sales/orders";
 import { customerContext } from "@/lib/server/sales/stock";
@@ -28,7 +30,10 @@ export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
     note: typeof input.note === "string" ? input.note.slice(0, 200) : "",
   };
   const result = await createOrder(clean, await loadProducts(), user);
-  if (result.ok) revalidatePath("/", "layout");
+  if (result.ok) {
+    await logAction("don.tao", { target: receiptCode(result.id), detail: formatPrice(orderTotals(clean.lines, clean.discount, clean.paid).total), user });
+    revalidatePath("/", "layout");
+  }
   return result;
 }
 
@@ -36,10 +41,11 @@ export type NewCustomerResult = { ok: true; customer: SaleCustomer } | { ok: fal
 
 /** Thêm khách ngay trên màn bán hàng, không rời màn. */
 export async function addCustomer(input: { name: string; phone: string; kind: CustomerKind }): Promise<NewCustomerResult> {
-  await assertSales();
+  const user = await assertSales();
   const data = { name: String(input.name ?? ""), phone: String(input.phone ?? "").trim() || null, address: null, kind: input.kind === "le" ? ("le" as const) : ("si" as const) };
   const errors = checkCustomer(data);
   if (Object.keys(errors).length) return { ok: false, errors };
   const id = await createCustomer(data);
+  await logAction("khach.luu", { target: data.name.trim(), detail: "Khách mới", user });
   return { ok: true, customer: { id, name: data.name.trim(), phone: data.phone, kind: data.kind, walkIn: false } };
 }

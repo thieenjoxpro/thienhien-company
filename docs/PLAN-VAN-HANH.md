@@ -8,18 +8,21 @@ Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0
 - File `src/app/admin/...` thành `apps/admin/src/app/(quan-ly)/...`, `_actions/` thành `apps/admin/src/actions/`; các file `src/lib/admin`, `src/lib/sales`, `src/lib/server` của phần quản lý cũng ở `apps/admin`.
 - Luật cho phần quản lý: `apps/admin/AGENTS.md`. DEVIATIONS đánh số tiếp từ 152.
 
-## Đã làm (24/12/2026)
+## Đã làm (cập nhật 25/12/2026)
 
 Đợt CRM làm trước một phần plan, trên nhánh `thieenjoxpro/crm-admin-requirements-review`. Khi đọc các mốc bên dưới thì trừ ra những việc này:
 
 | Mốc | Đã xong | Còn lại |
 |---|---|---|
-| V0 | Migration, test, ghi chú triển khai (mục 1 đến 7) | Mục 8: e2e `catalogue.spec.ts:36` lúc rớt lúc đạt (24/12 đạt hai lần liền), chưa tìm nguyên nhân |
+| V0 | Migration, test, ghi chú triển khai (mục 1 đến 7) | không (mục 8: ô tìm mất chữ gõ đúng lúc trang chuyển cảnh, đã sửa) |
 | V1.1 | Sổ kho `stock_moves`, phiếu nhập (xưởng làm ra hoặc mua về, có giá nhập và nơi nhập, huỷ được), đếm lại, lịch sử, thêm mức tồn tối thiểu | không |
 | V1.2 | Nợ cũ từ sổ tay ở mọi chỗ tính nợ | không |
-| V1.3 | Người làm trên khoản thu, huỷ đơn, phát sinh kho, hoá đơn, ghi chú | Bảng `audit_log`, trang nhật ký |
+| V1.3 | Người làm trên khoản thu, huỷ đơn, phát sinh kho, hoá đơn, ghi chú, và nhật ký `/nhat-ky` (DEVIATIONS 153) | không |
+| V2 | Trang `/tai-khoan`, đổi mật khẩu, tắt tài khoản, `ADMIN_RESET`, nút hiện mật khẩu, phiên 90 ngày (DEVIATIONS 152) | Chặn dò mật khẩu theo IP; phiên tự gia hạn; tên hiển thị |
+| V3 | Stack Docker chạy thật với PostgreSQL, workflow `docker.yml`, `/api/health`, giới hạn log, header, Chromium tự tắt, sao lưu và khôi phục (DEVIATIONS 155, 156) | Giới hạn RAM; `SITE_LOCK`; chép bản sao lưu ra ngoài VPS; đo trên VPS 2 GB |
 | V4.0 | Chủ dự án giao tự đặt quy chuẩn: DEVIATIONS 146, 147 | Có mẫu thật thì đối chiếu lại cột trước khi nhập |
 | V4.1 | Nhập, xuất Excel cho mặt hàng ở `/san-pham/nhap` | Nhập khách kèm nợ đầu kỳ, tồn đầu kỳ; nhật ký `nhap.<loại>` |
+| V6 | `/chi-tieu`, `/tong-ket`, Excel chi tiêu (DEVIATIONS 154) | Excel cho trang tổng kết |
 | Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan | không |
 
 Tên thật trong code khác bản nháp ở V1: migration là `002-crm`; loại phát sinh là `dau-ky`, `xuong-lam`, `mua-ve`, `huy-nhap`, `ban`, `huy-don`, `dem-kho`.

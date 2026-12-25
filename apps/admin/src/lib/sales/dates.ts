@@ -11,3 +11,14 @@ export const dateTimeVN = (iso: string): string => `${timeFmt.format(new Date(is
 
 /** Ngày hôm nay theo giờ Việt Nam, dạng yyyy-mm-dd (tên file, ô chọn ngày). */
 export const todayVN = (now = new Date()): string => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(now);
+
+/** Tháng yyyy-mm thành ngày đầu tháng và ngày đầu tháng sau; tháng sai hoặc trống thì lấy tháng này. */
+export function monthRange(text: string, now = new Date()): { month: string; from: string; to: string } {
+  const month = /^20\d{2}-(0[1-9]|1[0-2])$/.test(text) ? text : todayVN(now).slice(0, 7);
+  const [y = 0, m = 0] = month.split("-").map(Number);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  return { month, from: `${month}-01`, to: `${next}-01` };
+}
+
+/** "2026-12" thành "12/2026" */
+export const monthVN = (month: string): string => month.split("-").toReversed().join("/");

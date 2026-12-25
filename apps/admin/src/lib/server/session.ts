@@ -5,7 +5,7 @@ import { getDb } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 
 const COOKIE = "th_admin";
-const DAYS = 14;
+const DAYS = 90; // người nhà dùng điện thoại riêng; mất máy thì đổi mật khẩu hoặc tắt tài khoản là phiên hết hiệu lực ngay
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 
 // Chặn dò mật khẩu: mỗi tên đăng nhập tối đa 5 lần sai trong 10 phút (đếm trong bộ nhớ của tiến trình).
@@ -13,7 +13,8 @@ const MAX_FAILS = 5;
 const WINDOW_MS = 10 * 60 * 1000;
 const fails = new Map<string, { count: number; since: number }>();
 
-export function throttled(username: string, now = Date.now()): boolean {
+export function throttled(name: string, now = Date.now()): boolean {
+  const username = name.toLowerCase(); // đăng nhập không phân biệt hoa thường, nên đếm cũng vậy
   const entry = fails.get(username);
   if (!entry) return false;
   if (now - entry.since > WINDOW_MS) {
@@ -23,7 +24,8 @@ export function throttled(username: string, now = Date.now()): boolean {
   return entry.count >= MAX_FAILS;
 }
 
-function recordFail(username: string, now = Date.now()) {
+function recordFail(name: string, now = Date.now()) {
+  const username = name.toLowerCase();
   const entry = fails.get(username);
   if (!entry || now - entry.since > WINDOW_MS) fails.set(username, { count: 1, since: now });
   else entry.count += 1;
@@ -35,13 +37,13 @@ let dummy: Promise<string> | undefined;
 /** Kiểm tên và mật khẩu; đúng thì trả id người dùng. */
 export async function checkLogin(username: string, password: string): Promise<number | null> {
   const [user] = await (await getDb()).query<{ id: number; password_hash: string }>(
-    "SELECT id, password_hash FROM admin_users WHERE username = $1",
+    "SELECT id, password_hash FROM admin_users WHERE lower(username) = lower($1) AND disabled_at IS NULL",
     [username],
   );
   dummy ??= hashPassword("khong-co-tai-khoan-nay");
   const ok = await verifyPassword(password, user?.password_hash ?? (await dummy));
   if (user && ok) {
-    fails.delete(username);
+    fails.delete(username.toLowerCase());
     return user.id;
   }
   recordFail(username);
@@ -64,16 +66,21 @@ export async function startSession(userId: number): Promise<void> {
   });
 }
 
-/** Tên người đang đăng nhập, hoặc null. */
-export async function currentAdmin(): Promise<string | null> {
+/** Phiên đang dùng: tài khoản nào, mã băm của token; null khi chưa đăng nhập hoặc tài khoản đã tắt. */
+export async function currentSession(): Promise<{ userId: number; username: string; tokenHash: string } | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  const [row] = await (await getDb()).query<{ username: string }>(
-    "SELECT u.username FROM admin_sessions s JOIN admin_users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()",
-    [digest(token)],
+  const tokenHash = digest(token);
+  const [row] = await (await getDb()).query<{ userId: number; username: string }>(
+    `SELECT u.id AS "userId", u.username FROM admin_sessions s JOIN admin_users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.expires_at > now() AND u.disabled_at IS NULL`,
+    [tokenHash],
   );
-  return row?.username ?? null;
+  return row ? { ...row, tokenHash } : null;
 }
+
+/** Tên người đang đăng nhập, hoặc null. */
+export const currentAdmin = async (): Promise<string | null> => (await currentSession())?.username ?? null;
 
 export async function endSession(): Promise<void> {
   const jar = await cookies();

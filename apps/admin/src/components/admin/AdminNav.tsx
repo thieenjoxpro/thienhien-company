@@ -18,6 +18,8 @@ const GROUPS = [
       { href: "/cong-no", label: "Công nợ" },
       { href: "/kho", label: "Kho" },
       { href: "/hoa-don", label: "Hoá đơn" },
+      { href: "/chi-tieu", label: "Chi tiêu" },
+      { href: "/tong-ket", label: "Tổng kết tháng" },
     ],
   },
   {
@@ -27,6 +29,13 @@ const GROUPS = [
       { href: "/danh-muc", label: "Danh mục" },
       { href: "/chinh-sach", label: "Chính sách" },
       { href: "/xuong", label: "Thông tin xưởng" },
+    ],
+  },
+  {
+    title: "Người dùng",
+    links: [
+      { href: "/tai-khoan", label: "Tài khoản" },
+      { href: "/nhat-ky", label: "Nhật ký" },
     ],
   },
 ];
