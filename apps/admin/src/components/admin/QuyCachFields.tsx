@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { Input } from "catalogue/ui/Input";
+import { Input } from "@/components/ui/Field";
+import { FormSection } from "@/components/ui/Form";
 
 interface Props {
   values: Record<string, string>;
@@ -19,21 +20,19 @@ const SIZES = [
 /** Quy cách nhập thành từng ô; bảng thông số, bộ lọc và dòng ngắn trên thẻ sinh từ các ô này. */
 export function QuyCachFields({ values, errors, materials, finishes }: Props) {
   const id = useId();
-  const field = (name: string) => ({ name, defaultValue: values[name] ?? "", error: errors[name] });
+  const field = (name: string) => ({ name, defaultValue: values[name] ?? "", error: errors[name], autoComplete: "off" });
   return (
-    <fieldset>
-      <legend className="mb-2 text-lead font-semibold">Quy cách</legend>
-      <p className="mb-4 text-ink-muted">Hàng tròn ghi đường kính, hàng tấm ghi khổ ngang. Bảng thông số, bộ lọc và dòng ngắn trên thẻ tự lấy từ đây.</p>
-      <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+    <FormSection title="Quy cách" note="Hàng tròn ghi đường kính, hàng tấm ghi khổ ngang. Bảng thông số, bộ lọc và dòng ngắn trên thẻ tự lấy từ đây.">
+      <div className="grid grid-cols-2 gap-6">
         {SIZES.map(({ name, label }) => (
-          <Input key={name} label={label} inputMode="decimal" autoComplete="off" {...field(name)} />
+          <Input key={name} label={label} inputMode="decimal" {...field(name)} />
         ))}
       </div>
-      <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <Input label="Vật liệu" list={`${id}-vat-lieu`} autoComplete="off" {...field("material")} />
-        <Input label="Bề mặt" list={`${id}-be-mat`} autoComplete="off" {...field("finish")} />
-        <Input label="Khối lượng (kg)" inputMode="decimal" autoComplete="off" hint="Của một đơn vị tính. Không biết thì bỏ trống." {...field("weightKg")} />
-        <Input label="Quy cách đóng gói" autoComplete="off" hint="Ví dụ 50 cái một thùng." {...field("packing")} />
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Input label="Vật liệu" list={`${id}-vat-lieu`} {...field("material")} />
+        <Input label="Bề mặt" list={`${id}-be-mat`} {...field("finish")} />
+        <Input label="Khối lượng (kg)" inputMode="decimal" hint="Của một đơn vị tính. Không biết thì bỏ trống." {...field("weightKg")} />
+        <Input label="Quy cách đóng gói" hint="Ví dụ 50 cái một thùng." {...field("packing")} />
       </div>
       <datalist id={`${id}-vat-lieu`}>
         {materials.map((name) => (
@@ -45,6 +44,6 @@ export function QuyCachFields({ values, errors, materials, finishes }: Props) {
           <option key={name} value={name} />
         ))}
       </datalist>
-    </fieldset>
+    </FormSection>
   );
 }

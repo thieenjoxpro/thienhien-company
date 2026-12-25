@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteProduct } from "@/actions/products";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { Notice, noticeFrom } from "@/components/admin/Notice";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { ProductImages } from "@/components/admin/ProductImages";
-import { publicUrl } from "@/lib/brand";
+import { Button } from "@/components/ui/Button";
+import { DangerZone } from "@/components/ui/Card";
+import { PageHead } from "@/components/ui/PageHead";
+import { noticeFrom } from "@/lib/admin/notice";
 import { loadCategories, loadProducts } from "@/lib/admin/repo";
 import { knownFinishes, knownMaterials } from "@/lib/admin/standards";
+import { publicUrl } from "@/lib/brand";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { skuInUse } from "@/lib/server/sales/stock-moves";
 
@@ -26,37 +28,25 @@ export default async function EditProduct({ params, searchParams }: Props) {
   const used = salesEnabled() && (await skuInUse(product.sku));
   return (
     <>
-      <Link href="/san-pham" className="mb-6 flex min-h-11 items-center text-ink-muted underline underline-offset-4">
-        Sản phẩm
-      </Link>
-      <div className="mb-8 flex flex-col gap-2 lg:mb-12">
-        <p className="text-label font-semibold text-ink-muted">{product.sku}</p>
-        <h1 className="text-h2">{product.name}</h1>
+      <PageHead title={product.name} back={{ href: "/san-pham", label: "Sản phẩm" }} meta={product.sku} notice={await noticeFrom(searchParams)}>
         {product.images.length && product.showOnWeb ? (
-          <a href={publicUrl(`/san-pham/${product.slug}`)} className="flex min-h-11 items-center underline underline-offset-4">
-            Xem trên trang khách
-          </a>
+          <Button variant="secondary" icon="external-link" asChild>
+            <a href={publicUrl(`/san-pham/${product.slug}`)}>Xem trên trang khách</a>
+          </Button>
         ) : null}
-      </div>
-      <Notice text={await noticeFrom(searchParams)} />
+      </PageHead>
       <ProductForm product={product} categories={categories} materials={knownMaterials(products)} finishes={knownFinishes(products)} />
       <ProductImages product={product} />
-      <section aria-labelledby="xoa-sp" className="mt-24 max-w-3xl border-t border-line pt-8">
-        <h2 id="xoa-sp" className="mb-2 text-h3">
-          Xoá sản phẩm
-        </h2>
-        {used ? (
-          <p>Mẫu này đã có đơn hoặc phát sinh kho nên không xoá được. Muốn ngừng bán thì tắt Hiện trên trang web.</p>
-        ) : (
-          <>
-            <p className="mb-6 text-ink-muted">Xoá cả {product.images.length} file ảnh của sản phẩm. Không hoàn tác được.</p>
-            <form action={deleteProduct}>
-              <input type="hidden" name="sku" value={product.sku} />
-              <ConfirmButton question={`Xoá ${product.sku} ${product.name}? Không hoàn tác được.`}>Xoá sản phẩm</ConfirmButton>
-            </form>
-          </>
-        )}
-      </section>
+      {used ? (
+        <DangerZone id="xoa-sp" title="Xoá sản phẩm" note="Mẫu này đã có đơn hoặc phát sinh kho nên không xoá được. Muốn ngừng bán thì tắt Hiện trên trang web." />
+      ) : (
+        <DangerZone id="xoa-sp" title="Xoá sản phẩm" note={`Xoá cả ${product.images.length} file ảnh của sản phẩm. Không hoàn tác được.`}>
+          <form action={deleteProduct}>
+            <input type="hidden" name="sku" value={product.sku} />
+            <ConfirmButton question={`Xoá ${product.sku} ${product.name}? Không hoàn tác được.`}>Xoá sản phẩm</ConfirmButton>
+          </form>
+        </DangerZone>
+      )}
     </>
   );
 }

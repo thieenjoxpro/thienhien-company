@@ -23,7 +23,7 @@ export function Receipt({ data }: { data: ReceiptData }) {
   return (
     <article className="receipt-page relative mx-auto w-full max-w-a5 bg-ground p-6 text-body text-ink print:p-0" aria-label={`Phiếu ${receiptCode(order.id)}`} data-receipt>
       {order.cancelledAt ? (
-        <p aria-label="Đơn đã huỷ" className="stamp-cancelled pointer-events-none absolute top-1/2 left-1/2 rounded-card border-4 border-danger px-6 font-display text-hero text-danger uppercase">
+        <p aria-label="Đơn đã huỷ" className="stamp-cancelled pointer-events-none absolute top-1/2 left-1/2 rounded-tag border-4 border-danger px-6 font-display text-hero text-danger uppercase">
           Đã huỷ
         </p>
       ) : null}

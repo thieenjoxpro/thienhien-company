@@ -1,14 +1,20 @@
-import Link from "next/link";
-import { toggleProductWeb } from "@/actions/products";
-import { Button } from "catalogue/ui/Button";
 import { formatNumber, formatPrice } from "@thien-hien/shared";
+import { toggleProductWeb } from "@/actions/products";
+import { Button } from "@/components/ui/Button";
+import type { IconName } from "@/components/ui/Icon";
+import { Cell, List, Row } from "@/components/ui/List";
+import { Chip, type Tone } from "@/components/ui/Status";
 import type { Category, Product } from "catalogue/schema";
 
 export type WebState = "hien" | "an" | "thieu-anh";
 
 export const webState = (p: Product): WebState => (!p.showOnWeb ? "an" : p.images.length ? "hien" : "thieu-anh");
 
-const LABEL: Record<WebState, string> = { hien: "Đang hiện", an: "Đang ẩn", "thieu-anh": "Chưa hiện: thiếu ảnh" };
+const STATE: Record<WebState, { label: string; tone: Tone; icon: IconName }> = {
+  hien: { label: "Đang hiện", tone: "success", icon: "circle-check" },
+  an: { label: "Đang ẩn", tone: "idle", icon: "eye-off" },
+  "thieu-anh": { label: "Chưa hiện: thiếu ảnh", tone: "warning", icon: "image-off" },
+};
 
 interface Props {
   products: Product[];
@@ -17,45 +23,41 @@ interface Props {
   stock: Record<string, number> | null;
 }
 
-/** Chưa có phát sinh nào thì chưa biết còn hay hết, nên không báo đỏ. */
-function Stock({ quantity }: { quantity: number | undefined }) {
-  if (quantity === undefined) return <span className="text-ink-soft">Chưa nhập kho</span>;
-  return <span className={quantity > 0 ? undefined : "text-danger"}>{quantity > 0 ? `Tồn ${formatNumber(quantity)}` : "Hết hàng"}</span>;
-}
-
 /** Dòng sản phẩm: bấm tên để sửa, nút bên phải đưa lên hoặc ẩn khỏi trang web ngay tại danh sách. */
 export function ProductTable({ products, categories, stock }: Props) {
   const names = new Map(categories.map((c) => [c.slug, c.name]));
+  // Chưa có phát sinh nào thì chưa biết còn hay hết, nên không báo đỏ
+  const stockText = (quantity: number | undefined) =>
+    quantity === undefined ? "Chưa nhập kho" : quantity > 0 ? `Tồn ${formatNumber(quantity)}` : <span className="text-danger">Hết hàng</span>;
   return (
-    <ul className="flex flex-col border-t border-line">
+    <List head={["Sản phẩm", stock ? "Giá lẻ, tồn kho" : "Giá lẻ", "Trên web"]}>
       {products.map((p) => {
-        const state = webState(p);
+        const { label, tone, icon } = STATE[webState(p)];
         return (
-          <li key={p.sku} className="flex flex-col gap-3 border-b border-line py-3 lg:flex-row lg:items-center lg:gap-6">
-            <Link href={`/san-pham/${p.sku}`} className="flex min-h-11 grow flex-col justify-center hover:underline">
-              <span className="font-semibold">{p.name}</span>
-              <span className="text-ink-soft">
-                {p.sku} · {names.get(p.categorySlug) ?? p.categorySlug}
-              </span>
-              <span className="text-ink-soft tabular-nums">{p.mainSpec}</span>
-            </Link>
-            <div className="flex flex-wrap gap-x-6 tabular-nums lg:w-80 lg:justify-between">
-              <span>{p.priceFrom === null ? "Chưa có giá" : `${formatPrice(p.priceFrom)} / ${p.unit}`}</span>
-              {stock ? <Stock quantity={stock[p.sku]} /> : null}
-            </div>
-            <div className="flex items-center justify-between gap-3 lg:w-96">
-              <span className={state === "hien" ? "font-semibold text-success" : "text-ink-soft"}>{LABEL[state]}</span>
-              <form action={toggleProductWeb}>
+          <Row
+            key={p.sku}
+            href={`/san-pham/${p.sku}`}
+            title={p.name}
+            meta={[p.sku, names.get(p.categorySlug) ?? p.categorySlug, p.mainSpec].filter(Boolean).join(" · ")}
+            action={
+              <form action={toggleProductWeb} className="action-row">
                 <input type="hidden" name="sku" value={p.sku} />
                 <input type="hidden" name="web" value={p.showOnWeb ? "0" : "1"} />
-                <Button variant="outline" size="sale" type="submit" aria-label={`${p.showOnWeb ? "Ẩn khỏi web" : "Đưa lên web"}: ${p.name}`}>
+                <Button variant="secondary" type="submit" aria-label={`${p.showOnWeb ? "Ẩn khỏi web" : "Đưa lên web"}: ${p.name}`}>
                   {p.showOnWeb ? "Ẩn khỏi web" : "Đưa lên web"}
                 </Button>
               </form>
-            </div>
-          </li>
+            }
+          >
+            <Cell note={stock ? stockText(stock[p.sku]) : null}>{p.priceFrom === null ? "Chưa có giá" : `${formatPrice(p.priceFrom)} / ${p.unit}`}</Cell>
+            <Cell>
+              <Chip tone={tone} icon={icon}>
+                {label}
+              </Chip>
+            </Cell>
+          </Row>
         );
       })}
-    </ul>
+    </List>
   );
 }

@@ -1,13 +1,163 @@
-/* Token, cỡ chữ, chuyển động dùng chung với trang khách; ở đây chỉ có phần riêng của trang quản lý. */
+/* Font, khung phiếu in, chuyển động lấy từ trang khách; màu, bo góc, bóng theo design/ của trang quản lý. */
 @import "catalogue/globals.css";
 
 @source "../../../catalogue/src/components/ui";
 @source "../../../catalogue/src/components/layout/LogoMark.tsx";
 
-/* Cột menu bên trái từ 1024px: đứng yên khi cuộn, tự cuộn riêng khi màn hình thấp */
-@utility side-rail {
+/*
+ * Bảng màu của trang khách bị xoá rồi khai lại từ đầu, nên màu chỉ có ở trang khách sẽ bị ESLint báo lỗi.
+ * Tên chung (ground, surface, ink, line) giữ nguyên nghĩa để LogoMark, Photo, Receipt dùng được ở cả hai app.
+ * Màu phải khớp design/tokens.json (check-slop luật token-drift).
+ */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --color-ground: #fff;
+  --color-surface: #f2f3f7;
+  --color-photo: #f2f3f7;
+  --color-ink: #15172b;
+  --color-ink-muted: #5b6070;
+  --color-ink-subtle: #7a7f8e;
+  --color-line: #dddfe6;
+  --color-line-soft: #eeeff3;
+  --color-on-ink: #fff;
+  --color-brand-red: #d72134;
+  --color-brand-navy: #1f2251;
+  --color-danger: #a3122b;
+  --color-danger-tint: #fdecef;
+  --color-success: #1e6a41;
+  --color-success-tint: #e6f4ec;
+  --color-warning: #7a5200;
+  --color-warning-tint: #fff4d6;
+  --color-booked: #3a387d;
+  --color-booked-tint: #ebebf5;
+  --color-accent: #f5b301;
+  --color-zalo: #0068ff;
+  --color-zalo-strong: #0057d6;
+  --radius-tag: 6px;
+  --radius-input: 12px;
+  --radius-btn: 14px;
+  --radius-card: 16px;
+  --radius-full: 9999px;
+  --shadow-card: 0 2px 8px rgb(21 23 43 / 8%);
+  --shadow-footer: 0 -2px 12px rgb(21 23 43 / 8%);
+
+  /* Tiêu đề Be Vietnam Pro đậm; hero, h1 đến h3 của trang khách chỉ còn dùng trong phiếu in */
+  --text-title: 26px;
+  --text-title--line-height: 34px;
+  --text-title--font-weight: 700;
+  --text-heading: 22px;
+  --text-heading--line-height: 30px;
+  --text-heading--font-weight: 700;
+  --text-cta: 20px;
+  --text-cta--line-height: 28px;
+  --text-cta--font-weight: 700;
+
+  /* Danh sách rộng từ đây trở lên thì thành bảng (ui/List) */
+  --container-4xl: 896px;
+}
+
+/* Phiếu in ra giấy không có bóng của thẻ chứa nó */
+@media print {
+  :root {
+    --shadow-card: none;
+  }
+}
+
+@layer base {
+  /* Chừa chỗ cho đầu trang dính trên và thanh lưu dính dưới khi nhảy tới ô lỗi hoặc #muc */
+  html {
+    scroll-padding-block: 88px 176px;
+  }
+
+  :focus-visible {
+    outline-color: var(--color-brand-navy);
+  }
+
+  .bg-brand-navy :focus-visible {
+    outline-color: var(--color-on-ink);
+  }
+
+  /* Ô nhập: viền navy và quầng nhạt ôm sát ô */
+  input:not([type="checkbox"], [type="radio"]):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: -1px;
+    box-shadow: 0 0 0 4px var(--color-booked-tint);
+  }
+
+  ::placeholder {
+    color: var(--color-ink-muted);
+  }
+}
+
+/* Bóng của thẻ và của thanh dính đáy */
+@utility lift-card {
+  box-shadow: var(--shadow-card);
+}
+
+@utility lift-footer {
+  box-shadow: var(--shadow-footer);
+}
+
+/* Khung từ 1024px: đầu trang navy dính trên (64px), menu trắng đứng yên bên dưới và tự cuộn riêng */
+@utility head-bar {
   position: sticky;
   top: 0;
-  height: 100dvh;
+  z-index: 40;
+}
+
+@utility side-rail {
+  position: sticky;
+  top: 64px;
+  height: calc(100dvh - 64px);
   overflow-y: auto;
+}
+
+/* Thanh lưu của form: dính đáy màn hình chừng nào form còn trong khung nhìn */
+@utility bar-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+}
+
+/* Hàng nút: điện thoại chia đều bề ngang, từ 640px nút rộng vừa chữ */
+@utility action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  & > :is(a, button, form) {
+    flex: 1 1 auto;
+    width: auto;
+
+    @media (width >= 640px) {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+/*
+ * Danh sách thành bảng khi đủ rộng (@4xl:list-grid): cột đầu co giãn, tối đa 5 cột sau rộng vừa nội dung.
+ * list-row lấy lại đúng các cột đó (subgrid) nên mọi dòng thẳng hàng với nhau và với tiêu đề cột.
+ */
+@utility list-grid {
+  display: grid;
+  grid-template-columns: minmax(30%, 1fr) repeat(5, auto);
+}
+
+@utility list-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+/* Dấu * đỏ của ô bắt buộc: chỉ để nhìn, không lẫn vào tên ô */
+@utility required-mark {
+  &::after {
+    content: " *" / "";
+    color: var(--color-brand-red);
+  }
 }

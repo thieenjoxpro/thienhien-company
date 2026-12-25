@@ -1,31 +1,37 @@
-import Link from "next/link";
 import { formatPrice } from "@thien-hien/shared";
+import { Cell, List, Row } from "@/components/ui/List";
+import { Chip } from "@/components/ui/Status";
 import { dateTimeVN } from "@/lib/sales/dates";
 import { receiptCode } from "@/lib/sales/order";
 import type { OrderRow } from "@/lib/server/sales/order-list";
 
+/** Trạng thái tiền của một đơn: đã huỷ, còn nợ, hay trả đủ. */
+export function OrderChip({ total, paid, cancelled }: Pick<OrderRow, "total" | "paid" | "cancelled">) {
+  if (cancelled)
+    return (
+      <Chip tone="danger" icon="ban">
+        Đã huỷ
+      </Chip>
+    );
+  return total > paid ? <Chip tone="warning">Nợ {formatPrice(total - paid)}</Chip> : <Chip tone="success">Trả đủ</Chip>;
+}
+
 /** Các dòng đơn: dùng ở danh sách đơn, Tổng quan và trang khách (ẩn tên vì đang ở trang của khách đó). */
 export function OrderRows({ orders, hideCustomer = false }: { orders: OrderRow[]; hideCustomer?: boolean }) {
   return (
-    <ul className="flex flex-col">
-      {orders.map((o) => (
-        <li key={o.id} className="border-b border-line">
-          <Link href={`/don-hang/${o.id}`} className="flex min-h-16 flex-col gap-1 py-3 hover:bg-surface sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <span>
-              {hideCustomer ? null : <span className="block font-semibold">{o.customerName}</span>}
-              <span className={hideCustomer ? undefined : "text-ink-soft"}>
-                {receiptCode(o.id)} · {dateTimeVN(o.createdAt)}
-              </span>
-              {o.cancelled ? <span className="font-semibold text-danger"> · Đã huỷ</span> : null}
-            </span>
-            <span className="shrink-0 font-semibold tabular-nums">
-              {hideCustomer ? "" : `${o.lineCount} món · `}
-              {formatPrice(o.total)}
-              {o.total > o.paid && !o.cancelled ? ` · nợ ${formatPrice(o.total - o.paid)}` : ""}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <List head={["Đơn", "Số món", "Tổng tiền", "Tình trạng"]}>
+      {orders.map((o) => {
+        const code = `${receiptCode(o.id)} · ${dateTimeVN(o.createdAt)}`;
+        return (
+          <Row key={o.id} href={`/don-hang/${o.id}`} title={hideCustomer ? code : o.customerName} meta={hideCustomer ? undefined : code}>
+            <Cell>{o.lineCount} món</Cell>
+            <Cell strong>{formatPrice(o.total)}</Cell>
+            <Cell>
+              <OrderChip total={o.total} paid={o.paid} cancelled={o.cancelled} />
+            </Cell>
+          </Row>
+        );
+      })}
+    </List>
   );
 }

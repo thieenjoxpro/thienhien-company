@@ -1,15 +1,16 @@
 "use client";
 
 import type { MouseEvent, ReactNode } from "react";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import type { IconName } from "@/components/ui/Icon";
 
-/** Nút gửi form có hỏi lại trước khi làm việc không hoàn tác được (xoá). */
-export function ConfirmButton({ question, name, value, children }: { question: string; name?: string; value?: string; children: ReactNode }) {
+/** Nút gửi form có hỏi lại trước khi làm việc không hoàn tác được (huỷ, xoá). */
+export function ConfirmButton({ question, name, value, icon = "trash", children }: { question: string; name?: string; value?: string; icon?: IconName; children: ReactNode }) {
   const ask = (event: MouseEvent<HTMLButtonElement>) => {
     if (!window.confirm(question)) event.preventDefault();
   };
   return (
-    <Button variant="outline" type="submit" name={name} value={value} formNoValidate onClick={ask}>
+    <Button variant="danger" icon={icon} type="submit" name={name} value={value} formNoValidate onClick={ask}>
       {children}
     </Button>
   );

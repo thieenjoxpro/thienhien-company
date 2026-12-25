@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import { countStockAction, setMinimumAction } from "@/actions/stock";
-import { Button } from "catalogue/ui/Button";
-import { Input } from "catalogue/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Field";
 import type { FormState } from "@/lib/admin/form";
 import { quantityText } from "@/lib/sales/money";
 
@@ -19,7 +19,6 @@ export function CountForm({ sku, unit }: Props) {
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="sku" value={sku} />
       <Input
-        big
         label={`Số đếm được (${unit})`}
         name="counted"
         inputMode="decimal"
@@ -28,8 +27,8 @@ export function CountForm({ sku, unit }: Props) {
         error={state?.errors.counted}
         hint="Phần chênh với sổ được ghi vào lịch sử."
       />
-      <div>
-        <Button variant="outline" size="sale" type="submit" disabled={pending}>
+      <div className="action-row">
+        <Button variant="secondary" type="submit" disabled={pending}>
           Lưu số đếm
         </Button>
       </div>
@@ -44,7 +43,6 @@ export function MinimumForm({ sku, unit, minimum }: Props & { minimum: number })
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="sku" value={sku} />
       <Input
-        big
         label={`Luôn giữ ít nhất (${unit})`}
         name="minimum"
         inputMode="decimal"
@@ -53,8 +51,8 @@ export function MinimumForm({ sku, unit, minimum }: Props & { minimum: number })
         error={state?.errors.minimum}
         hint="Dưới mức này thì được nhắc làm thêm. Để trống là không nhắc."
       />
-      <div>
-        <Button variant="outline" size="sale" type="submit" disabled={pending}>
+      <div className="action-row">
+        <Button variant="secondary" type="submit" disabled={pending}>
           Lưu mức này
         </Button>
       </div>

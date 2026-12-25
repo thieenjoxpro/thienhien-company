@@ -1,10 +1,12 @@
 import { formatNumber, formatPrice } from "@thien-hien/shared";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { FilterField, FilterForm, filterBox } from "@/components/crm/FilterForm";
-import { PageHead } from "@/components/crm/PageHead";
-import { Stats } from "@/components/crm/Stat";
 import { SalesOff } from "@/components/sales/SalesOff";
+import { Card, Section } from "@/components/ui/Card";
+import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
+import { Cell, List, Row } from "@/components/ui/List";
+import { PageHead } from "@/components/ui/PageHead";
+import { Stats } from "@/components/ui/Stats";
+import { Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
 import { monthRange, monthVN } from "@/lib/sales/dates";
 import { salesEnabled } from "@/lib/server/sales/customers";
@@ -15,8 +17,6 @@ export const metadata: Metadata = { title: "Tổng kết tháng" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const ROW = "flex min-h-14 items-center justify-between gap-4 border-b border-line py-3";
-
 export default async function MonthPage({ searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
@@ -25,10 +25,10 @@ export default async function MonthPage({ searchParams }: Props) {
   const [report, debtors] = await Promise.all([monthReport(from, to), listDebtors()]);
   const left = report.paid - report.spent;
   return (
-    <div className="flex flex-col gap-10 text-sale">
+    <>
       <PageHead title={`Tổng kết tháng ${monthVN(month)}`} />
-      <FilterForm>
-        <FilterField id="loc-thang" label="Xem tháng khác">
+      <FilterForm reset={typeof thang === "string" ? "/tong-ket" : false}>
+        <FilterField id="loc-thang" label="Xem tháng khác" wide>
           <input id="loc-thang" name="thang" type="month" defaultValue={month} className={filterBox} />
         </FilterField>
       </FilterForm>
@@ -40,55 +40,42 @@ export default async function MonthPage({ searchParams }: Props) {
           { label: "Khách còn nợ hôm nay", value: formatPrice(debtors.reduce((sum, d) => sum + d.customer.debt, 0)), note: `${debtors.length} người`, href: "/cong-no", danger: debtors.length > 0 },
         ]}
       />
-      <div className="flex flex-col gap-2">
-        <p className="text-sale-lg font-bold tabular-nums">
+      <Card>
+        <p className="text-heading tabular-nums">
           Thu trừ chi: <span className={left < 0 ? "text-danger" : undefined}>{formatPrice(left)}</span>
         </p>
-        <p className="max-w-prose text-ink-soft">Đây là tiền vào trừ tiền ra, chưa phải tiền lãi. Tiền chi chỉ tính các khoản ghi ở trang Chi tiêu, không tự cộng tiền hàng trên phiếu nhập kho.</p>
-      </div>
-      <div className="grid gap-10 lg:grid-cols-2">
-        <section aria-labelledby="ban-nhieu">
-          <h2 id="ban-nhieu" className="mb-4 text-h3">
-            Bán nhiều nhất
-          </h2>
+        <p className="mt-1 max-w-prose text-ink-muted">Đây là tiền vào trừ tiền ra, chưa phải tiền lãi. Tiền chi chỉ tính các khoản ghi ở trang Chi tiêu, không tự cộng tiền hàng trên phiếu nhập kho.</p>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+        <Section id="ban-nhieu" title="Bán nhiều nhất">
           {report.top.length ? (
-            <ul className="border-t border-line">
+            <List>
               {report.top.map((p) => (
-                <li key={p.sku} className={ROW}>
-                  <span>
-                    <span className="block font-semibold">{p.name}</span>
-                    <span className="text-ink-soft">
-                      {formatNumber(p.quantity)} {p.unit}
-                    </span>
-                  </span>
-                  <span className="shrink-0 font-semibold tabular-nums">{formatPrice(p.amount)}</span>
-                </li>
+                <Row key={p.sku} title={p.name} meta={`${formatNumber(p.quantity)} ${p.unit}`}>
+                  <Cell strong>{formatPrice(p.amount)}</Cell>
+                </Row>
               ))}
-            </ul>
+            </List>
           ) : (
-            <p>Tháng này chưa có đơn nào.</p>
+            <Empty icon="chart-column">Tháng này chưa có đơn nào.</Empty>
           )}
-        </section>
-        <section aria-labelledby="no-nhieu">
-          <h2 id="no-nhieu" className="mb-4 text-h3">
-            Nợ nhiều nhất hôm nay
-          </h2>
+        </Section>
+        <Section id="no-nhieu" title="Nợ nhiều nhất hôm nay">
           {debtors.length ? (
-            <ul className="border-t border-line">
+            <List>
               {debtors.slice(0, 5).map((d) => (
-                <li key={d.customer.id}>
-                  <Link href={`/khach-hang/${d.customer.id}`} className={`${ROW} hover:bg-surface`}>
-                    <span className="font-semibold">{d.customer.name}</span>
-                    <span className="shrink-0 font-semibold text-danger tabular-nums">{formatPrice(d.customer.debt)}</span>
-                  </Link>
-                </li>
+                <Row key={d.customer.id} href={`/khach-hang/${d.customer.id}`} title={d.customer.name}>
+                  <Cell strong danger>
+                    {formatPrice(d.customer.debt)}
+                  </Cell>
+                </Row>
               ))}
-            </ul>
+            </List>
           ) : (
-            <p>Không ai còn nợ.</p>
+            <Empty icon="wallet">Không ai còn nợ.</Empty>
           )}
-        </section>
+        </Section>
       </div>
-    </div>
+    </>
   );
 }

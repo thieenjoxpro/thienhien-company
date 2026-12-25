@@ -1,26 +1,24 @@
-import { Checkbox } from "catalogue/ui/Checkbox";
-import { Input } from "catalogue/ui/Input";
+import { Checkbox, Input } from "@/components/ui/Field";
 import type { SiteContact } from "catalogue/site-schema";
 
 const ROWS = [0, 1, 2, 3];
 
-/** Bốn hàng người nghe máy (tên, ghi chú, số, có Zalo); hàng để trống số thì không lưu. */
-export function ContactFields({ contacts, values }: { contacts: SiteContact[]; values?: Record<string, string> }) {
+/** Bốn người nghe máy (tên, ghi chú, số, có Zalo); người để trống số thì không lưu. */
+export function ContactFields({ contacts, values, errors }: { contacts: SiteContact[]; values?: Record<string, string>; errors?: Record<string, string> }) {
   const val = (key: string, i: number, fallback: string) => values?.[`${key}${i}`] ?? fallback;
   return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-2 text-label font-semibold">Người nghe máy (hiện ở khối Ghé xưởng và footer, theo thứ tự)</legend>
+    <div className="flex flex-col gap-6 divide-y divide-line">
       {ROWS.map((i) => {
         const contact = contacts[i];
         return (
-          <div key={i} className="grid items-end gap-4 border-b border-line pb-4 sm:grid-cols-4">
-            <Input label={`Tên ${i + 1}`} name={`contactName${i}`} defaultValue={val("contactName", i, contact?.name ?? "")} />
-            <Input label="Ghi chú" name={`contactNote${i}`} defaultValue={val("contactNote", i, contact?.note ?? "")} hint="Ví dụ: số chính" />
-            <Input label="Số điện thoại" name={`contactPhone${i}`} inputMode="tel" defaultValue={val("contactPhone", i, contact?.phone ?? "")} />
-            <Checkbox label="Có Zalo" name={`contactZalo${i}`} defaultChecked={values ? values[`contactZalo${i}`] === "on" : Boolean(contact?.zalo)} />
-          </div>
+          <fieldset key={i} className="grid gap-4 pb-6 last:pb-0 sm:grid-cols-2 sm:gap-6">
+            <Input label={`Tên người thứ ${i + 1}`} name={`contactName${i}`} defaultValue={val("contactName", i, contact?.name ?? "")} error={errors?.[`contactName${i}`]} />
+            <Input label={`Số của người thứ ${i + 1}`} name={`contactPhone${i}`} inputMode="tel" defaultValue={val("contactPhone", i, contact?.phone ?? "")} error={errors?.[`contactPhone${i}`]} />
+            <Input label={`Ghi chú người thứ ${i + 1}`} name={`contactNote${i}`} defaultValue={val("contactNote", i, contact?.note ?? "")} placeholder="Ví dụ: số chính" />
+            <Checkbox label={`Người thứ ${i + 1} có Zalo`} name={`contactZalo${i}`} defaultChecked={values ? values[`contactZalo${i}`] === "on" : Boolean(contact?.zalo)} className="sm:mt-10" />
+          </fieldset>
         );
       })}
-    </fieldset>
+    </div>
   );
 }

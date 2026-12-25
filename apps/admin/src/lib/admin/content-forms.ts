@@ -2,7 +2,8 @@
 import { PolicySchema, type Policy } from "catalogue/policy-schema";
 import { CategorySchema, type Category, type Product } from "catalogue/schema";
 import { SiteDataSchema, type SiteData } from "catalogue/site-schema";
-import { orNull, parseNumber, slugify, today, zodErrors, type Result, type Values } from "./form";
+import type { z } from "zod";
+import { orNull, parseNumber, slugify, today, zodErrors, type FieldErrors, type Result, type Values } from "./form";
 
 const CATEGORY_MESSAGES = {
   slug: "Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang.",
@@ -79,7 +80,20 @@ export function policyFromForm(values: Values, policies: Policy[], originalSlug:
 
 const SITE_TEXT_FIELDS = ["district", "street", "mapUrl", "mapEmbedUrl", "openingHours", "phone", "zaloWholesale", "zaloRetail", "bankBin", "bankAccount", "bankAccountName"] as const;
 
+/** Lỗi của người nghe máy đưa về đúng ô của hàng đó; `rows` là số hàng trên form của từng người được lưu. */
+function contactErrors(error: z.ZodError, rows: number[]): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const { path } of error.issues) {
+    if (path[0] !== "contacts") continue;
+    const row = rows[Number(path[1])];
+    if (path[2] === "name") errors[`contactName${row}`] = "Nhập tên người nghe máy.";
+    if (path[2] === "phone") errors[`contactPhone${row}`] = "Số điện thoại cần ít nhất 8 số.";
+  }
+  return errors;
+}
+
 export function siteFromForm(values: Values, current: SiteData): Result<SiteData> {
+  const rows = [0, 1, 2, 3].filter((i) => values[`contactPhone${i}`]?.trim());
   const parsed = SiteDataSchema.safeParse({
     ...current,
     ...Object.fromEntries(SITE_TEXT_FIELDS.map((field) => [field, orNull(values[field])])),
@@ -91,11 +105,13 @@ export function siteFromForm(values: Values, current: SiteData): Result<SiteData
     legalName: orNull(values.legalName),
     taxCode: orNull(values.taxCode),
     // Mỗi hàng liên hệ có 4 ô; hàng để trống số thì bỏ
-    contacts: [0, 1, 2, 3].flatMap((i) => {
-      const phone = values[`contactPhone${i}`]?.trim();
-      return phone ? [{ name: values[`contactName${i}`]?.trim() ?? "", note: values[`contactNote${i}`]?.trim() ?? "", phone, zalo: values[`contactZalo${i}`] === "on" }] : [];
-    }),
+    contacts: rows.map((i) => ({
+      name: values[`contactName${i}`]?.trim() ?? "",
+      note: values[`contactNote${i}`]?.trim() ?? "",
+      phone: values[`contactPhone${i}`]?.trim() ?? "",
+      zalo: values[`contactZalo${i}`] === "on",
+    })),
   });
-  if (!parsed.success) return { ok: false, errors: zodErrors(parsed.error, { mapUrl: "Link bản đồ phải bắt đầu bằng https://.", mapEmbedUrl: "Dán link nhúng của Google Maps (bắt đầu bằng https://www.google.com/maps/embed).", bankBin: "Mã ngân hàng gồm đúng 6 chữ số.", bankAccount: "Số tài khoản chỉ gồm chữ số, tối đa 19 số." }) };
+  if (!parsed.success) return { ok: false, errors: { ...contactErrors(parsed.error, rows), ...zodErrors(parsed.error, { mapUrl: "Link bản đồ phải bắt đầu bằng https://.", mapEmbedUrl: "Dán link nhúng của Google Maps (bắt đầu bằng https://www.google.com/maps/embed).", bankBin: "Mã ngân hàng gồm đúng 6 chữ số.", bankAccount: "Số tài khoản viết liền, tối đa 19 chữ và số." }) } };
   return { ok: true, data: parsed.data };
 }

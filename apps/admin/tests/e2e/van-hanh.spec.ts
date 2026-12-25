@@ -27,7 +27,7 @@ test("chi tiêu: báo lỗi cạnh ô, ghi khoản chi, vào tổng kết tháng
   await page.goto("/chi-tieu");
   await page.getByRole("listitem").filter({ hasText: note }).getByRole("button", { name: "Huỷ khoản này" }).click();
   await expect(page.getByText("Đã huỷ.")).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: note })).toContainText("đã huỷ");
+  await expect(page.getByRole("listitem").filter({ hasText: note })).toContainText("Đã huỷ");
   await page.goto("/tong-ket");
   await expect(page.getByRole("link", { name: /Tiền chi/ })).not.toContainText("1.250.000 đ");
 });
@@ -36,6 +36,9 @@ test("tài khoản: tạo, người mới đăng nhập được, tắt thì b�
   const name = `chi.lan-${info.project.name}`;
   const password = "mat-khau-thu-cua-lan";
   await page.goto("/tai-khoan");
+  await expectPageBasics(page);
+  await page.getByRole("link", { name: "Thêm người dùng" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Thêm người dùng" })).toBeVisible();
   await expectPageBasics(page);
   await page.getByLabel("Tên đăng nhập mới").fill(name);
   await page.getByLabel("Mật khẩu cho người này").fill("ngan");

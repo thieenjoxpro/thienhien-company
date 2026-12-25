@@ -2,9 +2,8 @@
 
 import { useActionState, useId, useState } from "react";
 import { saveCustomerAction } from "@/actions/customers";
-import { Select, Textarea } from "@/components/admin/Field";
-import { Button } from "catalogue/ui/Button";
-import { Input } from "catalogue/ui/Input";
+import { Input, Select, Textarea } from "@/components/ui/Field";
+import { FormBar, FormSection } from "@/components/ui/Form";
 import type { FormState } from "@/lib/admin/form";
 import { moneyText } from "@/lib/sales/money";
 import type { CustomerKind } from "@/lib/sales/types";
@@ -39,40 +38,40 @@ export function CustomerForm({ customer, areas, today }: Props) {
   const areaList = useId();
   const field = (name: TextName) => ({ name, defaultValue: state?.values[name] ?? customer?.[name] ?? "", error: state?.errors[name], autoComplete: "off" });
   return (
-    <form key={state?.nonce} action={action} noValidate className="flex max-w-3xl flex-col gap-8">
+    <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-8">
       {customer ? <input type="hidden" name="id" value={customer.id} /> : null}
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Input big label="Tên khách" {...field("name")} />
-        <Input big label="Số điện thoại" inputMode="tel" {...field("phone")} />
-        <Input big label="Địa chỉ (in trên phiếu)" {...field("address")} />
-        <Input big label="Khu vực" list={areaList} hint="Ví dụ: Bình Tân, Long An." {...field("area")} />
+      <FormSection title="Thông tin khách" note="Chỉ cần tên là lưu được, còn lại bổ sung sau.">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Input label="Tên khách" required {...field("name")} />
+          <Input label="Số điện thoại" inputMode="tel" {...field("phone")} />
+          <Input label="Địa chỉ (in trên phiếu)" {...field("address")} />
+          <Input label="Khu vực" list={areaList} hint="Ví dụ: Bình Tân, Long An." {...field("area")} />
+          <Select label="Loại khách" name="kind" defaultValue={state?.values.kind ?? customer?.kind ?? "si"} hint="Khách sỉ: phiếu in nợ cũ, nợ mới, tổng nợ.">
+            <option value="si">Khách sỉ</option>
+            <option value="le">Khách lẻ</option>
+          </Select>
+        </div>
+        <Textarea label="Điều cần nhớ" rows={2} hint="Hiện ở đầu trang của khách." {...field("note")} />
         <datalist id={areaList}>
           {areas.map((area) => (
             <option key={area} value={area} />
           ))}
         </datalist>
-        <Select big label="Loại khách" name="kind" defaultValue={state?.values.kind ?? customer?.kind ?? "si"} hint="Khách sỉ: phiếu in nợ cũ, nợ mới, tổng nợ.">
-          <option value="si">Khách sỉ</option>
-          <option value="le">Khách lẻ</option>
-        </Select>
-        <Textarea big label="Điều cần nhớ" rows={2} {...field("note")} />
-      </div>
-      <fieldset className="grid gap-6 border-t border-line pt-6 sm:grid-cols-2">
-        <legend className="float-left text-lead font-semibold sm:col-span-2">Thông tin xuất hoá đơn</legend>
-        <Input big label="Tên công ty" className="clear-both sm:col-start-1" {...field("company")} />
-        <Input big label="Mã số thuế" inputMode="numeric" {...field("taxCode")} />
-        <Input big label="Email nhận hoá đơn" type="email" {...field("email")} />
-      </fieldset>
-      <fieldset className="grid gap-6 border-t border-line pt-6 sm:grid-cols-2">
-        <legend className="float-left text-lead font-semibold sm:col-span-2">Nợ cũ chuyển từ sổ tay</legend>
-        <MoneyInput label="Số tiền nợ cũ" name="openingDebt" value={debt} onChange={setDebt} className="clear-both sm:col-start-1" />
-        <Input big label="Tính tới ngày" name="openingOn" type="date" defaultValue={state?.values.openingOn ?? customer?.openingOn ?? today} error={state?.errors.openingOn} />
-      </fieldset>
-      <div>
-        <Button variant="dark" size="sale" type="submit" disabled={pending}>
-          {pending ? "Đang lưu" : "Lưu khách"}
-        </Button>
-      </div>
+      </FormSection>
+      <FormSection title="Thông tin xuất hoá đơn" note="Bỏ trống nếu khách không lấy hoá đơn.">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Input label="Tên công ty" {...field("company")} />
+          <Input label="Mã số thuế" inputMode="numeric" {...field("taxCode")} />
+          <Input label="Email nhận hoá đơn" type="email" {...field("email")} />
+        </div>
+      </FormSection>
+      <FormSection title="Nợ cũ" note="Chuyển từ sổ tay sang, trước khi dùng phần mềm. Đơn bán ở đây tự cộng vào nợ, không ghi ở ô này.">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <MoneyInput label="Số tiền nợ cũ" name="openingDebt" value={debt} onChange={setDebt} />
+          <Input label="Tính tới ngày" name="openingOn" type="date" defaultValue={state?.values.openingOn ?? customer?.openingOn ?? today} error={state?.errors.openingOn} />
+        </div>
+      </FormSection>
+      <FormBar label="Lưu khách" pending={pending} back={customer ? `/khach-hang/${customer.id}` : "/khach-hang"} failed={state !== null} />
     </form>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
-import { useId } from "react";
-import { cn } from "catalogue/cn";
 import { formatNumber, formatPrice } from "@thien-hien/shared";
+import { cn } from "catalogue/cn";
+import { Button } from "@/components/ui/Button";
+import { Field, control } from "@/components/ui/Field";
+import { Alert } from "@/components/ui/Status";
 import { parseMoney, parseQuantity } from "@/lib/sales/money";
 import { lineAmount } from "@/lib/sales/order";
 import type { SaleLine } from "@/lib/sales/sale-state";
@@ -21,10 +23,9 @@ interface Props {
   onRemove: () => void;
 }
 
-const stepClass = "flex size-14 shrink-0 items-center justify-center rounded-btn border-2 border-ink bg-ground text-sale-total font-bold text-ink active:bg-surface";
+const stepClass = "flex size-14 shrink-0 items-center justify-center rounded-input border border-ink-subtle bg-ground text-sale-total font-bold text-brand-navy hover:bg-surface active:bg-surface";
 
 export function SaleLineRow({ index, line, product, lastPrice, errors, onQuantity, onStep, onPrice, onRemove }: Props) {
-  const id = useId();
   const quantity = parseQuantity(line.quantity);
   const amount = lineAmount(quantity, parseMoney(line.price));
   const quantityError = errors[`line-${index}-quantity`];
@@ -32,62 +33,59 @@ export function SaleLineRow({ index, line, product, lastPrice, errors, onQuantit
   const name = product?.name ?? line.sku;
 
   return (
-    <li className="flex flex-col gap-4 border-b border-line py-6 first:pt-0 last:border-b-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <p className="text-sale-lg font-semibold">
-          {index + 1}. {name}
-        </p>
-        <button type="button" onClick={onRemove} className="min-h-12 rounded-btn border-2 border-ink-muted px-4 text-sale font-semibold" aria-label={`Xoá dòng ${name}`}>
-          Xoá dòng
-        </button>
+    <li className="flex flex-col gap-4 py-6 first:pt-0 last:pb-0">
+      <LineHead index={index} name={name} onRemove={onRemove} />
+      <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+        <Field label="Số lượng" error={quantityError}>
+          {(a11y) => (
+            <div className="flex items-center gap-3">
+              <button type="button" className={stepClass} onClick={() => onStep(-1)} aria-label={`Bớt 1 ${product?.unit ?? ""}`}>
+                −
+              </button>
+              <input
+                {...a11y}
+                inputMode="decimal"
+                autoComplete="off"
+                value={line.quantity}
+                onChange={(event) => onQuantity(event.target.value)}
+                className={cn(control(quantityError), "w-24 min-w-0 px-3 text-center text-sale-lg font-semibold tabular-nums")}
+              />
+              <button type="button" className={stepClass} onClick={() => onStep(1)} aria-label={`Thêm 1 ${product?.unit ?? ""}`}>
+                +
+              </button>
+              <span>{product?.unit}</span>
+            </div>
+          )}
+        </Field>
+        <MoneyInput
+          label="Đơn giá"
+          value={line.price}
+          onChange={onPrice}
+          error={errors[`line-${index}-price`]}
+          words={false}
+          hint={lastPrice !== undefined ? `Lần trước bán: ${formatPrice(lastPrice)}` : product?.price ? `Giá bảng: ${formatPrice(product.price)}` : "Chưa có giá bảng, nhập đơn giá."}
+        />
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <div data-error={quantityError ? "" : undefined}>
-          <label htmlFor={id} className="mb-2 block text-sale font-semibold">
-            Số lượng
-          </label>
-          <div className="flex items-center gap-3">
-            <button type="button" className={stepClass} onClick={() => onStep(-1)} aria-label={`Bớt 1 ${product?.unit ?? ""}`}>
-              −
-            </button>
-            <input
-              id={id}
-              inputMode="decimal"
-              autoComplete="off"
-              value={line.quantity}
-              onChange={(event) => onQuantity(event.target.value)}
-              aria-invalid={quantityError ? true : undefined}
-              aria-describedby={quantityError ? `${id}-error` : undefined}
-              className={cn("h-14 w-24 min-w-0 rounded-btn border-2 bg-ground px-3 text-center text-sale-lg font-semibold tabular-nums", quantityError ? "border-danger" : "border-ink-muted")}
-            />
-            <button type="button" className={stepClass} onClick={() => onStep(1)} aria-label={`Thêm 1 ${product?.unit ?? ""}`}>
-              +
-            </button>
-            <span className="text-sale">{product?.unit}</span>
-          </div>
-          {quantityError ? (
-            <p id={`${id}-error`} className="mt-2 text-sale font-semibold text-danger">
-              {quantityError}
-            </p>
-          ) : null}
-          {over ? (
-            <p className="mt-3 rounded-btn border-2 border-accent bg-warning-surface px-3 py-2 text-sale text-ink">
-              {product.stock > 0 ? `Kho chỉ còn ${formatNumber(product.stock)} ${product.unit}.` : "Kho đã hết hàng này."} Vẫn bán được, nhớ nhập thêm hàng.
-            </p>
-          ) : null}
-        </div>
-        <div>
-          <MoneyInput
-            label="Đơn giá"
-            value={line.price}
-            onChange={onPrice}
-            error={errors[`line-${index}-price`]}
-            words={false}
-            hint={lastPrice !== undefined ? `Lần trước bán: ${formatPrice(lastPrice)}` : product?.price ? `Giá bảng: ${formatPrice(product.price)}` : "Chưa có giá bảng, nhập đơn giá."}
-          />
-        </div>
-      </div>
+      {over ? (
+        <Alert tone="warning">
+          {product.stock > 0 ? `Kho chỉ còn ${formatNumber(product.stock)} ${product.unit}.` : "Kho đã hết hàng này."} Vẫn bán được, nhớ nhập thêm hàng.
+        </Alert>
+      ) : null}
       <p className="text-sale-lg font-semibold tabular-nums">Thành tiền: {formatPrice(amount)}</p>
     </li>
+  );
+}
+
+/** Đầu của một dòng hàng, dùng chung cho đơn bán và phiếu nhập kho: số thứ tự, tên, nút xoá dòng. */
+export function LineHead({ index, name, onRemove }: { index: number; name: string; onRemove: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="min-w-0 grow basis-36 text-sale-lg font-semibold wrap-anywhere">
+        {index + 1}. {name}
+      </p>
+      <Button variant="danger" icon="x" fit onClick={onRemove} aria-label={`Xoá dòng ${name}`}>
+        Xoá dòng
+      </Button>
+    </div>
   );
 }

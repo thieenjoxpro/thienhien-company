@@ -1,13 +1,14 @@
+import { formatPrice } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FilterField, FilterForm, filterBox } from "@/components/crm/FilterForm";
-import { PageHead } from "@/components/crm/PageHead";
-import { CustomerForm } from "@/components/sales/CustomerForm";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
+import { Cell, List, Row } from "@/components/ui/List";
+import { PageHead } from "@/components/ui/PageHead";
+import { Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
-import { formatPrice } from "@thien-hien/shared";
-import { dateVN, todayVN } from "@/lib/sales/dates";
+import { dateVN } from "@/lib/sales/dates";
 import { areasOf, matchCustomer } from "@/lib/sales/search";
 import { listCustomers, salesEnabled } from "@/lib/server/sales/customers";
 
@@ -28,17 +29,17 @@ export default async function CustomersPage({ searchParams }: Props) {
   );
   const totalDebt = customers.reduce((sum, c) => sum + Math.max(0, c.debt), 0);
   return (
-    <div className="flex flex-col gap-8 text-sale">
+    <>
       <PageHead title="Khách hàng">
-        <Button variant="dark" size="sale" asChild>
-          <a href="#khach-moi">Thêm khách mới</a>
+        <Button variant="primary" icon="plus" asChild>
+          <Link href="/khach-hang/moi">Thêm khách mới</Link>
         </Button>
-        <Button variant="outline" size="sale" asChild>
+        <Button variant="secondary" icon="download" asChild>
           <a href="/api/export/khach-hang.xlsx">Tải file Excel</a>
         </Button>
       </PageHead>
-      <FilterForm>
-        <FilterField id="tim-khach" label="Tên, công ty hoặc số điện thoại">
+      <FilterForm reset={query || kind || area ? "/khach-hang" : false}>
+        <FilterField id="tim-khach" label="Tên, công ty hoặc số điện thoại" wide>
           <input id="tim-khach" name="q" type="search" defaultValue={query} className={filterBox} />
         </FilterField>
         <FilterField id="loc-loai" label="Loại khách">
@@ -64,35 +65,24 @@ export default async function CustomersPage({ searchParams }: Props) {
         {customers.length} khách trong danh sách, còn nợ {formatPrice(totalDebt)}
       </p>
       {customers.length ? (
-        <ul className="flex flex-col border-t border-line">
+        <List head={["Khách", "Đã mua", "Công nợ"]}>
           {customers.map((c) => (
-            <li key={c.id} className="border-b border-line">
-              <Link href={`/khach-hang/${c.id}`} className="flex min-h-16 flex-col gap-1 py-3 hover:bg-surface sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                <span>
-                  <span className="block font-semibold">{c.name}</span>
-                  <span className="text-ink-soft">{[c.walkIn ? "vãng lai" : c.kind === "si" ? "khách sỉ" : "khách lẻ", c.phone, c.area, c.company].filter(Boolean).join(" · ")}</span>
-                </span>
-                <span className="shrink-0 tabular-nums sm:text-end">
-                  <span className={c.debt > 0 ? "block font-semibold text-danger" : "block"}>
-                    {c.debt > 0 ? `Nợ ${formatPrice(c.debt)}` : c.debt < 0 ? `Trả dư ${formatPrice(-c.debt)}` : "Không nợ"}
-                  </span>
-                  <span className="text-ink-soft">
-                    {c.orderCount} đơn{c.lastOrderAt ? `, gần nhất ${dateVN(c.lastOrderAt)}` : ""}
-                  </span>
-                </span>
-              </Link>
-            </li>
+            <Row
+              key={c.id}
+              href={`/khach-hang/${c.id}`}
+              title={c.name}
+              meta={[c.walkIn ? "vãng lai" : c.kind === "si" ? "khách sỉ" : "khách lẻ", c.phone, c.area, c.company].filter(Boolean).join(" · ")}
+            >
+              <Cell note={c.lastOrderAt ? `Gần nhất ${dateVN(c.lastOrderAt)}` : null}>{c.orderCount} đơn</Cell>
+              <Cell strong={c.debt !== 0} danger={c.debt > 0}>
+                {c.debt > 0 ? `Nợ ${formatPrice(c.debt)}` : c.debt < 0 ? `Trả dư ${formatPrice(-c.debt)}` : "Không nợ"}
+              </Cell>
+            </Row>
           ))}
-        </ul>
+        </List>
       ) : (
-        <p>Không thấy khách nào khớp bộ lọc.</p>
+        <Empty icon="users">Không thấy khách nào khớp bộ lọc.</Empty>
       )}
-      <section aria-labelledby="khach-moi" className="border-t border-line pt-8">
-        <h2 id="khach-moi" className="mb-6 text-h3">
-          Thêm khách mới
-        </h2>
-        <CustomerForm areas={areas} today={todayVN()} />
-      </section>
-    </div>
+    </>
   );
 }

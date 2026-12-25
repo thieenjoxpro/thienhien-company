@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { submitStockReceipt } from "@/actions/stock";
-import { Button } from "catalogue/ui/Button";
+import { Button } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Card";
+import { ChoiceButton } from "@/components/ui/Choice";
 import { cn } from "catalogue/cn";
 import { formatPrice } from "@thien-hien/shared";
 import { moneyText, parseMoney, parseQuantity, quantityText } from "@/lib/sales/money";
@@ -86,39 +88,22 @@ export function StockReceiptForm({ products, top, lastCosts, first }: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-8 text-sale">
-      <section aria-labelledby="nhap-nguon" className="flex flex-col gap-4">
-        <h2 id="nhap-nguon" className="text-sale-lg font-semibold">
-          1. Hàng từ đâu
-        </h2>
-        <div className="flex flex-wrap gap-3">
+    <>
+      <Section id="nhap-nguon" title="1. Hàng từ đâu" card>
+        <div className="grid grid-cols-2 gap-3 sm:flex">
           {SOURCES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={s === source}
-              onClick={() => setSource(s)}
-              className={cn("h-14 grow rounded-btn border-2 border-ink px-4 text-sale font-semibold sm:grow-0", s === source ? "bg-ink text-on-ink" : "bg-ground text-ink")}
-            >
+            <ChoiceButton key={s} active={s === source} onClick={() => setSource(s)}>
               {SOURCE_LABEL[s]}
-            </button>
+            </ChoiceButton>
           ))}
         </div>
-      </section>
-
-      <section aria-labelledby="nhap-chon" className="flex flex-col gap-4">
-        <h2 id="nhap-chon" className="text-sale-lg font-semibold">
-          2. Chọn hàng nhập kho
-        </h2>
+      </Section>
+      <Section id="nhap-chon" title="2. Chọn hàng nhập kho" card>
         <ProductPicker products={products} top={top} lines={lines} onAdd={add} />
-      </section>
-
-      <section aria-labelledby="nhap-dong" className="flex flex-col gap-4">
-        <h2 id="nhap-dong" className="text-sale-lg font-semibold">
-          {bought ? "3. Số lượng và giá nhập" : "3. Số lượng"}
-        </h2>
+      </Section>
+      <Section id="nhap-dong" title={bought ? "3. Số lượng và giá nhập" : "3. Số lượng"} card>
         {lines.length ? (
-          <ul className="flex flex-col">
+          <ul className="divide-y divide-line">
             {lines.map((line, i) => (
               <ReceiptLineRow
                 key={line.sku}
@@ -138,27 +123,24 @@ export function StockReceiptForm({ products, top, lastCosts, first }: Props) {
             {errors.lines ?? "Chưa chọn mặt hàng nào. Chạm vào mặt hàng ở trên để thêm."}
           </p>
         )}
-      </section>
-
-      <section aria-labelledby="nhap-them" className="grid gap-4 md:grid-cols-2">
-        <h2 id="nhap-them" className="text-sale-lg font-semibold md:col-span-2">
-          {bought ? "4. Nơi nhập và ghi chú (không bắt buộc)" : "4. Ghi chú (không bắt buộc)"}
-        </h2>
-        {bought ? <TextField label="Nhập từ đâu" value={supplier} onChange={setSupplier} error={errors.supplier} autoComplete="off" /> : null}
-        <TextField label="Ghi chú" value={note} onChange={setNote} error={errors.note} autoComplete="off" />
-      </section>
-
-      <div className="flex flex-col gap-4 border-t-2 border-ink pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sale-total font-bold tabular-nums">{bought ? `Tiền hàng: ${formatPrice(receiptTotal(input.lines))}` : `${lines.length} mặt hàng`}</p>
-        <Button variant="dark" size="xl" type="button" onClick={save} disabled={saving}>
+      </Section>
+      <Section id="nhap-them" title={bought ? "4. Nơi nhập và ghi chú (không bắt buộc)" : "4. Ghi chú (không bắt buộc)"} card>
+        <div className="grid gap-6 md:grid-cols-2">
+          {bought ? <TextField label="Nhập từ đâu" value={supplier} onChange={setSupplier} error={errors.supplier} autoComplete="off" /> : null}
+          <TextField label="Ghi chú" value={note} onChange={setNote} error={errors.note} autoComplete="off" />
+        </div>
+      </Section>
+      <div className="bar-save -mx-4 flex flex-col gap-3 bg-ground px-4 py-3 lift-footer sm:flex-row sm:items-center sm:justify-between lg:mx-0 lg:rounded-card lg:px-6">
+        <p className="text-heading tabular-nums">{bought ? `Tiền hàng: ${formatPrice(receiptTotal(input.lines))}` : `${lines.length} mặt hàng`}</p>
+        {failure ? (
+          <p role="alert" className="font-semibold text-danger">
+            {failure}
+          </p>
+        ) : null}
+        <Button variant="primary" size="lg" onClick={save} disabled={saving}>
           {saving ? "Đang lưu" : "Lưu phiếu nhập kho"}
         </Button>
       </div>
-      {failure ? (
-        <p role="alert" className="text-sale font-semibold text-danger">
-          {failure}
-        </p>
-      ) : null}
-    </div>
+    </>
   );
 }

@@ -1,15 +1,14 @@
 import Link from "next/link";
-import { Container } from "catalogue/ui/Container";
+import { PlainPage } from "@/components/admin/PlainPage";
+import { Button } from "@/components/ui/Button";
 
 export default function NotFound() {
   return (
-    <main id="noi-dung">
-      <Container className="py-16">
-        <h1 className="mb-4 text-h2">Không có trang này</h1>
-        <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">
-          Về trang quản lý
-        </Link>
-      </Container>
-    </main>
+    <PlainPage title="Không có trang này">
+      <p>Đường dẫn sai, hoặc mục này đã bị xoá.</p>
+      <Button variant="primary" size="lg" asChild>
+        <Link href="/">Về trang quản lý</Link>
+      </Button>
+    </PlainPage>
   );
 }

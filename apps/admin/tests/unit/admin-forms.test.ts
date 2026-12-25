@@ -142,4 +142,11 @@ describe("danh mục, chính sách, thông tin xưởng", () => {
       },
     });
   });
+
+  it("thông tin xưởng: lỗi người nghe máy nằm đúng hàng trên form, kể cả khi hàng trước để trống", () => {
+    const current = { district: null, street: null, mapUrl: null, openingHours: null, phone: null, zaloWholesale: null, zaloRetail: null, photos: { warehouse: null, workshop: null, storefront: null }, workshopText: null, aboutText: null, showPrice: true, legalName: null, taxCode: null, bankBin: null, bankAccount: null, bankAccountName: null, contacts: [], mapEmbedUrl: null };
+    const result = siteFromForm({ contactName1: "", contactPhone1: "0900 000 001", contactName3: "Bốn", contactPhone3: "0900" }, current);
+    expect(result).toMatchObject({ ok: false, errors: { contactName1: expect.any(String), contactPhone3: expect.any(String) } });
+    expect(result).not.toHaveProperty("errors.contactPhone1");
+  });
 });

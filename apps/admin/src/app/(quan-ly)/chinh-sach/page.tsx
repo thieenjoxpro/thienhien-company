@@ -1,15 +1,35 @@
 import type { Metadata } from "next";
-import { AdminList } from "@/components/admin/AdminList";
-import { Notice, noticeFrom } from "@/components/admin/Notice";
+import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { List, Row } from "@/components/ui/List";
+import { PageHead } from "@/components/ui/PageHead";
+import { Empty } from "@/components/ui/Status";
+import { noticeFrom } from "@/lib/admin/notice";
 import { loadPolicies } from "@/lib/admin/repo";
+import { dateVN } from "@/lib/sales/dates";
 
 export const metadata: Metadata = { title: "Chính sách" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function AdminPolicies({ searchParams }: Props) {
-  const rows = (await loadPolicies()).map((p) => ({ href: `/chinh-sach/${p.slug}`, title: p.title, meta: `Sửa ngày ${p.updatedAt}` }));
+  const policies = await loadPolicies();
   return (
-    <AdminList title="Chính sách" addHref="/chinh-sach/moi" addLabel="Thêm chính sách" rows={rows} empty="Chưa có chính sách nào; footer chưa hiện cột Chính sách." notice={<Notice text={await noticeFrom(searchParams)} />} />
+    <>
+      <PageHead title="Chính sách" notice={await noticeFrom(searchParams)}>
+        <Button variant="primary" icon="plus" asChild>
+          <Link href="/chinh-sach/moi">Thêm chính sách</Link>
+        </Button>
+      </PageHead>
+      {policies.length ? (
+        <List>
+          {policies.map((p) => (
+            <Row key={p.slug} icon="scroll-text" href={`/chinh-sach/${p.slug}`} title={p.title} meta={`Sửa ngày ${dateVN(p.updatedAt)}`} />
+          ))}
+        </List>
+      ) : (
+        <Empty icon="scroll-text">Chưa có chính sách nào; footer chưa hiện cột Chính sách.</Empty>
+      )}
+    </>
   );
 }
