@@ -281,3 +281,12 @@ Chủ dự án muốn có trang trưng bày sản phẩm và tự sắp được
 191. **Lật mẫu trước, mẫu sau** dưới ảnh trang chi tiết, theo đúng thứ tự trang danh mục khi chưa đổi cách sắp xếp. Đổi cách sắp xếp hay lọc ở danh sách thì hàng này không theo.
 192. **Bảng mẫu `/bang-mau`** in khổ A4: chọn nhóm, có hoặc không có giá lẻ, lưu PDF bằng hộp in của trình duyệt nên máy chủ không phải dựng file. Ảnh ở đây tải ngay (`Photo eager`), nút in chờ đủ ảnh, vì ảnh lười sẽ in ra ô trống. Trang không đưa lên máy tìm kiếm.
 193. **Mã hàng trong bộ trưng bày**: đổi mã hay xoá sản phẩm thì các bộ đi theo; mẫu đang ẩn hoặc chưa có ảnh vẫn nằm trong bộ nhưng khách không thấy.
+
+## Tiện ích CRM (26/12/2026)
+
+194. **Sổ tiền `/so-tien`**: tiền thu, chi của một ngày chia theo cách trả, kèm ô đếm két. Số đếm két không lưu: chỉ để đối chiếu tại chỗ, chưa có yêu cầu giữ lịch sử chốt két.
+195. **Khoản thu không ghi cách trả đứng riêng**, không cộng vào tiền mặt: đó là các khoản ghi trước khi có ô chọn, cộng vào thì số trong két sẽ sai. Khoản chi chưa ghi cách trả nên ô "Đã chi bằng tiền mặt" điền sẵn cả ngày và sửa được.
+196. **Tổng kết tháng** thêm bảng từng ngày và file Excel (plan V6). Dòng cuối của file là "Cả tháng", nên cộng cả cột sẽ ra gấp đôi.
+197. **Dán tin Zalo thành đơn** (ngoài plan): đọc tin do trang khách soạn và tin khách tự gõ. Tên khớp nhiều mặt hàng, mã lạ thì nêu nguyên dòng để người bán tự tìm, không đoán. Tin không ghi số lượng thì để ô trống, không tự điền 1.
+198. **Copy báo giá** là đoạn chữ soạn từ đơn đang mở, không lưu, không có số báo giá. Cần lưu và theo dõi báo giá thì làm bảng riêng, không dùng bảng `orders`: mọi phép tính nợ, kho, tổng kết đọc từ đó.
+199. **Tìm nhanh `/tim`** tìm khách, mặt hàng, số phiếu cùng lúc. Nhân đó sửa lỗi tìm đơn chỉ quét 500 đơn mới nhất, đơn cũ hơn không ra.

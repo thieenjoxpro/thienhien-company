@@ -1,6 +1,8 @@
 import { formatNumber, formatPrice } from "@thien-hien/shared";
 import type { Metadata } from "next";
+import { DayRows } from "@/components/crm/DayRows";
 import { SalesOff } from "@/components/sales/SalesOff";
+import { Button } from "@/components/ui/Button";
 import { Card, Section } from "@/components/ui/Card";
 import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
 import { Cell, List, Row } from "@/components/ui/List";
@@ -10,6 +12,7 @@ import { Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
 import { monthRange, monthVN } from "@/lib/sales/dates";
 import { salesEnabled } from "@/lib/server/sales/customers";
+import { dailyTotals } from "@/lib/server/sales/daybook";
 import { listDebtors } from "@/lib/server/sales/debts";
 import { monthReport } from "@/lib/server/sales/report";
 
@@ -22,11 +25,15 @@ export default async function MonthPage({ searchParams }: Props) {
   if (!salesEnabled()) return <SalesOff />;
   const { thang } = await searchParams;
   const { month, from, to } = monthRange(typeof thang === "string" ? thang : "");
-  const [report, debtors] = await Promise.all([monthReport(from, to), listDebtors()]);
+  const [report, debtors, days] = await Promise.all([monthReport(from, to), listDebtors(), dailyTotals(from, to)]);
   const left = report.paid - report.spent;
   return (
     <>
-      <PageHead title={`Tổng kết tháng ${monthVN(month)}`} />
+      <PageHead title={`Tổng kết tháng ${monthVN(month)}`}>
+        <Button variant="secondary" icon="download" asChild>
+          <a href={`/api/export/tong-ket.xlsx?thang=${month}`}>Tải file Excel</a>
+        </Button>
+      </PageHead>
       <FilterForm reset={typeof thang === "string" ? "/tong-ket" : false}>
         <FilterField id="loc-thang" label="Xem tháng khác" wide>
           <input id="loc-thang" name="thang" type="month" defaultValue={month} className={filterBox} />
@@ -76,6 +83,9 @@ export default async function MonthPage({ searchParams }: Props) {
           )}
         </Section>
       </div>
+      <Section id="tung-ngay" title="Từng ngày" note="Chạm vào một ngày để xem từng khoản thu, chi và đếm két.">
+        <DayRows days={days} />
+      </Section>
     </>
   );
 }

@@ -20,7 +20,7 @@ describe("buildQuoteMessage", () => {
   ];
 
   it("mỗi mã một dòng: mã, tên, thông số, số lượng; có ghi chú", () => {
-    expect(buildQuoteMessage(lines, "giao Bình Chánh")).toMatchInlineSnapshot(`
+    expect(buildQuoteMessage("Thiện Hiền", lines, "giao Bình Chánh")).toMatchInlineSnapshot(`
       "Chào xưởng Thiện Hiền, em cần báo giá sỉ:
       1. TH-BL03 · Bản lề cối 16 ly · Ø16 × 100 mm · SL: 50 cái
       2. TH-PN01 · Pano dập ô vuông · 400 × 600 × 0,8 mm · SL: 20 tấm
@@ -29,7 +29,7 @@ describe("buildQuoteMessage", () => {
   });
 
   it("bỏ dòng Ghi chú khi khách để trống hoặc chỉ gõ khoảng trắng; thiếu thông số thì bỏ đoạn đó", () => {
-    expect(buildQuoteMessage([{ sku: "TH-BL03", name: "Bản lề cối 16 ly", spec: "", qty: 50, unit: "cái" }], "  ")).toBe(["Chào xưởng Thiện Hiền, em cần báo giá sỉ:", "1. TH-BL03 · Bản lề cối 16 ly · SL: 50 cái"].join("\n"));
+    expect(buildQuoteMessage("Thiện Hiền", [{ sku: "TH-BL03", name: "Bản lề cối 16 ly", spec: "", qty: 50, unit: "cái" }], "  ")).toBe(["Chào xưởng Thiện Hiền, em cần báo giá sỉ:", "1. TH-BL03 · Bản lề cối 16 ly · SL: 50 cái"].join("\n"));
   });
 });
 

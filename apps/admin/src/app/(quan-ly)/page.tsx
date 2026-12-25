@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BigTasks } from "@/components/crm/BigTasks";
 import { OrderRows } from "@/components/crm/OrderRows";
+import { QuickSearch } from "@/components/crm/QuickSearch";
 import { TodoList } from "@/components/crm/TodoList";
 import { WebsiteStatus } from "@/components/crm/WebsiteStatus";
 import { Button } from "@/components/ui/Button";
@@ -79,12 +80,13 @@ async function Workshop({ large }: { large: boolean }) {
           </>
         )}
       </PageHead>
+      <QuickSearch />
       {large ? <BigTasks /> : null}
       <Stats
         items={[
-          { label: "Bán hôm nay", value: formatPrice(totals.soldToday), note: `${totals.ordersToday} đơn, thu ${formatPrice(totals.paidToday)}`, href: "/don-hang" },
-          { label: "Bán tháng này", value: formatPrice(totals.soldMonth) },
-          { label: "Tiền thu tháng này", value: formatPrice(totals.paidMonth), note: "Gồm trả ngay và trả nợ" },
+          { label: "Bán hôm nay", value: formatPrice(totals.soldToday), note: `${totals.ordersToday} đơn`, href: "/don-hang" },
+          { label: "Thu hôm nay", value: formatPrice(totals.paidToday), note: "Gồm trả ngay và trả nợ", href: "/so-tien" },
+          { label: "Bán tháng này", value: formatPrice(totals.soldMonth), note: `Thu về ${formatPrice(totals.paidMonth)}`, href: "/tong-ket" },
           { label: "Khách đang nợ", value: formatPrice(debt), note: `${debtors.length} người`, href: "/cong-no", danger: debt > 0 },
         ]}
       />

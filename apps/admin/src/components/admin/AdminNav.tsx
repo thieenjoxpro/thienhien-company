@@ -24,6 +24,7 @@ const GROUPS: { title: string; links: NavLink[] }[] = [
       { href: "/cong-no", label: "Công nợ", icon: "wallet", daily: true },
       { href: "/kho", label: "Kho", icon: "warehouse", daily: true },
       { href: "/hoa-don", label: "Hoá đơn", icon: "file-text" },
+      { href: "/so-tien", label: "Sổ tiền", icon: "coins" },
       { href: "/chi-tieu", label: "Chi tiêu", icon: "banknote" },
       { href: "/tong-ket", label: "Tổng kết tháng", icon: "chart-column" },
     ],

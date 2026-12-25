@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { buildQuoteMessage } from "@/lib/quote-message";
 import { useQuoteStore } from "@/lib/quote-store";
+import { site } from "@/lib/site.config";
 import type { QuoteProduct } from "@/lib/quote-ui";
 import { QuoteRow } from "./QuoteRow";
 
@@ -51,6 +52,7 @@ export function QuotePanel({ products, contact, onNavigate }: { products: QuoteP
   }
 
   const message = buildQuoteMessage(
+    site.name,
     rows.map(({ product, qty }) => ({ sku: product.sku, name: product.name, spec: product.spec, qty, unit: product.unit })),
     note,
   );

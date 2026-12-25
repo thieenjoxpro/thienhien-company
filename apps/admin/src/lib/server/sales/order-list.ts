@@ -53,19 +53,21 @@ export async function listOrders(filter: OrderFilter = {}, limit = 500): Promise
   if (filter.status === "ok") where.push("o.cancelled_at IS NULL");
   if (filter.status === "huy") where.push("o.cancelled_at IS NOT NULL");
   if (filter.customerId) add("o.customer_id = ?", filter.customerId);
-  params.push(limit);
+  // Chữ tìm lọc sau khi đọc (không dấu, SQL không làm được), nên có chữ tìm thì đọc hết rồi mới cắt: cắt trước thì sót đơn cũ
+  const q = filter.q?.trim() ?? "";
+  if (!q) params.push(limit);
   const rows = await (await getDb()).query<Record<string, unknown>>(
     `SELECT o.id, o.created_at AS "createdAt", c.name AS "customerName", c.id AS "customerId", c.phone,
        o.total::float8 AS total, o.paid::float8 AS paid, o.cancelled_at IS NOT NULL AS cancelled,
        (SELECT count(*)::int FROM order_items i WHERE i.order_id = o.id) AS "lineCount"
      FROM orders o JOIN customers c ON c.id = o.customer_id
      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-     ORDER BY o.created_at DESC, o.id DESC LIMIT $${params.length}`,
+     ORDER BY o.created_at DESC, o.id DESC ${q ? "" : `LIMIT $${params.length}`}`,
     params,
   );
-  const q = filter.q?.trim() ?? "";
   return rows
     .filter((r) => !q || matchCustomer({ name: r.customerName as string, phone: r.phone as string | null }, q) || String(r.id) === q.replace(/\D/g, "").replace(/^0+/, ""))
+    .slice(0, limit)
     .map((r) => ({
       id: r.id as number,
       createdAt: iso(r.createdAt) ?? "",

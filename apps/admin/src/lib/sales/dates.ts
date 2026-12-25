@@ -7,7 +7,13 @@ const timeFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, hour: "2-digit"
 export const dateVN = (iso: string): string => dateFmt.format(new Date(iso));
 
 /** "08:57 27/11/2026" */
-export const dateTimeVN = (iso: string): string => `${timeFmt.format(new Date(iso))} ${dateVN(iso)}`;
+export const dateTimeVN = (iso: string): string => `${timeVN(iso)} ${dateVN(iso)}`;
+
+/** "08:57" */
+export const timeVN = (iso: string): string => timeFmt.format(new Date(iso));
+
+/** Lùi hoặc tới vài ngày: shiftDay("2026-12-31", 1) là "2027-01-01". */
+export const shiftDay = (day: string, by: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 
 /** Ngày hôm nay theo giờ Việt Nam, dạng yyyy-mm-dd (tên file, ô chọn ngày). */
 export const todayVN = (now = new Date()): string => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(now);

@@ -22,8 +22,8 @@ Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0
 | V3 | Stack Docker chạy thật với PostgreSQL, workflow `docker.yml`, `/api/health`, giới hạn log, header, Chromium tự tắt, sao lưu và khôi phục (DEVIATIONS 155, 156) | Giới hạn RAM; `SITE_LOCK`; chép bản sao lưu ra ngoài VPS; đo trên VPS 2 GB |
 | V4.0 | Chủ dự án giao tự đặt quy chuẩn: DEVIATIONS 146, 147 | Có mẫu thật thì đối chiếu lại cột trước khi nhập |
 | V4.1 | Nhập, xuất Excel cho mặt hàng ở `/san-pham/nhap` | Nhập khách kèm nợ đầu kỳ, tồn đầu kỳ; nhật ký `nhap.<loại>` |
-| V6 | `/chi-tieu`, `/tong-ket`, Excel chi tiêu (DEVIATIONS 154) | Excel cho trang tổng kết |
-| Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan; màn bán hàng kiểu quầy (DEVIATIONS 176 đến 183); hai cỡ chữ (184 đến 187); trang trưng bày, bảng mẫu in, phóng to ảnh (188 đến 193) | không |
+| V6 | `/chi-tieu`, `/tong-ket`, Excel chi tiêu và tổng kết (DEVIATIONS 154, 196) | không |
+| Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan; màn bán hàng kiểu quầy (DEVIATIONS 176 đến 183); hai cỡ chữ (184 đến 187); trang trưng bày, bảng mẫu in, phóng to ảnh (188 đến 193); sổ tiền và đếm két, dán tin Zalo, copy báo giá, tìm nhanh (194 đến 199) | không |
 
 Tên thật trong code khác bản nháp ở V1: migration là `002-crm`; loại phát sinh là `dau-ky`, `xuong-lam`, `mua-ve`, `huy-nhap`, `ban`, `huy-don`, `dem-kho`.
 
