@@ -4,9 +4,9 @@
 
 - Luật giao diện, chữ, nút theo `../catalogue/AGENTS.md`; ESLint, Stylelint, check-slop dùng chung cấu hình với catalogue. Màu, cỡ chữ lấy từ `catalogue/globals.css`; `src/app/globals.css` chỉ có phần riêng của khung quản lý.
 - Dùng lại từ catalogue chỉ qua `catalogue/...` (mục `exports` trong `../catalogue/package.json`), không import đường dẫn tương đối sang app kia (trừ test).
-- Trang mới nằm trong `src/app/(quan-ly)/` và tự gọi `requireAdmin` hoặc `lib/admin/repo` trước khi đọc dữ liệu (layout và page render song song). Server action nằm trong `src/actions/`, dòng đầu là `assertAdmin`.
+- Trang mới nằm trong `src/app/(quan-ly)/` và tự gọi `requireAdmin` hoặc `lib/admin/repo` trước khi đọc dữ liệu (layout và page render song song). Server action nằm trong `src/actions/`, dòng đầu là `assertAdmin`, hoặc `assertSales` cho phần cần database (kiểm quyền, kiểm database, trả tên người làm). Thêm trang thì thêm đường dẫn vào test chống lộ dữ liệu trong `tests/e2e/ban-hang.spec.ts`.
 - `pnpm dev`: không đăng nhập, ghi thẳng vào `../catalogue/src/data` và `../catalogue/public`. Chế độ máy chủ (`CATALOGUE_SERVER=1`): ghi PostgreSQL, bắt buộc đăng nhập. Bản build thường trả 404 mọi trang.
-- Bảng nội dung khai ở `catalogue/server/db`; bảng tài khoản và bán hàng khai ở `src/lib/server/`.
+- Bảng nội dung khai ở `catalogue/server/db`. Bảng tài khoản, bán hàng: thêm một bước mới trong `src/lib/server/migrations/` và khai ở `run.ts`; không sửa bước đã merge.
 
 | Lệnh | Làm gì |
 |---|---|
@@ -15,14 +15,18 @@
 | `pnpm verify:full` | verify + e2e |
 | `pnpm test:e2e` | build chế độ máy chủ vào `.next-e2e`, PGlite trong bộ nhớ, cổng 4320 |
 
-## Khu bán hàng (bán, đơn, khách, sổ nợ, kho, phiếu)
+## Khu xưởng (bán, đơn, khách, công nợ, kho, hoá đơn, phiếu)
 
 - Chỉ chạy khi có database (`DATABASE_URL`); `pnpm dev` lấy sẵn từ `.env.development`. Không có thì các trang hiện hướng dẫn bật.
 - Người dùng chính là ba mẹ chủ xưởng, lớn tuổi: chữ từ `text-sale` (18px), tổng tiền `text-sale-total`, nút chính `size="xl"` (56px), nút phụ `size="sale"` (48px), mọi nút có chữ, lỗi nằm cạnh ô tới khi sửa, không hộp thoại "Bạn có chắc không?" ở luồng bán.
 - SQL nằm trong `src/lib/server/sales/`; tính tiền và kiểm đơn dùng chung client và máy chủ ở `src/lib/sales/order.ts`. Máy chủ tự tính tổng, không nhận tổng từ client.
-- Kho: phiếu nhập cộng tồn (`src/lib/server/sales/stock-receipts.ts`, kiểm chung ở `src/lib/sales/stock-receipt.ts`), lịch sử mặt hàng ghép từ phiếu nhập, đơn, lần huỷ, đếm kho (`stock-history.ts`).
+- Tồn kho là tổng `stock_moves`: mọi thay đổi tồn là một phát sinh, không có chỗ nào ghi đè số tồn. Nhập kho luôn qua phiếu (`stock-receipts.ts`, kiểm chung ở `src/lib/sales/stock-receipt.ts`), nguồn "Xưởng làm ra" hoặc "Mua về".
+- Nợ luôn tính qua `debtOf`, `listCustomers`, `ledger`, `listDebtors`; không tự cộng ở nơi khác.
+- Khối dùng chung ở `src/components/crm/` (`PageHead`, `Stats`, `FilterForm`); ô nhập dùng `big`. Danh sách trên điện thoại xếp thành dòng, không để bảng cuộn ngang.
+- Luật về mặt hàng chỉ nằm ở `productFromForm` (`src/lib/admin/product-form.ts`), dùng chung cho form và nhập Excel. Số đo sửa ở các ô quy cách, không ghi thẳng vào `specs`, `filters`, `mainSpec`. Thêm cột Excel: khai ở `import-columns.ts`; test xuất rồi nhập lại phải ra không đổi gì.
+- App không phát hành hoá đơn điện tử, chỉ ghi số và giữ file PDF (DEVIATIONS 141).
 - Phiếu: một template duy nhất `components/sales/Receipt.tsx`, trang trơn `/phieu/[id]`; PDF, PNG do Chromium chụp chính trang này (`src/lib/server/sales/render.ts`).
-- Ghi chú triển khai và quyết định: `../catalogue/docs/DEVIATIONS.md`, mục "Bán hàng và phiếu".
+- Ghi chú triển khai và quyết định: `../catalogue/docs/DEVIATIONS.md`, mục "Bán hàng và phiếu" và "CRM".
 
 <!-- BEGIN:nextjs-agent-rules -->
 

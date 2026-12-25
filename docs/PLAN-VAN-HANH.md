@@ -2,6 +2,12 @@
 
 Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0 đến V6 và cho người duyệt ở các cổng. `docs/PLAN.md` (catalogue công khai) giữ nguyên; file này là phần tiếp theo cho khu `/admin` bán hàng.
 
+**Đọc trước (25/12/2026):** plan viết khi khu quản lý còn nằm trong `apps/catalogue`. Nay nó là ứng dụng riêng `apps/admin` trên tên miền `quanly.<tên miền>`, nên:
+
+- Đường dẫn `/admin/...` trong plan thành `/...` (ví dụ `/admin/khach-hang` là `/khach-hang`).
+- File `src/app/admin/...` thành `apps/admin/src/app/(quan-ly)/...`, `_actions/` thành `apps/admin/src/actions/`; các file `src/lib/admin`, `src/lib/sales`, `src/lib/server` của phần quản lý cũng ở `apps/admin`.
+- Luật cho phần quản lý: `apps/admin/AGENTS.md`. DEVIATIONS đánh số tiếp từ 152.
+
 ## Đã làm (24/12/2026)
 
 Đợt CRM làm trước một phần plan, trên nhánh `thieenjoxpro/crm-admin-requirements-review`. Khi đọc các mốc bên dưới thì trừ ra những việc này:
@@ -9,20 +15,20 @@ Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0
 | Mốc | Đã xong | Còn lại |
 |---|---|---|
 | V0 | Migration, test, ghi chú triển khai (mục 1 đến 7) | Mục 8: e2e `catalogue.spec.ts:36` lúc rớt lúc đạt (24/12 đạt hai lần liền), chưa tìm nguyên nhân |
-| V1.1 | Sổ kho `stock_moves`, nhập nhiều mặt hàng một lần, đếm lại, lịch sử, thêm mức tồn tối thiểu | không |
+| V1.1 | Sổ kho `stock_moves`, phiếu nhập (xưởng làm ra hoặc mua về, có giá nhập và nơi nhập, huỷ được), đếm lại, lịch sử, thêm mức tồn tối thiểu | không |
 | V1.2 | Nợ cũ từ sổ tay ở mọi chỗ tính nợ | không |
 | V1.3 | Người làm trên khoản thu, huỷ đơn, phát sinh kho, hoá đơn, ghi chú | Bảng `audit_log`, trang nhật ký |
-| V4.0 | Chủ dự án giao tự đặt quy chuẩn: DEVIATIONS 135, 136 | Có mẫu thật thì đối chiếu lại cột trước khi nhập |
-| V4.1 | Nhập, xuất Excel cho mặt hàng ở `/admin/san-pham/nhap` | Nhập khách kèm nợ đầu kỳ, tồn đầu kỳ; nhật ký `nhap.<loại>` |
+| V4.0 | Chủ dự án giao tự đặt quy chuẩn: DEVIATIONS 146, 147 | Có mẫu thật thì đối chiếu lại cột trước khi nhập |
+| V4.1 | Nhập, xuất Excel cho mặt hàng ở `/san-pham/nhap` | Nhập khách kèm nợ đầu kỳ, tồn đầu kỳ; nhật ký `nhap.<loại>` |
 | Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan | không |
 
-Tên thật trong code khác bản nháp ở V1: migration là `002-crm`; loại phát sinh là `dau-ky`, `xuong-lam`, `mua-ve`, `ban`, `huy-don`, `dem-kho`.
+Tên thật trong code khác bản nháp ở V1: migration là `002-crm`; loại phát sinh là `dau-ky`, `xuong-lam`, `mua-ve`, `huy-nhap`, `ban`, `huy-don`, `dem-kho`.
 
 ## 0. Cách agent làm việc với plan này
 
 1. Làm tuần tự V0 → V6. Không sang mốc sau khi `pnpm verify` của mốc hiện tại chưa xanh và tiêu chí "Xong khi" chưa đạt.
 2. Mỗi mốc một nhánh (`v0-migration`, `v1-so-sach`, ...) và một PR vào `main`. Commit nhỏ theo task.
-3. Không thêm thư viện. Cần thêm thì ghi `apps/catalogue/docs/DEVIATIONS.md` (đánh số tiếp từ 126) kèm lý do rồi mới thêm.
+3. Không thêm thư viện. Cần thêm thì ghi `apps/catalogue/docs/DEVIATIONS.md` (đánh số tiếp từ 152) kèm lý do rồi mới thêm.
 4. Giữ luật sẵn có của repo: `apps/catalogue/AGENTS.md`, file không quá 150 dòng (ESLint `max-lines`), token đóng, không emoji, nhãn nút bắt đầu bằng động từ trong `rules/button-verbs.json`. `orders.ts` đang 141 dòng, `db.ts` 124 dòng: việc mới đặt vào module mới, không nhồi thêm vào hai file này.
 5. Task ghi **(người)** là việc chủ dự án tự làm (VPS, DNS, quét QR, nhập liệu, máy in). Agent dừng và báo khi tới task đó, không làm thay, không bịa dữ liệu.
 6. Mọi màn mới theo đúng kiểu màn bán hàng hiện có: chữ `text-sale` (18px), nút cỡ `sale`/`xl`, vùng chạm từ 44px, màu `danger` chỉ cho nợ, huỷ, lỗi, hết hàng.
@@ -342,17 +348,17 @@ Xong khi: `pnpm verify`, `pnpm test:e2e:sales` xanh; sau tháng dùng thật đ�
 
 | Câu hỏi | Mặc định đang dùng | Sửa ở đâu nếu sai |
 |---|---|---|
-| Master data là gì | Một file Excel mặt hàng, cột theo file mẫu của `/admin/san-pham/nhap` | `src/lib/admin/import-columns.ts` |
+| Master data là gì | Một file Excel mặt hàng, cột theo file mẫu của `/san-pham/nhap` | `src/lib/admin/import-columns.ts` |
 | Hoá đơn điện tử | Ngoài phạm vi; xưởng vẫn xuất PDF ở nơi đang dùng | mục 2 |
 | Ai dùng app | Chỉ người nhà: một loại quyền | V2; muốn hai vai thì thêm cột `role` và chặn huỷ đơn, tổng kết, tài khoản |
 | Máy in | Chưa rõ có in A5 được không; phiếu A5 in trên A4 "Vừa trang" | V4.3 bước 5 |
 | Repo public | Giữ public, dữ liệu thật chỉ nằm trong database | V3.0; chuyển private thì GHCR cần token đọc trên VPS |
 | Nơi lưu backup | Kho đối tượng ngoài VPS, mã hoá bằng `age` | V3.3 |
 | Giờ backup | 02:30 giờ Việt Nam | V3.3 |
-| Tên miền admin | Chung tên miền với site | Tách sau bằng một khối Caddy thứ hai |
+| Tên miền admin | Đã tách: `quanly.<tên miền>` | `ADMIN_DOMAIN` trong `.env` |
 | Vercel | Tắt hoặc chỉ làm bản xem trước bằng fixture | V4.2 |
 | Nhóm chi tiêu | 5 nhóm cố định | V6 mục 1 |
 
 ## 5. Để sau (không làm trong đợt này)
 
-Sửa đơn đã lưu, trả hàng một phần, hai vai trò, tên miền riêng cho admin, hoá đơn điện tử, nhắc nợ qua Zalo, giá sỉ theo bậc số lượng.
+Sửa đơn đã lưu, trả hàng một phần, hai vai trò, hoá đơn điện tử, nhắc nợ qua Zalo, giá sỉ theo bậc số lượng.
