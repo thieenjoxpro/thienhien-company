@@ -12,7 +12,7 @@ interface Props {
   /** Dòng phụ dưới tiêu đề: mã, ngày, người ghi. */
   meta?: ReactNode;
   /** Báo kết quả sau khi lưu, xoá (noticeFrom). */
-  notice?: string | null;
+  notice?: ReactNode;
   /** Các nút: một nút primary và các nút secondary. */
   children?: ReactNode;
 }

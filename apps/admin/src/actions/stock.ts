@@ -1,13 +1,15 @@
 "use server";
 
-// Server action của kho: lưu phiếu nhập, huỷ phiếu nhập, đếm lại, đặt mức tồn tối thiểu. Máy chủ tự tính tổng, tên, đơn vị.
+// Server action của kho: lưu phiếu nhập (tay hoặc theo đơn vừa bán), huỷ phiếu nhập, đếm lại, đặt mức tồn tối thiểu. Máy chủ tự tính tổng, tên, đơn vị.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { loadProducts } from "@/lib/admin/repo";
 import { parseQuantity, quantityText } from "@/lib/sales/money";
+import { receiptCode } from "@/lib/sales/order";
 import { stockReceiptCode, type ReceiptErrors, type StockReceiptInput } from "@/lib/sales/stock-receipt";
 import { logAction } from "@/lib/server/audit";
+import { receiveForOrder } from "@/lib/server/sales/order-stock";
 import { countStock, setMinimum } from "@/lib/server/sales/stock-moves";
 import { cancelStockReceipt, createStockReceipt } from "@/lib/server/sales/stock-receipts";
 import { assertSales } from "@/lib/server/sales/user";
@@ -32,6 +34,16 @@ export async function submitStockReceipt(input: StockReceiptInput): Promise<Subm
     revalidatePath("/", "layout");
   }
   return result;
+}
+
+/** "Nhập hàng xưởng làm" ở trang phiếu: nhập đúng phần đơn còn thiếu. */
+export async function receiveForOrderAction(formData: FormData): Promise<void> {
+  const user = await assertSales();
+  const orderId = Number(formData.get("id"));
+  const receipt = await receiveForOrder(orderId, await loadProducts(), user);
+  if (receipt) await logAction("kho.nhap", { target: stockReceiptCode(receipt.id), detail: `${receipt.count} mặt hàng, theo đơn ${receiptCode(orderId)}`, user });
+  revalidatePath("/", "layout");
+  redirect(`/don-hang/${orderId}?moi=1${receipt ? `&nhap=${receipt.id}` : ""}`);
 }
 
 export async function cancelStockReceiptAction(formData: FormData): Promise<void> {
