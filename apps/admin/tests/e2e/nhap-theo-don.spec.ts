@@ -37,7 +37,7 @@ test("bán hàng chưa có trong kho: hỏi nhập kho, chạm một lần là �
 });
 
 test("không nhập thì thôi hỏi; hàng mua về thì mở phiếu điền sẵn để ghi giá", async ({ page }, info) => {
-  const name = `Tôn mua về ${info.project.name}`;
+  const name = `Tôn đại lý ${info.project.name}`; // tên không chứa chữ của nút nào, vì hàng vừa nhập hiện thành nút ở form nhập kho
   await sellNew(page, name, "20");
   const order = page.url();
   await prompt(page).getByRole("link", { name: "Bỏ qua" }).click();
