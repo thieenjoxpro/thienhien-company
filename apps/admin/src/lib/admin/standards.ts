@@ -30,8 +30,11 @@ export function standardSpelling(value: string | undefined, known: string[]): st
   return known.find((k) => same(k, text)) ?? text;
 }
 
-/** Chữ nhóm trong mã của bốn nhóm hàng chính, dùng khi nhóm chưa có mẫu nào. */
-const PREFIX: Record<string, string> = { pano: "PN", "ban-le": "BL", ton: "TN", "mam-cau-thang": "MC" };
+/** Nhóm của hàng thêm nhanh ở màn bán hàng mà tên không nói rõ nhóm. Chưa có thì tạo khi cần (quick-product.ts). */
+export const OTHER_GROUP = "hang-khac";
+
+/** Chữ nhóm trong mã của bốn nhóm hàng chính và "Hàng khác", dùng khi nhóm chưa có mẫu nào. */
+const PREFIX: Record<string, string> = { pano: "PN", "ban-le": "BL", ton: "TN", "mam-cau-thang": "MC", "hang-khac": "HK" };
 
 const parts = (sku: string) => /^TH-([A-Z]{2})(\d{2,3})$/.exec(sku);
 

@@ -16,8 +16,8 @@ export const ProductSchema = z.object({
   categorySlug: z.string(),
   summary: z.string().min(20).max(200), // 1-2 câu, có số liệu
   images: z.array(z.object({ src: z.string(), alt: z.string().min(8) })).max(6), // rỗng: sản phẩm không lên trang
-  specs: z.array(z.object({ label: z.string(), value: z.string() })).min(2),
-  mainSpec: z.string(), // "Ø16 × 100 mm", hiện trên thẻ
+  specs: z.array(z.object({ label: z.string(), value: z.string() })).min(1), // lên trang thì cần từ 2 dòng, có kích thước hoặc độ dày (check:data)
+  mainSpec: z.string(), // "Ø16 × 100 mm", hiện trên thẻ; rỗng khi hàng đang ẩn chưa ghi quy cách
   filters: z.object({
     thicknessMm: z.number().positive().optional(),
     material: z.string().optional(),

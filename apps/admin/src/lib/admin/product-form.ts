@@ -3,7 +3,7 @@
 import { ProductSchema, type Category, type Product } from "catalogue/schema";
 import { parseNumber, slugify, today, zodErrors, type FieldErrors, type Result, type Values } from "./form";
 import { parseLength, parseThickness, parseWeight, plain } from "./measure";
-import { mainSpecOf, readSpec, specRows, summaryOf, type QuyCach } from "./quy-cach";
+import { hasMeasure, mainSpecOf, readSpec, specRows, summaryOf, type QuyCach } from "./quy-cach";
 import { findByName, knownFinishes, knownMaterials, nextSku, standardSpelling } from "./standards";
 
 export const SPEC_ROWS = 10;
@@ -92,7 +92,8 @@ export function productFromForm(values: Values, { products, categories, original
   const value = (list: Product["specs"], label: string) => list.find((row) => row.label === label)?.value;
   const measuredBy = ["Kích thước", "Độ dày"];
   if (q.extra.some((row) => !row.label || !row.value)) errors.specs = "Mỗi dòng thông số cần cả tên và giá trị.";
-  if (!measuredBy.some((label) => value(specs, label)) && !Object.keys(errors).length) errors.thicknessMm = "Cần ít nhất kích thước hoặc độ dày.";
+  // Hàng chỉ bán ở xưởng (thêm nhanh ở màn bán hàng) được để trống quy cách tới khi muốn đưa lên web
+  if (values.showOnWeb === "on" && !hasMeasure(specs) && !Object.keys(errors).length) errors.thicknessMm = "Hiện trên trang web thì cần ít nhất kích thước hoặc độ dày.";
   // Quy cách không đổi thì giữ nguyên dòng thông số chính đang hiện trên web
   const same = existing && measuredBy.every((label) => value(existing.specs, label) === value(specs, label));
 
@@ -130,7 +131,7 @@ export function productFromForm(values: Values, { products, categories, original
   const product = parsed.data;
   const twin = findByName(others, product.name);
   if (others.some((p) => p.sku === product.sku)) errors.sku = `Mã ${product.sku} đã có.`;
-  if (twin) errors.name = `Trùng tên với ${twin.sku}. Thêm khổ hoặc độ dày vào tên, ví dụ ${product.name} ${product.mainSpec}.`;
+  if (twin) errors.name = `Trùng tên với ${twin.sku}. Thêm khổ hoặc độ dày vào tên${product.mainSpec && `, ví dụ ${product.name} ${product.mainSpec}`}.`;
   if (others.some((p) => p.slug === product.slug)) errors.slug = `Đường dẫn ${product.slug} đã có ở sản phẩm khác.`;
   if (Object.keys(errors).length) return { ok: false, errors };
 

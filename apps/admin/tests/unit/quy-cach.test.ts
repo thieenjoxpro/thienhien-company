@@ -91,7 +91,7 @@ describe("quy cách sinh ra thông số trên web", () => {
   });
 
   it("form trống: chỉ báo các ô phải điền, không báo ô máy tự điền", () => {
-    const result = productFromForm({ unit: "cái" }, ctx);
+    const result = productFromForm({ unit: "cái", showOnWeb: "on" }, ctx);
     expect(result.ok ? [] : Object.keys(result.errors).toSorted()).toEqual(["categorySlug", "name", "thicknessMm"]);
   });
 

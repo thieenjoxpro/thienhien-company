@@ -3,12 +3,14 @@
 // Server action của màn bán hàng. Mọi action kiểm phiên trước; máy chủ tự tính tổng tiền.
 import { revalidatePath } from "next/cache";
 import { formatPrice } from "@thien-hien/shared";
+import type { QuickInput } from "@/lib/admin/quick-product";
 import { loadProducts } from "@/lib/admin/repo";
 import { orderTotals, receiptCode, type OrderErrors, type OrderInput } from "@/lib/sales/order";
-import type { CustomerContext, CustomerKind, SaleCustomer } from "@/lib/sales/types";
+import type { CustomerContext, CustomerKind, SaleCustomer, SaleProduct } from "@/lib/sales/types";
 import { logAction } from "@/lib/server/audit";
 import { checkCustomer, createCustomer } from "@/lib/server/sales/customer-save";
 import { createOrder } from "@/lib/server/sales/orders";
+import { saveQuickProduct } from "@/lib/server/sales/quick-save";
 import { customerContext } from "@/lib/server/sales/stock";
 import { assertSales } from "@/lib/server/sales/user";
 
@@ -33,6 +35,19 @@ export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
   const result = await createOrder(clean, await loadProducts(), user);
   if (result.ok) {
     await logAction("don.tao", { target: receiptCode(result.id), detail: formatPrice(orderTotals(clean.lines, clean.discount, clean.paid).total), user });
+    revalidatePath("/", "layout");
+  }
+  return result;
+}
+
+export type NewProductResult = { ok: true; product: SaleProduct } | { ok: false; errors: OrderErrors; existing: SaleProduct | null };
+
+/** Thêm mặt hàng chưa có ngay trên màn bán hàng: máy cấp mã, không ảnh, ẩn khỏi trang khách. */
+export async function addProduct(input: QuickInput): Promise<NewProductResult> {
+  const user = await assertSales();
+  const result = await saveQuickProduct({ name: String(input.name ?? "").slice(0, 200), price: Number(input.price), unit: String(input.unit ?? "") });
+  if (result.ok) {
+    await logAction("san-pham.luu", { target: result.product.sku, detail: `Thêm nhanh khi bán: ${result.product.name}`, user });
     revalidatePath("/", "layout");
   }
   return result;

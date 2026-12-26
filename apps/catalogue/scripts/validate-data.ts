@@ -67,7 +67,9 @@ for (const category of categories) {
 for (const product of products) {
   const where = `products.json ${product.sku}`;
   if (!bySlug.has(product.categorySlug)) fail(`${where}: categorySlug "${product.categorySlug}" không tồn tại`);
-  if (!product.specs.some((s) => s.label === "Kích thước" || s.label === "Độ dày")) fail(`${where}: specs thiếu "Kích thước" hoặc "Độ dày"`);
+  // Hàng chỉ bán ở xưởng (showOnWeb tắt) có thể chưa ghi quy cách
+  if (product.showOnWeb && product.specs.length < 2) fail(`${where}: specs cần ít nhất 2 dòng`);
+  if (product.showOnWeb && !product.specs.some((s) => s.label === "Kích thước" || s.label === "Độ dày")) fail(`${where}: specs thiếu "Kích thước" hoặc "Độ dày"`);
   for (const image of product.images) {
     const file = basename(image.src);
     if (!file.startsWith(product.sku)) fail(`${where}: ảnh "${file}" phải bắt đầu bằng mã ${product.sku}`);

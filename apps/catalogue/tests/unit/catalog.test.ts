@@ -23,6 +23,15 @@ describe("catalog trên fixture (24 mẫu, 2 mẫu chưa có ảnh)", () => {
     expect((await hidden.countByCategory())["ban-le-coi"]).toBe(3);
   });
 
+  it("hàng thêm nhanh ở màn bán hàng (chỉ có tên, giá, đơn vị) không lên trang, nhóm Hàng khác cũng không", async () => {
+    const other = { slug: "hang-khac", name: "Hàng khác", parentSlug: null, description: "Hàng bán ở xưởng chưa xếp vào nhóm nào.", image: null, order: 99 };
+    const quick = { ...fixtureProducts[0], sku: "TH-HK01", slug: "keo-dan-ron", name: "Keo dán ron", categorySlug: other.slug, images: [], specs: [{ label: "Đơn vị tính", value: "Cái" }], mainSpec: "", filters: {}, showOnWeb: false };
+    const mixed = createCatalog({ categories: [...fixtureCategories, other], products: [...fixtureProducts, quick] });
+    expect(skus(await mixed.getProducts())).toEqual(skus(await catalog.getProducts()));
+    expect(await mixed.getProduct("keo-dan-ron")).toBeNull();
+    expect(await mixed.getCategories()).toEqual(await catalog.getCategories());
+  });
+
   it("getProductsByCategory gồm cả danh mục con", async () => {
     expect(await catalog.getProductsByCategory("ban-le")).toHaveLength(8);
     expect(await catalog.getProductsByCategory("ban-le", { includeChildren: false })).toHaveLength(0);

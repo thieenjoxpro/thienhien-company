@@ -10,11 +10,13 @@ import { suggestPrice, type SaleCustomer, type SaleProduct } from "@/lib/sales/t
 import { CounterBar } from "./CounterBar";
 import { CounterPart } from "./CounterPart";
 import { CustomerPicker } from "./CustomerPicker";
+import { NewProductForm } from "./NewProductForm";
 import { PaymentBox } from "./PaymentBox";
 import { ProductSearch } from "./ProductSearch";
 import { SaleBar } from "./SaleBar";
 import { SaleCart } from "./SaleCart";
 import { SaleTabs } from "./SaleTabs";
+import { useNewProduct } from "./use-new-product";
 import { useCustomerContext, useSaleBook } from "./use-sale";
 import { useSubmit } from "./use-submit";
 
@@ -35,16 +37,21 @@ interface Props {
 const STATUS = "flex flex-wrap items-center justify-between gap-3 rounded-input bg-booked-tint px-4 py-2 font-semibold text-booked";
 
 /** Màn bán hàng kiểu quầy: trái là hàng của đơn, phải là khách, tiền và nút chốt. Một màn, không hộp thoại, không bước. */
-export function SaleScreen({ large, products, customers: initialCustomers, frequent, top, user, initial, links, notice }: Props) {
+export function SaleScreen({ large, products: listed, customers: initialCustomers, frequent, top, user, initial, links, notice }: Props) {
   const { book, state, dispatch, restored, dropped, drop, undo, finish } = useSaleBook(draftKey(user), initial);
   const [customers, setCustomers] = useState(initialCustomers);
   const [current, setCurrent] = useState<string | null>(null);
   const picked = useRef<number | null>(null); // khách vừa chọn, đang chờ tải giá đã bán cho họ
   const context = useCustomerContext(state.customerId);
-  const bySku = new Map(products.map((p) => [p.sku, p]));
   const customer = customers.find((c) => c.id === state.customerId) ?? null;
   const { errors, saving, failure, submit, reset } = useSubmit(state, customer?.walkIn ?? false, finish);
   const priceOf = (p: SaleProduct) => suggestPrice(p, customer?.kind ?? null, context?.lastPrices ?? {});
+  const add = (p: SaleProduct) => {
+    setCurrent(p.sku);
+    dispatch({ type: "add", sku: p.sku, price: priceOf(p) });
+  };
+  const { products, draftName, saved, cart, open, close, finish: addNew } = useNewProduct(listed, add);
+  const bySku = new Map(products.map((p) => [p.sku, p]));
 
   // Chọn hàng trước, chọn khách sau: có giá của khách rồi thì điền lại các dòng người bán chưa tự gõ giá
   useEffect(() => {
@@ -56,13 +63,10 @@ export function SaleScreen({ large, products, customers: initialCustomers, frequ
 
   const move = (action: BookAction | (() => void)) => {
     reset();
+    close();
     setCurrent(null);
     if (typeof action === "function") action();
     else dispatch(action);
-  };
-  const add = (p: SaleProduct) => {
-    setCurrent(p.sku);
-    dispatch({ type: "add", sku: p.sku, price: priceOf(p) });
   };
   const pick = (c: SaleCustomer) => {
     if (!customers.some((x) => x.id === c.id)) setCustomers([...customers, c]);
@@ -82,14 +86,20 @@ export function SaleScreen({ large, products, customers: initialCustomers, frequ
       <CounterBar
         large={large}
         links={links}
-        search={<ProductSearch products={products} priceOf={priceOf} onAdd={add} />}
+        search={<ProductSearch products={products} priceOf={priceOf} onAdd={add} onNew={open} />}
         tabs={<SaleTabs book={book} locked={saving} onSwitch={(id) => move({ type: "switch", id })} onOpen={() => move({ type: "open" })} />}
       />
       <main id="noi-dung" className="flex flex-col gap-4 p-4 lg:counter-main">
         {notice}
         <div className="flex flex-col gap-4 lg:counter-panes">
-          <section aria-label="Hàng" className="@container flex flex-col gap-4 rounded-card bg-ground p-3 lift-card max-lg:order-2 lg:p-4">
-            {dropped ? (
+          <section ref={cart} aria-label="Hàng" className="@container flex flex-col gap-4 rounded-card bg-ground p-3 lift-card max-lg:order-2 lg:p-4">
+            {draftName !== null ? (
+              <NewProductForm key={draftName} initialName={draftName} onSaved={(p) => addNew(p, true)} onUse={(p) => addNew(p, false)} onCancel={close} />
+            ) : saved ? (
+              <p role="status" className={STATUS}>
+                Đã lưu hàng mới {saved.name}, mã {saved.sku}.
+              </p>
+            ) : dropped ? (
               <div role="status" className={STATUS}>
                 Đã bỏ Đơn {dropped.id}.
                 <Button variant="secondary" icon="undo" fit onClick={() => move(undo)}>
@@ -111,6 +121,7 @@ export function SaleScreen({ large, products, customers: initialCustomers, frequ
               priceOf={priceOf}
               dispatch={dispatch}
               onAdd={add}
+              onNew={draftName === null ? () => open() : null}
               onTouch={setCurrent}
               onDrop={hasContent(state) || book.tabs.length > 1 ? () => move(drop) : null}
             />

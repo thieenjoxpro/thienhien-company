@@ -16,6 +16,7 @@ interface RawProduct {
   categorySlug: string;
   images: { src: string; alt: string }[];
   specs: { label: string; value: string }[];
+  showOnWeb?: boolean;
 }
 
 describe("check:data (scripts/validate-data.ts)", () => {
@@ -57,8 +58,8 @@ describe("check:data (scripts/validate-data.ts)", () => {
 
   it("bắt mã trùng, danh mục không tồn tại, ảnh thiếu file, thiếu thông số kích thước", () => {
     const products = JSON.parse(readFileSync(join(appRoot, "tests/fixtures/products.json"), "utf8")) as RawProduct[];
-    const [first, second, third, fourth, fifth] = products;
-    if (!first || !second || !third || !fourth || !fifth) throw new Error("fixture thiếu sản phẩm");
+    const [first, second, third, fourth, fifth, sixth, seventh] = products;
+    if (!first || !second || !third || !fourth || !fifth || !sixth || !seventh) throw new Error("fixture thiếu sản phẩm");
     second.sku = first.sku;
     third.categorySlug = "khong-co";
     fourth.images = [{ src: `/products/${fourth.sku}-9.webp`, alt: "Ảnh không có file" }];
@@ -66,6 +67,10 @@ describe("check:data (scripts/validate-data.ts)", () => {
       { label: "Vật liệu", value: "Thép CT3" },
       { label: "Bề mặt", value: "Mộc" },
     ];
+    sixth.specs = [{ label: "Kích thước", value: "400 × 600 mm" }];
+    // Hàng chỉ bán ở xưởng: không cần quy cách
+    seventh.specs = [{ label: "Đơn vị tính", value: "Cái" }];
+    seventh.showOnWeb = false;
     cpSync(join(appRoot, "tests/fixtures/categories.json"), join(broken, "categories.json"));
     writeFileSync(join(broken, "products.json"), JSON.stringify(products));
 
@@ -74,6 +79,8 @@ describe("check:data (scripts/validate-data.ts)", () => {
     expect(output).toContain(`sku "${first.sku}" trùng`);
     expect(output).toContain('categorySlug "khong-co" không tồn tại');
     expect(output).toContain("không thấy file ảnh");
-    expect(output).toContain('thiếu "Kích thước" hoặc "Độ dày"');
+    expect(output).toContain(`${fifth.sku}: specs thiếu "Kích thước" hoặc "Độ dày"`);
+    expect(output).toContain(`${sixth.sku}: specs cần ít nhất 2 dòng`);
+    expect(output).not.toContain(`${seventh.sku}: specs`);
   });
 });

@@ -9,6 +9,7 @@ const server = vi.hoisted(() => ({
   context: { debt: 1_200_000, lastPrices: { "TH-BL03": 17_000 }, lastOrder: { id: 9, createdAt: "2026-11-20T03:00:00Z", lines: [{ sku: "TH-BL03", quantity: 5, unitPrice: 17_000 }, { sku: "TH-PN04", quantity: 2, unitPrice: 115_000 }] } } as CustomerContext,
   submit: vi.fn(),
   push: vi.fn(),
+  addProduct: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: server.push }), usePathname: () => "/ban-hang" }));
@@ -17,6 +18,7 @@ vi.mock("../../src/actions/sales", () => ({
   loadCustomerContext: vi.fn(async () => server.context),
   submitOrder: server.submit,
   addCustomer: vi.fn(),
+  addProduct: server.addProduct,
 }));
 
 const products: SaleProduct[] = [
@@ -209,6 +211,54 @@ describe("màn bán hàng", () => {
     expect(document.activeElement).toBe(search);
     fireEvent.change(search, { target: { value: "khong co gi" } });
     expect(screen.getByText("Không thấy mặt hàng nào như vậy.")).toBeTruthy();
+  });
+
+  it("hàng chưa có: Enter mở form kèm tên vừa gõ, lưu xong vào đơn đúng giá và con trỏ ở ô số lượng", async () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+    server.addProduct.mockResolvedValueOnce({ ok: false, errors: { price: "Nhập đơn giá." }, existing: null });
+    renderScreen();
+    const search = screen.getByLabelText("Tìm hàng");
+    fireEvent.change(search, { target: { value: "keo dán ron" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByLabelText("Tên hàng")).toHaveProperty("value", "Keo dán ron");
+    expect(document.activeElement).toBe(screen.getByLabelText("Đơn giá"));
+    press("Lưu và thêm vào đơn");
+    await flush();
+    expect(screen.getByText("Nhập đơn giá.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Đơn giá"), { target: { value: "15000", selectionStart: 5 } });
+    expect(screen.queryByText("Nhập đơn giá.")).toBeNull();
+    fireEvent.click(screen.getByLabelText("kg"));
+    server.addProduct.mockResolvedValueOnce({ ok: true, product: { sku: "TH-HK01", name: "Keo dán ron", unit: "kg", price: 15_000, stock: null } });
+    press("Lưu và thêm vào đơn");
+    await flush();
+    expect(server.addProduct).toHaveBeenLastCalledWith({ name: "Keo dán ron", price: 15_000, unit: "kg" });
+    expect(screen.queryByLabelText("Tên hàng")).toBeNull();
+    expect(screen.getByText("Đã lưu hàng mới Keo dán ron, mã TH-HK01.")).toBeTruthy();
+    const line = row("Keo dán ron");
+    expect(line.getByLabelText("Đơn giá")).toHaveProperty("value", "15.000");
+    expect(line.getByText("Chưa nhập kho")).toBeTruthy();
+    expect(document.activeElement).toBe(line.getByLabelText("Số lượng"));
+    // lần sau tìm là thấy
+    fireEvent.change(search, { target: { value: "keo" } });
+    expect(within(screen.getByRole("list", { name: "Mặt hàng tìm được" })).getByText("Keo dán ron")).toBeTruthy();
+  });
+
+  it("tên đã có thì dùng luôn mặt hàng đó; mạng rớt thì báo và giữ nguyên chữ đã gõ", async () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false });
+    renderScreen();
+    press("Thêm hàng mới");
+    fireEvent.change(screen.getByLabelText("Tên hàng"), { target: { value: "tôn phẳng 1 ly" } });
+    server.addProduct.mockRejectedValueOnce(new Error("mạng"));
+    press("Lưu và thêm vào đơn");
+    await flush();
+    expect(screen.getByRole("alert").textContent).toContain("Chưa lưu được");
+    expect(screen.getByLabelText("Tên hàng")).toHaveProperty("value", "tôn phẳng 1 ly");
+    server.addProduct.mockResolvedValueOnce({ ok: false, errors: { name: "Đã có mặt hàng tên này, mã TH-TN02." }, existing: products[2] });
+    press("Lưu và thêm vào đơn");
+    await flush();
+    fireEvent.click(screen.getByText("Dùng Tôn phẳng 1 ly"));
+    expect(row("Tôn phẳng 1 ly").getByLabelText("Đơn giá")).toHaveProperty("value", "520.000");
+    expect(screen.queryByLabelText("Tên hàng")).toBeNull();
   });
 
   it("lỗi hiện cạnh trường, không tự mất, hết khi đã sửa; không gọi máy chủ khi còn lỗi", async () => {

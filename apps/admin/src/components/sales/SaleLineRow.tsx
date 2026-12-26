@@ -42,7 +42,8 @@ export function SaleLineRow({ index, line, product, lastPrice, current, errors, 
   const quantity = parseQuantity(line.quantity);
   const price = parseMoney(line.price);
   const quantityError = errors[`line-${index}-quantity`];
-  const over = product && Number.isFinite(quantity) && quantity > product.stock;
+  const stock = product?.stock ?? null;
+  const over = stock !== null && Number.isFinite(quantity) && quantity > stock;
   const name = product?.name ?? line.sku;
   const unit = product?.unit ?? "";
   const note = priceNote(price, product?.price, lastPrice);
@@ -64,10 +65,11 @@ export function SaleLineRow({ index, line, product, lastPrice, current, errors, 
         <p className="flex flex-wrap gap-x-3 text-meta text-ink-muted">
           <span>{product ? `${line.sku} · ${unit}` : line.sku}</span>
           {note ? <span>{note}</span> : null}
+          {product && stock === null ? <span>Chưa nhập kho</span> : null}
           {over ? (
             <span className="inline-flex items-center gap-1 font-semibold text-warning">
               <Icon name="triangle-alert" className="size-5" />
-              {product.stock > 0 ? `Kho chỉ còn ${formatNumber(product.stock)} ${unit}` : "Kho đã hết"}
+              {stock > 0 ? `Kho chỉ còn ${formatNumber(stock)} ${unit}` : "Kho đã hết"}
             </span>
           ) : null}
         </p>

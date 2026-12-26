@@ -36,7 +36,7 @@ export default async function SalePage({ searchParams }: Props) {
   const params = await searchParams;
   const [catalogue, rows, frequentIds, top, stock, user] = await Promise.all([loadProducts(), listCustomers(), frequentCustomerIds(6), topSkus(8), stockMap(), currentUser()]);
   const products: SaleProduct[] = catalogue
-    .map((p) => ({ sku: p.sku, name: p.name, unit: p.unit, price: p.priceFrom, stock: stock[p.sku] ?? 0 }))
+    .map((p) => ({ sku: p.sku, name: p.name, unit: p.unit, price: p.priceFrom, stock: stock[p.sku] ?? null }))
     .toSorted((a, b) => a.name.localeCompare(b.name, "vi"));
   const customers: SaleCustomer[] = rows.map(({ id, name, phone, kind, walkIn }) => ({ id, name, phone, kind, walkIn }));
   const byId = new Map(customers.map((c) => [c.id, c]));

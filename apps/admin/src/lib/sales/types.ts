@@ -16,7 +16,8 @@ export interface SaleProduct {
   unit: string;
   /** Giá bảng (giá lẻ khởi điểm của catalogue); null là chưa có giá. */
   price: number | null;
-  stock: number;
+  /** null là chưa có phát sinh kho nào: chưa biết còn hay hết. */
+  stock: number | null;
 }
 
 export interface CustomerContext {

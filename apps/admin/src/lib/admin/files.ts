@@ -32,6 +32,21 @@ export async function writeData(file: string, data: unknown): Promise<void> {
   await rename(`${path}.tmp`, path);
 }
 
+/**
+ * Đọc bản đang lưu, đổi, ghi lại. Chế độ máy chủ làm trong một transaction có khoá: hai người ghi cùng lúc thì người sau
+ * đổi trên bản người trước vừa ghi, không đè mất. `change` trả về đúng danh sách nhận vào thì không ghi gì.
+ */
+export async function changeData<T extends z.ZodType>(file: string, schema: T, change: (data: z.infer<T>) => z.infer<T>): Promise<void> {
+  const run = (raw: unknown) => {
+    const data = schema.parse(raw);
+    const next = change(data);
+    return next === data ? undefined : next;
+  };
+  if (serverMode()) return (await import("@/lib/server/db")).changeContent(file, run);
+  const next = run(await readData(file, schema));
+  if (next !== undefined) await writeData(file, next);
+}
+
 const IMAGE_TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 const MAX_BYTES = 8 * 1024 * 1024;
 

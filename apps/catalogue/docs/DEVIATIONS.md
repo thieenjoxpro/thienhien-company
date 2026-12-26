@@ -302,3 +302,13 @@ Chủ dự án muốn có trang trưng bày sản phẩm và tự sắp được
 203. **Nhận khách theo tên có dấu và số điện thoại**: bỏ dấu thì Hùng và Hưng thành một người. Dòng không rõ là khách nào thì báo lỗi, không tự tạo khách mới. Số điện thoại, mã số thuế bị Excel bỏ số 0 đầu thì thêm lại.
 204. **Cột "Đang nợ", "Công nợ" không được nhận làm nợ cũ**, trang nêu rõ tên cột bị bỏ: nợ hiện tại đã gồm đơn bán trong phần mềm, nhận vào là tính hai lần. Khách đã có đơn hoặc đã trả tiền thì không sửa nợ cũ bằng Excel.
 205. **Tồn đầu kỳ bỏ qua mã đã có phát sinh** thay vì báo lỗi, để một mã đã bán không chặn cả file. File tải về điền sẵn đúng các mã còn lại; khi mã nào cũng có phát sinh thì nút ở trang Kho tự mất. Chữ "1.200" không rõ là một nghìn hai hay một phẩy hai nên bị báo lỗi, ô số thật thì nhận.
+
+## Thêm hàng nhanh lúc bán (26/12/2026)
+
+Chủ dự án muốn đang lập đơn mà gặp món chưa có thì thêm được ngay bằng tên, đơn giá, đơn vị; mã máy cấp, không ảnh, không lên trang khách.
+
+206. **Hàng thêm nhanh là mặt hàng thật trong `products.json`**, không phải dòng chữ tự do trong đơn: bán lại, nhập kho, xem tồn, Excel, tìm kiếm dùng được ngay. Vì vậy `ProductSchema` nhận một dòng thông số (trước là hai), và luật "có kích thước hoặc độ dày" chỉ áp dụng cho hàng hiện trên web, ở cả form, Excel lẫn `check:data`. Đưa hàng này lên web thì phải bổ sung quy cách trước.
+207. **Nhóm "Hàng khác", mã `TH-HK`**: form không hỏi danh mục. Tên bắt đầu bằng tên một nhóm thì vào nhóm đó ("Bản lề cối 25 ly" lấy mã `TH-BL`), còn lại vào "Hàng khác", nhóm này tự tạo khi cần. Đã bán thì mã không đổi được, nên đổi danh mục sau này vẫn giữ mã cũ.
+208. **Giá gõ ở form thành giá lẻ của mặt hàng, ô "Hiện giá" tắt sẵn**: giá lúc bán có thể là giá riêng cho khách đó, không để tự hiện ra khi sau này đưa hàng lên web.
+209. **Ghi danh sách sản phẩm có khoá**: danh sách là một dòng jsonb, trước đây mỗi lần sửa là đọc cả danh sách rồi ghi đè. Hai quầy cùng thêm hàng sẽ trùng mã hoặc mất món. Nay các thao tác với từng sản phẩm đi qua `changeProducts`. Nhập Excel sản phẩm và đổi đường dẫn danh mục vẫn ghi cả danh sách như cũ.
+210. **Mặt hàng chưa có phát sinh kho ghi "Chưa nhập kho"** ở màn bán hàng thay cho cảnh báo "Kho đã hết". Bán rồi mới nhập thì tồn là số âm như mục bán vượt tồn.

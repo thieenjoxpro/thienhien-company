@@ -64,19 +64,24 @@ export function specRows(q: QuyCach, unit: string): Row[] {
 
 const valueOf = (specs: Row[], label: string) => specs.find((row) => row.label === label)?.value ?? "";
 
+/** Có kích thước hoặc độ dày: điều kiện để mặt hàng được hiện trên trang khách. */
+export const hasMeasure = (specs: Row[]): boolean => Boolean(valueOf(specs, "Kích thước") || valueOf(specs, "Độ dày"));
+
 /** Dòng ngắn dưới tên trên thẻ: "400 × 600 × 0,8 mm", "Ø16 × 100 mm", "Khổ 1070 mm, dày 0,4 mm". */
 export function mainSpecOf(q: QuyCach, specs: Row[]): string {
   const [size, thick] = [valueOf(specs, "Kích thước"), valueOf(specs, "Độ dày")];
-  if (!size) return `Dày ${thick}`;
+  if (!size) return thick && `Dày ${thick}`;
   if (!thick || (q.size.diameter && q.size.length)) return size;
   const exact = size === sizeText(q.size) && (q.size.diameter || (q.size.width && q.size.length));
   return exact ? `${size.replace(/ mm$/, "")} × ${thick}` : `${size}, dày ${thick}`;
 }
 
-/** Một câu tả hàng từ số đo thật, dùng khi người nhập để trống ô mô tả. */
+/** Một câu tả hàng từ số đo thật, dùng khi người nhập để trống ô mô tả. Tên ngắn, chưa có số đo vẫn phải đủ 20 ký tự của schema. */
 export function summaryOf(name: string, specs: Row[], unit: string): string {
   const [material, thick, finish] = [lower(valueOf(specs, "Vật liệu")), valueOf(specs, "Độ dày"), valueOf(specs, "Bề mặt")];
   const parts = [name, lower(valueOf(specs, "Kích thước")), [material, thick && `dày ${thick}`].filter(Boolean).join(" "), finish && `bề mặt ${lower(finish)}`].filter(Boolean);
   const text = parts.join(", ");
-  return text.length < 20 ? `${text}, bán theo ${unit}.` : `${text}.`;
+  if (text.length >= 20) return `${text}.`;
+  const short = `${text}, bán theo ${unit}.`;
+  return short.length < 20 ? `${text}, bán tại xưởng theo ${unit}.` : short;
 }

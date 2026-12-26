@@ -17,7 +17,7 @@ describe("ProductSchema", () => {
     ["slug có dấu", { slug: "bản-lề" }],
     ["tên quá ngắn", { name: "Pa" }],
     ["summary dưới 20 ký tự", { summary: "Pano đẹp." }],
-    ["dưới 2 hàng thông số", { specs: [{ label: "Kích thước", value: "400 × 600 mm" }] }],
+    ["không có hàng thông số nào", { specs: [] }],
     ["alt ảnh dưới 8 ký tự", { images: [{ src: "/products/TH-PN01-1.webp", alt: "Pano" }] }],
     ["quá 6 ảnh", { images: Array.from({ length: 7 }, (_, i) => ({ src: `/products/TH-PN01-${i}.webp`, alt: "Pano dập ô vuông" })) }],
     ["đơn vị lạ", { unit: "cuộn" }],
