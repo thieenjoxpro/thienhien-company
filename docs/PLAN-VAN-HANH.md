@@ -23,7 +23,7 @@ Cập nhật: 19/12/2026, bản 1. Viết cho agent (Claude Code) chạy từ V0
 | V4.0 | Chủ dự án giao tự đặt quy chuẩn: DEVIATIONS 146, 147 | Có mẫu thật thì đối chiếu lại cột trước khi nhập |
 | V4.1 | Nhập từ Excel: mặt hàng ở `/san-pham/nhap`, khách kèm nợ cũ ở `/khach-hang/nhap`, tồn đầu kỳ ở `/kho/dau-ky` (DEVIATIONS 202 đến 205) | không |
 | V6 | `/chi-tieu`, `/tong-ket`, Excel chi tiêu và tổng kết (DEVIATIONS 154, 196) | không |
-| Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan; màn bán hàng kiểu quầy (DEVIATIONS 176 đến 183); hai cỡ chữ (184 đến 187); trang trưng bày, bảng mẫu in, phóng to ảnh (188 đến 193); sổ tiền và đếm két, dán tin Zalo, copy báo giá, tìm nhanh (194 đến 199); thêm hàng chưa có ngay lúc bán (DEVIATIONS 206 đến 210) | không |
+| Ngoài plan | Hồ sơ khách đầy đủ, công nợ theo tuổi nợ, ghi chú và hẹn trả, theo dõi hoá đơn và file PDF, bật tắt sản phẩm lên web, Tổng quan; màn bán hàng kiểu quầy (DEVIATIONS 176 đến 183); hai cỡ chữ (184 đến 187); trang trưng bày, bảng mẫu in, phóng to ảnh (188 đến 193); sổ tiền và đếm két, dán tin Zalo, copy báo giá, tìm nhanh (194 đến 199); thêm hàng chưa có ngay lúc bán (DEVIATIONS 206 đến 210); hỏi nhập kho sau khi bán (211) | không |
 
 Tên thật trong code khác bản nháp ở V1: migration là `002-crm`; loại phát sinh là `dau-ky`, `xuong-lam`, `mua-ve`, `huy-nhap`, `ban`, `huy-don`, `dem-kho`.
 

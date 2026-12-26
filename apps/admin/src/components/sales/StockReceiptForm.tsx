@@ -16,13 +16,20 @@ import { ProductPicker } from "./ProductPicker";
 import { ReceiptLineRow } from "./ReceiptLineRow";
 import { TextField } from "./TextField";
 
+/** Phiếu điền sẵn. `quantity` null: để trống cho người dùng gõ. */
+export interface ReceiptStart {
+  source: ReceiptSource;
+  note: string;
+  lines: { sku: string; quantity: number | null }[];
+}
+
 interface Props {
   products: SaleProduct[];
   /** Mặt hàng nhập gần đây, hiện sẵn để chạm một lần là thêm. */
   top: SaleProduct[];
   lastCosts: Record<string, number>;
-  /** Mặt hàng chọn sẵn khi bấm "Nhập thêm" từ trang của nó. */
-  first?: SaleProduct;
+  /** Bấm "Nhập thêm" từ trang một mặt hàng, hoặc "Nhập hàng mua về" ở phiếu bán. */
+  start?: ReceiptStart | undefined;
 }
 
 const SOURCES = Object.keys(SOURCE_LABEL) as ReceiptSource[];
@@ -31,12 +38,12 @@ const SOURCES = Object.keys(SOURCE_LABEL) as ReceiptSource[];
 const without = (errors: ReceiptErrors, ...keys: string[]): ReceiptErrors => Object.fromEntries(Object.entries(errors).filter(([k]) => !keys.includes(k)));
 
 /** Form phiếu nhập kho: hàng xưởng làm ra hoặc mua về (kèm giá nhập, nơi nhập không bắt buộc), lưu là cộng tồn ngay. */
-export function StockReceiptForm({ products, top, lastCosts, first }: Props) {
+export function StockReceiptForm({ products, top, lastCosts, start }: Props) {
   const router = useRouter();
-  const [source, setSource] = useState<ReceiptSource>("xuong-lam");
+  const [source, setSource] = useState<ReceiptSource>(start?.source ?? "xuong-lam");
   const [supplier, setSupplier] = useState("");
-  const [note, setNote] = useState("");
-  const [lines, setLines] = useState<SaleLine[]>(first ? [{ sku: first.sku, quantity: "", price: moneyText(lastCosts[first.sku] ?? 0) }] : []);
+  const [note, setNote] = useState(start?.note ?? "");
+  const [lines, setLines] = useState<SaleLine[]>(() => (start?.lines ?? []).map(({ sku, quantity }) => ({ sku, quantity: quantity === null ? "" : quantityText(quantity), price: moneyText(lastCosts[sku] ?? 0) })));
   const [errors, setErrors] = useState<ReceiptErrors>({});
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);

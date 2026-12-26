@@ -25,7 +25,7 @@
 - Chỉ chạy khi có database (`DATABASE_URL`); `pnpm dev` lấy sẵn từ `.env.development`. Không có thì các trang hiện hướng dẫn bật.
 - Có hai cỡ chữ, thường và lớn (`design/README.md` mục "Hai cỡ chữ"); ba mẹ chủ xưởng lớn tuổi dùng chữ lớn. Chữ thân `text-sale`, chữ phụ `text-meta`, tổng tiền `text-sale-total`, nút lưu `size="lg"`; mỗi màn mới phải xem ở cả hai cỡ. Mọi nút có chữ, lỗi nằm cạnh ô tới khi sửa, không hộp thoại "Bạn có chắc không?" ở luồng bán.
 - SQL nằm trong `src/lib/server/sales/`; tính tiền và kiểm đơn dùng chung client và máy chủ ở `src/lib/sales/order.ts`. Máy chủ tự tính tổng, không nhận tổng từ client.
-- Tồn kho là tổng `stock_moves`: mọi thay đổi tồn là một phát sinh, không có chỗ nào ghi đè số tồn. Nhập kho luôn qua phiếu (`stock-receipts.ts`, kiểm chung ở `src/lib/sales/stock-receipt.ts`), nguồn "Xưởng làm ra" hoặc "Mua về".
+- Tồn kho là tổng `stock_moves`: mọi thay đổi tồn là một phát sinh, không có chỗ nào ghi đè số tồn. Nhập kho luôn qua phiếu (`stock-receipts.ts`, kiểm chung ở `src/lib/sales/stock-receipt.ts`), nguồn "Xưởng làm ra" hoặc "Mua về"; phần một đơn vừa bán còn thiếu thì tính ở `order-stock.ts`.
 - Màn bán hàng: trạng thái là hàm thuần ở `src/lib/sales/sale-state.ts` (một đơn) và `sale-book.ts` (các đơn đang mở, cũng là dạng nháp). Đổi hình dạng `SaleState` thì nháp cũ trong máy người dùng phải còn đọc được (`draft.ts`).
 - Nợ luôn tính qua `debtOf`, `listCustomers`, `ledger`, `listDebtors`; không tự cộng ở nơi khác.
 - Tin hỏi giá do trang khách soạn (`../catalogue/src/lib/quote-message.ts`) được đọc ngược ở `src/lib/sales/paste-order.ts`; đổi cách viết tin thì chạy test của cả hai app.
