@@ -4,11 +4,10 @@
 import { formatPrice } from "@thien-hien/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { writeData } from "@/lib/admin/files";
 import { assertAdmin } from "@/lib/admin/guard";
 import { PRODUCT_SHEET } from "@/lib/admin/import-columns";
-import { planImport } from "@/lib/admin/import-plan";
-import { loadCategories, loadProducts } from "@/lib/admin/repo";
+import { planImport, type Plan } from "@/lib/admin/import-plan";
+import { changeProducts, loadCategories, loadProducts } from "@/lib/admin/repo";
 import { todayVN } from "@/lib/sales/dates";
 import { logAction } from "@/lib/server/audit";
 import { sentTable, toReview, type ImportState } from "@/lib/server/import-step";
@@ -22,13 +21,18 @@ export async function importProducts(_prev: ImportState, formData: FormData): Pr
   await assertAdmin();
   const sent = await sentTable(formData, PRODUCT_SHEET);
   if ("error" in sent) return { ok: false, message: sent.error };
-  const [products, categories, used] = await Promise.all([loadProducts(), loadCategories(), salesEnabled() ? usedSkus() : new Set<string>()]);
-  const plan = planImport(sent.table, { products, categories, used });
-  if (!plan.ok) return plan;
-  const review = toReview(formData, sent.table, plan, "Danh sách sản phẩm");
-  if (review) return review;
-  const count = plan.rows.filter((row) => row.status !== "nguyen").length;
-  await writeData("products.json", plan.products);
+  const [categories, used] = await Promise.all([loadCategories(), salesEnabled() ? usedSkus() : new Set<string>()]);
+  const done: { plan: Plan; review: ImportState } = { plan: { ok: false, message: "" }, review: null };
+  // Tính trong lúc khoá danh sách: màn bán hàng thêm hàng đúng lúc này thì hàng đó vẫn còn
+  await changeProducts((products) => {
+    const plan = (done.plan = planImport(sent.table, { products, categories, used }));
+    if (!plan.ok) return products;
+    done.review = toReview(formData, sent.table, plan, "Danh sách sản phẩm");
+    return done.review ? products : plan.products;
+  });
+  if (!done.plan.ok) return done.plan;
+  if (done.review) return done.review;
+  const count = done.plan.rows.filter((row) => row.status !== "nguyen").length;
   await logAction("san-pham.excel", { detail: `${count} mặt hàng` });
   revalidatePath("/", "layout");
   redirect(`/san-pham?excel=${count}`);

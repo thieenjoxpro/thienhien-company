@@ -7,7 +7,7 @@ import { checkUpload, removePublic, saveUpload, writeData } from "@/lib/admin/fi
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { assertAdmin } from "@/lib/admin/guard";
 import { upsert } from "@/lib/admin/product-form";
-import { loadCategories, loadPolicies, loadProducts, loadSite } from "@/lib/admin/repo";
+import { changeCategories, changeProducts, loadCategories, loadPolicies, loadProducts, loadSite } from "@/lib/admin/repo";
 import { logAction } from "@/lib/server/audit";
 import type { SitePhotoSlot } from "catalogue/site-schema";
 
@@ -20,14 +20,13 @@ export async function saveCategory(_prev: FormState, formData: FormData): Promis
   await assertAdmin();
   const values = formValues(formData);
   const original = values.originalSlug || null;
-  const [categories, products] = await Promise.all([loadCategories(), loadProducts()]);
-  const result = categoryFromForm(values, categories, original);
+  const result = categoryFromForm(values, await loadCategories(), original);
   if (!result.ok) return failed(result.errors, values);
-  const renamed = original ? renameCategory(products, categories, original, result.data.slug) : { products, categories };
-  await writeData("categories.json", upsert(renamed.categories, result.data, (c) => c.slug === original));
-  if (renamed.products !== products) await writeData("products.json", renamed.products);
+  const { slug } = result.data;
+  await changeCategories((list) => upsert(original ? renameCategory([], list, original, slug).categories : list, result.data, (c) => c.slug === original));
+  if (original) await changeProducts((list) => renameCategory(list, [], original, slug).products);
   await logAction("noi-dung.luu", { target: `Danh mục ${result.data.name}` });
-  done(`/danh-muc/${result.data.slug}?luu=1`);
+  done(`/danh-muc/${slug}?luu=1`);
   return null;
 }
 
@@ -37,7 +36,7 @@ export async function deleteCategory(_prev: FormState, formData: FormData): Prom
   const [categories, products] = await Promise.all([loadCategories(), loadProducts()]);
   const reason = categoryInUse(slug, products, categories);
   if (reason) return failed({ delete: reason }, {});
-  await writeData("categories.json", categories.filter((c) => c.slug !== slug));
+  await changeCategories((list) => list.filter((c) => c.slug !== slug));
   await logAction("noi-dung.luu", { target: `Xoá danh mục ${slug}` });
   done("/danh-muc?xoa=1");
   return null;

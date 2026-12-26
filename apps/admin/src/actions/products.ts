@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkUpload, removePublic, renamePublic, saveUpload, writeData } from "@/lib/admin/files";
-import { failed, formValues, type FormState } from "@/lib/admin/form";
+import { failed, formValues, type FormState, type Result } from "@/lib/admin/form";
 import { assertAdmin } from "@/lib/admin/guard";
 import { move, productFromForm, upsert } from "@/lib/admin/product-form";
 import { hasMeasure } from "@/lib/admin/quy-cach";
 import { changeProducts, loadCategories, loadProducts, loadShowcase } from "@/lib/admin/repo";
 import { replaceSku } from "@/lib/admin/showcase-form";
+import type { Product } from "catalogue/schema";
 import { logAction } from "@/lib/server/audit";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { skuInUse } from "@/lib/server/sales/stock-moves";
@@ -57,10 +58,17 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
     const renamed = product.images[i];
     if (renamed && renamed.src !== image.src) await renamePublic(image.src, renamed.src);
   }
-  await changeProducts((list) => upsert(list, product, (p) => p.sku === originalSku));
-  if (before) await syncShowcase(before.sku, product.sku);
-  await logAction("san-pham.luu", { target: product.sku, detail: `${before ? "Sửa" : "Hàng mới"}: ${product.name}` });
-  done(`/san-pham/${product.sku}?luu=1`);
+  const last: { result: Result<Product> } = { result };
+  await changeProducts((list) => {
+    // Hàng mới: cấp mã và kiểm trùng lại trên bản mới nhất, màn bán hàng có thể vừa thêm hàng
+    if (!before) last.result = productFromForm(values, { products: list, categories, originalSku });
+    return last.result.ok ? upsert(list, last.result.data, (p) => p.sku === originalSku) : list;
+  });
+  if (!last.result.ok) return failed(last.result.errors, values);
+  const { sku, name } = last.result.data;
+  if (before) await syncShowcase(before.sku, sku);
+  await logAction("san-pham.luu", { target: sku, detail: `${before ? "Sửa" : "Hàng mới"}: ${name}` });
+  done(`/san-pham/${sku}?luu=1`);
   return null;
 }
 
