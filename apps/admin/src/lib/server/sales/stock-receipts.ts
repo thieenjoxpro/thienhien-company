@@ -3,16 +3,16 @@ import type { Product } from "catalogue/schema";
 import { lineAmount } from "@/lib/sales/order";
 import { cleanReceipt, receiptTotal, validateReceipt, type ReceiptErrors, type ReceiptSource, type StockReceiptInput } from "@/lib/sales/stock-receipt";
 import { getDb } from "../db";
-import { iso } from "./sql";
+import { iso, type Query } from "./sql";
 import { addMove } from "./stock-moves";
 
 export type CreateReceiptResult = { ok: true; id: number } | { ok: false; errors: ReceiptErrors };
 
 /**
  * Lưu phiếu nhập trong một transaction: phiếu, các dòng, phát sinh trong sổ kho. Tên, đơn vị lấy từ catalogue lúc nhập
- * để đổi tên sản phẩm sau này không sửa phiếu cũ. Tổng tiền máy chủ tự tính.
+ * để đổi tên sản phẩm sau này không sửa phiếu cũ. Tổng tiền máy chủ tự tính. `outer`: ghi trong transaction đang mở.
  */
-export async function createStockReceipt(raw: StockReceiptInput, products: Product[], user: string | null, now = new Date()): Promise<CreateReceiptResult> {
+export async function createStockReceipt(raw: StockReceiptInput, products: Product[], user: string | null, now = new Date(), outer: Query | null = null): Promise<CreateReceiptResult> {
   const input = cleanReceipt(raw);
   const errors = validateReceipt(input);
   const bySku = new Map(products.map((p) => [p.sku, p]));
@@ -24,7 +24,7 @@ export async function createStockReceipt(raw: StockReceiptInput, products: Produ
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const createdAt = now.toISOString();
-  const id = await (await getDb()).transaction(async (tx) => {
+  const write = async (tx: Query) => {
     const [receipt] = await tx.query<{ id: number }>(
       "INSERT INTO stock_receipts (created_at, source, supplier, note, total, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
       [createdAt, input.source, input.supplier.trim() || null, input.note.trim() || null, receiptTotal(input.lines), user],
@@ -38,8 +38,8 @@ export async function createStockReceipt(raw: StockReceiptInput, products: Produ
       await addMove(tx, { sku: line.sku, quantity: line.quantity, kind: input.source, receiptId: receipt.id, user, at: createdAt });
     }
     return receipt.id;
-  });
-  return { ok: true, id };
+  };
+  return { ok: true, id: await (outer ? write(outer) : (await getDb()).transaction(write)) };
 }
 
 interface ReceiptLine {
