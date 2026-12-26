@@ -6,11 +6,11 @@ import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
 import { FormBar, FormSection } from "@/components/ui/Form";
 import type { FormState, Values } from "@/lib/admin/form";
 import { valuesOf } from "@/lib/admin/product-form";
+import { UNITS } from "@/lib/admin/units";
 import type { Category, Product } from "catalogue/schema";
 import { QuyCachFields } from "./QuyCachFields";
 import { SpecFields } from "./SpecFields";
 
-const UNITS = ["cái", "bộ", "tấm", "mét", "kg"] as const;
 const NEW: Values = { unit: "cái", showOnWeb: "on", showPrice: "on" };
 
 interface Props {

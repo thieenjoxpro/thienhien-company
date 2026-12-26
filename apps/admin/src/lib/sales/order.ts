@@ -35,7 +35,8 @@ export function orderTotals(lines: OrderLineInput[], discount: number, paid: num
 }
 
 const MAX_MONEY = 999_999_999_999;
-const money = (value: number) => Number.isInteger(value) && value >= 0 && value <= MAX_MONEY;
+/** Số tiền ghi sổ được: số nguyên đồng, không âm. */
+export const validMoney = (value: number) => Number.isInteger(value) && value >= 0 && value <= MAX_MONEY;
 
 /**
  * Lỗi theo ô, lời đời thường. Khoá: customer, lines, line-<i>-quantity, line-<i>-price, discount, paid.
@@ -49,12 +50,12 @@ export function validateOrder(input: OrderInput, walkIn = false): OrderErrors {
     if (!Number.isFinite(line.quantity)) errors[`line-${i}-quantity`] = "Số lượng chưa đúng. Ví dụ: 2 hoặc 1,5.";
     else if (line.quantity <= 0) errors[`line-${i}-quantity`] = "Số lượng phải lớn hơn 0.";
     else if (line.quantity > 1_000_000) errors[`line-${i}-quantity`] = "Số lượng lớn quá, kiểm lại.";
-    if (!money(line.unitPrice)) errors[`line-${i}-price`] = "Đơn giá chưa đúng.";
+    if (!validMoney(line.unitPrice)) errors[`line-${i}-price`] = "Đơn giá chưa đúng.";
   });
   const { subtotal } = orderTotals(input.lines, 0, 0);
-  if (!money(input.discount)) errors.discount = "Số giảm giá chưa đúng.";
+  if (!validMoney(input.discount)) errors.discount = "Số giảm giá chưa đúng.";
   else if (input.discount > subtotal) errors.discount = "Giảm giá lớn hơn tiền hàng.";
-  if (!money(input.paid)) errors.paid = "Số tiền khách trả chưa đúng.";
+  if (!validMoney(input.paid)) errors.paid = "Số tiền khách trả chưa đúng.";
   // Khách vãng lai không có sổ nợ để thu lại sau
   else if (walkIn && !errors.discount && input.paid < orderTotals(input.lines, input.discount, 0).total) {
     errors.paid = "Khách vãng lai phải trả đủ. Muốn ghi nợ thì chọn hoặc thêm tên khách.";

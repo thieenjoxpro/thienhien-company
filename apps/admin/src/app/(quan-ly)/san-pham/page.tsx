@@ -8,6 +8,7 @@ import { PageHead } from "@/components/ui/PageHead";
 import { Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
 import { noticeFrom } from "@/lib/admin/notice";
+import { hasMeasure } from "@/lib/admin/quy-cach";
 import { loadCategories, loadProducts } from "@/lib/admin/repo";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { stockMap } from "@/lib/server/sales/stock";
@@ -29,7 +30,7 @@ export default async function AdminProducts({ searchParams }: Props) {
   const inside = new Set([category, ...categories.filter((c) => c.parentSlug === category).map((c) => c.slug)]);
   const needle = normalizeVietnamese(q);
   const shown = products.filter(
-    (p) => normalizeVietnamese(`${p.sku} ${p.name}`).includes(needle) && (!category || inside.has(p.categorySlug)) && (!STATES[web] || webState(p) === STATES[web]),
+    (p) => normalizeVietnamese(`${p.sku} ${p.name}`).includes(needle) && (!category || inside.has(p.categorySlug)) && (!STATES[web] || webState(p) === STATES[web]) && (web !== "thieu-quy-cach" || !hasMeasure(p.specs)),
   );
   const imported = Number(get("excel"));
   const notice = imported > 0 ? `Đã nhập ${imported} mặt hàng từ Excel. Mẫu mới cần thêm ảnh thì mới hiện trên web.` : await noticeFrom(searchParams);
@@ -66,6 +67,7 @@ export default async function AdminProducts({ searchParams }: Props) {
             <option value="hien">Đang hiện</option>
             <option value="an">Đang ẩn</option>
             <option value="thieu-anh">Chưa có ảnh</option>
+            <option value="thieu-quy-cach">Thêm nhanh, chưa đủ thông tin</option>
           </select>
         </FilterField>
       </FilterForm>

@@ -2,6 +2,7 @@
 
 import { formatPrice } from "@thien-hien/shared";
 import type { Dispatch } from "react";
+import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import type { OrderErrors } from "@/lib/sales/order";
 import type { SaleAction, SaleState } from "@/lib/sales/sale-state";
@@ -22,16 +23,18 @@ interface Props {
   priceOf: (product: SaleProduct) => number;
   dispatch: Dispatch<SaleAction>;
   onAdd: (product: SaleProduct) => void;
+  /** Mở form thêm hàng mới; null khi form đang mở, hàng hay bán cũng nhường chỗ cho nó. */
+  onNew: (() => void) | null;
   onTouch: (sku: string) => void;
   /** Bỏ cả đơn; null khi đơn đang trống và là đơn duy nhất. */
   onDrop: (() => void) | null;
 }
 
 /** Khung trái: các dòng của đơn (mới nhất trên cùng), hàng hay bán, ghi chú. */
-export function SaleCart({ state, products, top, lastPrices, current, errors, priceOf, dispatch, onAdd, onTouch, onDrop }: Props) {
+export function SaleCart({ state, products, top, lastPrices, current, errors, priceOf, dispatch, onAdd, onNew, onTouch, onDrop }: Props) {
   return (
     <>
-      <TopProducts top={top} state={state} priceOf={priceOf} onAdd={onAdd} />
+      {onNew ? <TopProducts top={top} state={state} priceOf={priceOf} onAdd={onAdd} onNew={onNew} /> : null}
       {state.lines.length ? (
         <div className="flex flex-col gap-2 lg:min-h-0 lg:grow">
           <div aria-hidden="true" className="hidden border-x border-ground px-3 text-meta font-semibold text-ink-muted @3xl:sale-cols">
@@ -70,7 +73,7 @@ export function SaleCart({ state, products, top, lastPrices, current, errors, pr
               .toReversed()}
           </ol>
         </div>
-      ) : (
+      ) : onNew || errors.lines ? (
         <div data-error={errors.lines ? "" : undefined} className="flex flex-col items-center justify-center gap-3 py-6 text-center lg:min-h-0 lg:grow">
           <span className="flex size-14 items-center justify-center rounded-full bg-booked-tint text-booked">
             <Icon name="shopping-cart" />
@@ -78,6 +81,8 @@ export function SaleCart({ state, products, top, lastPrices, current, errors, pr
           {errors.lines ? <p className="font-semibold text-danger">{errors.lines}</p> : null}
           <p>Đơn đang trống. Chạm một mặt hàng hay bán, gõ tên vào ô Tìm hàng, hoặc bấm Dán tin Zalo.</p>
         </div>
+      ) : (
+        <div className="lg:grow" />
       )}
       <SaleNote state={state} products={products} priceOf={priceOf} dispatch={dispatch} onDrop={onDrop} />
     </>
@@ -85,11 +90,15 @@ export function SaleCart({ state, products, top, lastPrices, current, errors, pr
 }
 
 /** Hàng hay bán: chạm một lần thêm 1, chạm lại cộng 1. Luôn đứng yên một chỗ để chạm liên tiếp không trúng nhầm. */
-function TopProducts({ top, state, priceOf, onAdd }: Pick<Props, "top" | "state" | "priceOf" | "onAdd">) {
-  if (!top.length) return null;
+function TopProducts({ top, state, priceOf, onAdd, onNew }: Pick<Props, "top" | "state" | "priceOf" | "onAdd"> & { onNew: () => void }) {
   return (
     <div className="flex flex-col gap-2 lg:order-1">
-      <p className="text-meta font-semibold text-ink-muted">Hàng hay bán</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-meta font-semibold text-ink-muted">Hàng hay bán</p>
+        <Button variant="secondary" icon="plus" fit onClick={onNew}>
+          Thêm hàng mới
+        </Button>
+      </div>
       <ul className="grid grid-cols-2 gap-3 counter-tiles sm:grid-cols-4" aria-label="Mặt hàng hay bán">
         {top.map((p) => {
           const badge = chosenText(p, state.lines);

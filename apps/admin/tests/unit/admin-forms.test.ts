@@ -61,8 +61,10 @@ describe("productFromForm", () => {
     const taken = productFromForm({ ...valid, sku: "TH-BL03", name: "Bản lề cối 16 ly" }, ctx);
     expect(taken.ok ? {} : taken.errors).toMatchObject({ sku: expect.any(String), slug: expect.any(String) });
     expect(productFromForm({ ...valid, categorySlug: "khong-co" }, ctx)).toMatchObject({ ok: false, errors: { categorySlug: expect.any(String) } });
-    const noSize = productFromForm({ ...valid, thicknessMm: "", "spec-0-label": "Tải trọng", "spec-1-label": "Bảo hành" }, ctx);
-    expect(noSize.ok ? null : noSize.errors.thicknessMm).toContain("kích thước");
+    const noSize = { ...valid, thicknessMm: "", "spec-0-label": "Tải trọng", "spec-1-label": "Bảo hành" };
+    const onWeb = productFromForm({ ...noSize, showOnWeb: "on" }, ctx);
+    expect(onWeb.ok ? null : onWeb.errors.thicknessMm).toContain("kích thước");
+    expect(productFromForm(noSize, ctx)).toMatchObject({ ok: true, data: { showOnWeb: false, mainSpec: "" } }); // hàng ẩn thì chưa cần
   });
 
   it("sửa sản phẩm giữ ảnh; đổi mã thì đổi tên file ảnh theo", () => {

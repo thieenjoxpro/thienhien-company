@@ -7,7 +7,9 @@ import { ProductImages } from "@/components/admin/ProductImages";
 import { Button } from "@/components/ui/Button";
 import { DangerZone } from "@/components/ui/Card";
 import { PageHead } from "@/components/ui/PageHead";
+import { Alert } from "@/components/ui/Status";
 import { noticeFrom } from "@/lib/admin/notice";
+import { hasMeasure } from "@/lib/admin/quy-cach";
 import { loadCategories, loadProducts } from "@/lib/admin/repo";
 import { knownFinishes, knownMaterials } from "@/lib/admin/standards";
 import { publicUrl } from "@/lib/brand";
@@ -35,6 +37,7 @@ export default async function EditProduct({ params, searchParams }: Props) {
           </Button>
         ) : null}
       </PageHead>
+      {hasMeasure(product.specs) ? null : <Alert tone="warning">Hàng thêm nhanh lúc bán, đang ẩn khỏi trang web. Muốn đưa lên web: điền kích thước hoặc độ dày, thêm ảnh, rồi bật Hiện trên trang web.</Alert>}
       <ProductForm product={product} categories={categories} materials={knownMaterials(products)} finishes={knownFinishes(products)} />
       <ProductImages product={product} />
       {used ? (

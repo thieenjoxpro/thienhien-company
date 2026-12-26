@@ -119,7 +119,7 @@ export function planImport(table: Table, { products, categories, used }: Context
     const saved = { ...row, code: product.sku, name: product.name, errors: [] };
     if (!existing) {
       list = [...list, product];
-      return { ...saved, status: "moi", details: [product.mainSpec, ...fresh] };
+      return { ...saved, status: "moi", details: [product.mainSpec, ...fresh].filter(Boolean) };
     }
     const details = changesOf(existing, product);
     if (!details.length) return { ...saved, status: "nguyen", details };

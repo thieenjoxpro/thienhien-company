@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkUpload, removePublic, renamePublic, saveUpload, writeData } from "@/lib/admin/files";
-import { failed, formValues, type FormState } from "@/lib/admin/form";
+import { failed, formValues, type FormState, type Result } from "@/lib/admin/form";
 import { assertAdmin } from "@/lib/admin/guard";
 import { move, productFromForm, upsert } from "@/lib/admin/product-form";
-import { loadCategories, loadProducts, loadShowcase } from "@/lib/admin/repo";
+import { hasMeasure } from "@/lib/admin/quy-cach";
+import { changeProducts, loadCategories, loadProducts, loadShowcase } from "@/lib/admin/repo";
 import { replaceSku } from "@/lib/admin/showcase-form";
+import type { Product } from "catalogue/schema";
 import { logAction } from "@/lib/server/audit";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { skuInUse } from "@/lib/server/sales/stock-moves";
@@ -27,13 +29,15 @@ async function syncShowcase(from: string, to: string | null) {
   if (next !== sets) await writeData("showcase.json", next);
 }
 
-/** Nút "Đưa lên web", "Ẩn khỏi web" ở danh sách sản phẩm: ở lại danh sách đang lọc. */
+/** Nút "Đưa lên web", "Ẩn khỏi web" ở danh sách sản phẩm: ở lại danh sách đang lọc. Hàng chưa ghi quy cách thì mở trang của nó để điền. */
 export async function toggleProductWeb(formData: FormData): Promise<void> {
   await assertAdmin();
   const sku = String(formData.get("sku"));
   const showOnWeb = formData.get("web") === "1";
-  const products = await loadProducts();
-  await writeData("products.json", products.map((p) => (p.sku === sku ? { ...p, showOnWeb } : p)));
+  const product = (await loadProducts()).find((p) => p.sku === sku);
+  if (!product) return;
+  if (showOnWeb && !hasMeasure(product.specs)) redirect(`/san-pham/${sku}`);
+  await changeProducts((products) => products.map((p) => (p.sku === sku ? { ...p, showOnWeb } : p)));
   await logAction("san-pham.luu", { target: sku, detail: showOnWeb ? "Đưa lên web" : "Ẩn khỏi web" });
   revalidatePath("/", "layout");
 }
@@ -54,10 +58,17 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
     const renamed = product.images[i];
     if (renamed && renamed.src !== image.src) await renamePublic(image.src, renamed.src);
   }
-  await writeData("products.json", upsert(products, product, (p) => p.sku === originalSku));
-  if (before) await syncShowcase(before.sku, product.sku);
-  await logAction("san-pham.luu", { target: product.sku, detail: `${before ? "Sửa" : "Hàng mới"}: ${product.name}` });
-  done(`/san-pham/${product.sku}?luu=1`);
+  const last: { result: Result<Product> } = { result };
+  await changeProducts((list) => {
+    // Hàng mới: cấp mã và kiểm trùng lại trên bản mới nhất, màn bán hàng có thể vừa thêm hàng
+    if (!before) last.result = productFromForm(values, { products: list, categories, originalSku });
+    return last.result.ok ? upsert(list, last.result.data, (p) => p.sku === originalSku) : list;
+  });
+  if (!last.result.ok) return failed(last.result.errors, values);
+  const { sku, name } = last.result.data;
+  if (before) await syncShowcase(before.sku, sku);
+  await logAction("san-pham.luu", { target: sku, detail: `${before ? "Sửa" : "Hàng mới"}: ${name}` });
+  done(`/san-pham/${sku}?luu=1`);
   return null;
 }
 
@@ -69,7 +80,7 @@ export async function deleteProduct(formData: FormData): Promise<void> {
   if (!product) return;
   if (await locked(sku)) return done(`/san-pham/${sku}`);
   for (const image of product.images) await removePublic(image.src);
-  await writeData("products.json", products.filter((p) => p.sku !== sku));
+  await changeProducts((list) => list.filter((p) => p.sku !== sku));
   await syncShowcase(sku, null);
   await logAction("san-pham.xoa", { target: sku, detail: product.name });
   done("/san-pham?xoa=1");
@@ -90,7 +101,7 @@ export async function addProductImage(_prev: FormState, formData: FormData): Pro
   if (Object.keys(errors).length || !(file instanceof File)) return failed(errors, values);
   const src = await saveUpload("products", product.sku, file);
   const next = { ...product, images: [...product.images, { src, alt: values.alt?.trim() ?? "" }] };
-  await writeData("products.json", upsert(products, next, (p) => p.sku === product.sku));
+  await changeProducts((list) => upsert(list, next, (p) => p.sku === product.sku));
   done(`/san-pham/${product.sku}?anh=1#anh`);
   return null;
 }
@@ -112,6 +123,6 @@ export async function editProductImage(formData: FormData): Promise<void> {
     await removePublic(image.src);
     images = images.filter((_, i) => i !== index);
   }
-  await writeData("products.json", upsert(products, { ...product, images }, (p) => p.sku === product.sku));
+  await changeProducts((list) => upsert(list, { ...product, images }, (p) => p.sku === product.sku));
   done(`/san-pham/${product.sku}#anh`);
 }

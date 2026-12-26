@@ -22,3 +22,13 @@ export const connect = (url: string) => base.connect(url, setup);
 export const getDb = () => base.getDb(setup);
 export const readContent = async (name: string) => base.readContent(await getDb(), name);
 export const writeContent = async (name: string, data: unknown) => base.writeContent(await getDb(), name, data);
+
+/** Đọc rồi ghi một bộ dữ liệu trong cùng transaction, khoá dòng đó tới khi xong. `change` là hàm thuần, trả undefined thì không ghi. */
+export async function changeContent(name: string, change: (data: unknown) => unknown): Promise<void> {
+  await (await getDb()).transaction(async (tx) => {
+    const [row] = await tx.query<{ data: unknown }>("SELECT data FROM content WHERE name = $1 FOR UPDATE", [name]);
+    if (!row) throw new Error(`Không có dữ liệu "${name}" trong database`);
+    const next = change(row.data);
+    if (next !== undefined) await tx.query("UPDATE content SET data = $2::jsonb, updated_at = clock_timestamp() WHERE name = $1", [name, JSON.stringify(next)]);
+  });
+}
