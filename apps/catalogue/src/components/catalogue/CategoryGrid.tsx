@@ -8,8 +8,9 @@ import { getCategoryTree, getProductsByCategory } from "@/lib/catalog";
 const COUNT_WORDS = ["", "Một", "Hai", "Ba", "Bốn", "Năm", "Sáu"];
 
 /**
- * Khối "Bốn nhóm hàng" (design V2): một thẻ cho mỗi nhóm hàng cấp đầu. Ảnh ngang 4:3 (ảnh danh mục,
- * chưa có thì ảnh mẫu đầu tiên), tên viết hoa, số mẫu đếm từ dữ liệu và các loại trong nhóm.
+ * Khối "Bốn nhóm hàng": một thẻ nằm ngang cho mỗi nhóm hàng cấp đầu, hai thẻ một hàng từ 768px để khác hẳn
+ * lưới mẫu bên dưới. Ảnh vuông (ảnh danh mục, chưa có thì ảnh mẫu đầu tiên), tên viết hoa cỡ lớn, số mẫu đếm
+ * từ dữ liệu, các loại trong nhóm.
  */
 export async function CategoryGrid() {
   const groups = await getCategoryTree();
@@ -28,16 +29,15 @@ export async function CategoryGrid() {
 
   return (
     <Section heading={`${COUNT_WORDS[visible.length] ?? visible.length} nhóm hàng`} headingAside={<MoreLink href="/san-pham">{`Xem tất cả ${total} mẫu`}</MoreLink>}>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <ul className="grid gap-3 md:grid-cols-2 lg:gap-4">
         {visible.map(({ group, image, count, kinds }) => (
           <li key={group.slug} className="m-reveal">
-            <Link href={`/danh-muc/${group.slug}`} transitionTypes={FORWARD} className="m-lift flex h-full flex-col overflow-hidden rounded-card border border-line hover:border-ink">
-              <Photo src={image.src} alt={image.alt} ratio="4/3" sizes="(min-width: 1024px) 300px, 50vw" className="m-zoom" />
-              <span className="flex flex-col gap-1 p-4">
-                <span className="font-display text-h3 uppercase">{group.name}</span>
-                <span className="text-small text-ink-muted">
-                  {count} mẫu<span className="hidden sm:inline"> · {kinds}</span>
-                </span>
+            <Link href={`/danh-muc/${group.slug}`} transitionTypes={FORWARD} className="m-lift flex h-full overflow-hidden rounded-card border border-line hover:border-ink">
+              <Photo src={image.src} alt={image.alt} ratio="1/1" sizes="(min-width: 1024px) 250px, 40vw" className="m-zoom w-2/5 shrink-0" />
+              <span className="flex min-w-0 grow flex-col justify-center gap-1 p-4 lg:gap-2 lg:p-8">
+                <span className="font-display text-h2 uppercase xl:text-h1">{group.name}</span>
+                <span className="text-base font-bold lg:text-lead">{count} mẫu</span>
+                <span className="text-small text-pretty text-ink-muted lg:text-base">{kinds}</span>
               </span>
             </Link>
           </li>

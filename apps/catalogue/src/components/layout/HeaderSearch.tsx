@@ -13,7 +13,7 @@ export function HeaderSearch({ id, className }: { id: string; className?: string
         name="q"
         type="search"
         autoComplete="off"
-        placeholder="Tìm theo mã hoặc tên, ví dụ TH-BL03, bản lề cối"
+        placeholder="Mã hoặc tên, ví dụ TH-BL03"
         className="h-12 min-w-0 grow rounded-l-btn border-2 border-r-0 border-ink bg-ground px-4 text-base text-ink placeholder:text-ink-muted"
       />
       <button type="submit" aria-label="Tìm" className="flex h-12 w-14 shrink-0 items-center justify-center rounded-r-btn bg-ink text-on-ink">

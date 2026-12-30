@@ -473,7 +473,7 @@
   z-index: 50;
 }
 
-/* Hoa văn pano dập trên nền tối của hero và hộp trợ giúp (public/brand/hoa-van.svg) */
+/* Hoa văn pano dập trên nền tối (public/brand/hoa-van.svg). Chỗ được dùng: SCOPED_CLASSES trong scripts/check-slop.mjs */
 @utility bg-pattern {
   background-color: var(--color-ink);
   background-image: url("/brand/hoa-van.svg");

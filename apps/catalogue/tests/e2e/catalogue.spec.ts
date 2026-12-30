@@ -97,6 +97,27 @@ test("dưới 1024px, nút Lọc mẫu mở bảng lọc toàn màn hình", asyn
   await expect(cards(page)).toHaveCount(2);
 });
 
+test("điện thoại: thanh lọc một hàng, trang nhóm có danh mục con vẫn thấy hàng ở màn hình đầu, hộp trợ giúp nằm cuối lưới", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "từ 1024px lọc và hộp trợ giúp nằm ở cột trái");
+  await page.goto("/danh-muc/ban-le");
+  await expect(cards(page).first()).toBeVisible();
+  // Thanh Zalo, Gọi xưởng che 73px dưới cùng: ảnh mẫu đầu tiên ló ra trên đó ít nhất 100px
+  expect((await cards(page).first().boundingBox())?.y ?? 9999).toBeLessThan(844 - 173);
+  const help = page.getByRole("link", { name: "Gửi ảnh qua Zalo" }).filter({ visible: true });
+  await expect(help).toHaveCount(1);
+  expect((await help.boundingBox())?.y ?? 0).toBeGreaterThan((await cards(page).last().boundingBox())?.y ?? 9999);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  const [count, open, sort] = await Promise.all([
+    page.getByText("8 mẫu", { exact: true }).boundingBox(),
+    page.getByRole("button", { name: "Lọc mẫu" }).boundingBox(),
+    page.getByRole("combobox", { name: "Sắp xếp" }).boundingBox(),
+  ]);
+  const middle = (box: typeof count) => (box ? box.y + box.height / 2 : -1);
+  expect(Math.abs(middle(count) - middle(open))).toBeLessThan(4);
+  expect(Math.abs(middle(open) - middle(sort))).toBeLessThan(4);
+});
+
 test.describe("trang chi tiết", () => {
   test("ở 1440×900, mọi trang chi tiết có giá, chip thông số và nút thêm vào hỏi giá trong màn hình đầu", async ({ page, isMobile }) => {
     test.skip(isMobile, "đo ở khổ desktop");

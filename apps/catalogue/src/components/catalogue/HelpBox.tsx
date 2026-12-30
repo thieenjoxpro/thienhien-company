@@ -4,8 +4,8 @@ import { zaloLink } from "@/lib/contact";
 import { site } from "@/lib/site.config";
 
 /**
- * Hộp "Không thấy mẫu cần tìm?": gửi ảnh hoặc kích thước qua Zalo. `dashed` nằm cuối lưới hàng,
- * `dark` nằm cột trái trang danh sách. Chưa có số Zalo thì không render.
+ * Hộp "Không thấy mẫu cần tìm?": gửi ảnh hoặc kích thước qua Zalo. `dashed` nằm dưới lưới hàng khi
+ * không có cột trái (dưới 1024px), `dark` nằm cột trái trang danh sách. Chưa có số Zalo thì không render.
  */
 export function HelpBox({ tone, topic = "" }: { tone: "dashed" | "dark"; topic?: string }) {
   const zalo = zaloLink(site.zaloRetail ?? site.zaloWholesale);

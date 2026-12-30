@@ -32,7 +32,8 @@ interface ListingProps {
 
 /**
  * Trang cửa hàng và danh mục (design 3): cột trái (danh mục, lọc, hộp trợ giúp) | tiêu đề, danh mục con,
- * thanh công cụ, lưới, dải hỏi giá. Trước khi JS đọc tham số lọc trên URL, hiện lưới đầy đủ.
+ * thanh công cụ, lưới, dải hỏi giá. Dưới 1024px không có cột trái, hộp trợ giúp xuống dưới lưới.
+ * Trước khi JS đọc tham số lọc trên URL, hiện lưới đầy đủ.
  */
 export function Listing({ crumbs, title, description, products, current, subs = [] }: ListingProps) {
   const intro = (
@@ -43,13 +44,13 @@ export function Listing({ crumbs, title, description, products, current, subs = 
     </div>
   );
   const tiles = subs.length ? (
-    <ul className="mb-5 grid gap-3 sm:grid-cols-2">
+    <ul className="mb-5 grid grid-cols-2 gap-3">
       {subs.map((sub) => (
         <li key={sub.slug}>
-          <Link href={`/danh-muc/${sub.slug}`} transitionTypes={FORWARD} className="flex items-center gap-4 rounded-card border-2 border-line p-3 hover:border-ink">
-            {sub.image ? <Photo src={sub.image.src} alt="" ratio="1/1" sizes="88px" className="w-20 shrink-0 rounded-btn" /> : null}
-            <span className="flex flex-col gap-1">
-              <span className="text-lead font-bold">{sub.name}</span>
+          <Link href={`/danh-muc/${sub.slug}`} transitionTypes={FORWARD} className="flex h-full items-center gap-3 rounded-card border border-line p-2 hover:border-ink sm:gap-4 sm:p-3">
+            {sub.image ? <Photo src={sub.image.src} alt="" ratio="1/1" sizes="88px" className="w-14 shrink-0 rounded-btn sm:w-20" /> : null}
+            <span className="flex flex-col">
+              <span className="text-base font-bold sm:text-lead">{sub.name}</span>
               <span className="text-small text-ink-muted">{sub.count} mẫu</span>
             </span>
           </Link>
@@ -58,12 +59,15 @@ export function Listing({ crumbs, title, description, products, current, subs = 
     </ul>
   ) : null;
   const layout = (aside: ReactNode, main: ReactNode) => (
-    <div className="flex flex-col gap-8 lg:flex-row">
+    <div className="flex flex-col lg:flex-row lg:gap-8">
       <aside className="flex flex-col gap-5 lg:w-72 lg:shrink-0">{aside}</aside>
       <section aria-label="Danh sách mẫu" className="min-w-0 grow">
         {intro}
         {tiles}
         {main}
+        <div className="mt-6 lg:hidden">
+          <HelpBox tone="dashed" />
+        </div>
         <QuoteStrip />
       </section>
     </div>

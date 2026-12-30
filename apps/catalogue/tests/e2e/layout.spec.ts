@@ -68,6 +68,32 @@ test("hai lề của header, các khối và footer trùng nhau từng pixel ở
   }
 });
 
+test("đầu trang: logo, danh sách hỏi giá và nút bên cạnh cùng một hàng ở mọi khổ", async ({ page, isMobile }) => {
+  test.skip(isMobile, "chạy một lần, tự đổi khổ màn hình");
+  await page.goto("/lien-he");
+  for (const width of [360, 390, 640, 768, 1024, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const middles = await page.locator("header").evaluate((header) =>
+      [...header.querySelectorAll('a[href="/"], a[href="/hoi-gia"], [data-primary-action], button[aria-haspopup]')]
+        .map((el) => el.getBoundingClientRect())
+        .filter((box) => box.width > 0)
+        .map((box) => box.top + box.height / 2),
+    );
+    expect(middles.length, `khổ ${width}`).toBe(3);
+    expect(Math.max(...middles) - Math.min(...middles), `khổ ${width}: nút rớt xuống hàng riêng`).toBeLessThan(4);
+  }
+});
+
+test("khối Ghé xưởng liền chân trang, không hở dải trắng", async ({ page }) => {
+  await page.goto("/");
+  const gap = await page.evaluate(() => {
+    const block = document.querySelector("#xuong")?.getBoundingClientRect();
+    const footer = document.querySelector("footer")?.getBoundingClientRect();
+    return block && footer ? footer.top - block.bottom : null;
+  });
+  expect(gap).toBe(0);
+});
+
 test("thanh hành động điện thoại chỉ hiện khi không còn nút chính nào trong màn hình", async ({ page, isMobile }) => {
   await page.goto("/dev/ui");
   const bar = page.locator("[data-phone-bar]");

@@ -23,7 +23,7 @@ const IMAGE_HOSTS = ["unsplash.", "pexels.", "pixabay.", "picsum.", "placehold."
 const SCOPED_CLASSES = [
   { cls: "bg-zalo(?:-strong)?", files: ["Button.tsx", "PhoneBar.tsx", "VisitWorkshop.tsx"] }, // nút Zalo chỉ qua <Button variant="zalo"> và hai nút nổi
   { cls: "shadow-float", files: ["PhoneBar.tsx"] },
-  { cls: "bg-pattern", files: ["Hero.tsx", "HelpBox.tsx"] },
+  { cls: "bg-pattern", files: ["Hero.tsx", "HelpBox.tsx", "QuoteSteps.tsx", "ShowcaseShelf.tsx"] }, // mảng tối: mỗi màn hình nhiều nhất một
   { cls: "m-enter", files: ["Hero.tsx"] },
   { cls: "m-(?:lift|zoom)", files: ["ProductCard.tsx", "CategoryGrid.tsx", "ShowcaseShelf.tsx"] },
   { cls: "m-press", files: ["Button.tsx"] },

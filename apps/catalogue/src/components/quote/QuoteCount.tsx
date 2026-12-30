@@ -8,7 +8,8 @@ import { useQuoteUi } from "@/lib/quote-ui";
 
 /**
  * Link "Danh sách hỏi giá" trên header kèm số mẫu (nền accent). Nằm ở mọi trang nên
- * đây là nơi đọc localStorage một lần sau khi hydrate. Dưới 1024px chỉ còn biểu tượng và số.
+ * đây là nơi đọc localStorage một lần sau khi hydrate. Dưới 1280px chỉ còn biểu tượng và số,
+ * chữ chỉ đủ chỗ cạnh ô tìm và nút Zalo từ khổ đó.
  * Số đổi do người dùng thêm, bớt mẫu thì nảy nhẹ (m-pop); lần đọc localStorage đầu thì không.
  */
 export function QuoteCount() {
@@ -46,7 +47,7 @@ export function QuoteCount() {
       className="flex h-12 items-center gap-2 rounded-btn border-2 border-line px-3 text-small font-semibold hover:border-ink lg:px-4"
     >
       <ClipboardList size={20} strokeWidth={2} aria-hidden />
-      <span className="hidden lg:inline">Danh sách hỏi giá</span>
+      <span className="hidden xl:inline">Danh sách hỏi giá</span>
       <span ref={badge} className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-2 text-label font-bold text-on-accent">{count}</span>
     </Link>
   );

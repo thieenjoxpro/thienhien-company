@@ -36,6 +36,20 @@ test("h1 gọi tên loại hàng và người mua, tiêu đề bằng Barlow Con
   await expectPageBasics(page);
 });
 
+test("màn hình đầu có đủ hai nút Zalo và Gọi; tên hàng và giá sỉ không bị ngắt giữa chừng", async ({ page, isMobile }) => {
+  for (const [width, height] of isMobile ? ([[360, 740], [390, 844]] as const) : ([[1024, 768], [1280, 800]] as const)) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const hero = page.locator("main > section").first();
+    await expect(hero.getByRole("link", { name: "Hỏi giá qua Zalo" }), `khổ ${width}`).toBeInViewport({ ratio: 1 });
+    await expect(hero.getByRole("link", { name: "Gọi 0900 000 000" }), `khổ ${width}`).toBeInViewport({ ratio: 1 });
+    for (const phrase of ["mâm cầu thang", "giá sỉ"]) {
+      expect(await page.locator("h1").getByText(phrase, { exact: true }).evaluate((el) => el.getClientRects().length), `khổ ${width}: "${phrase}" bị ngắt`).toBe(1);
+    }
+  }
+});
+
 test.describe("trang chủ ở 1440×900 (design V2)", () => {
   test.skip(({ isMobile }) => isMobile, "đo ở khổ desktop");
   test.beforeEach(async ({ page }) => {
