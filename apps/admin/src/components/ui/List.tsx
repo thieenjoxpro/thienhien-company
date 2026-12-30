@@ -75,7 +75,7 @@ export function Row({ title, meta, chip, icon, media, href, action, indent = fal
   );
   const main =
     href && action ? (
-      <Link href={href} prefetch={false} className={"min-h-11 row-name hover:underline"}>
+      <Link href={href} prefetch={false} className="min-h-11 row-name hover:underline">
         {name}
       </Link>
     ) : (
@@ -131,13 +131,15 @@ interface CellProps {
   danger?: boolean;
   /** Số phụ, có sẵn ở trang chi tiết: chỉ hiện khi danh sách thành bảng. */
   wideOnly?: boolean;
+  /** Tiền dài ngắn khác nhau nhiều (nợ của khách): điện thoại luôn để dưới tên, không dòng trên dòng dưới so le. */
+  below?: boolean;
   children?: ReactNode;
 }
 
 /** Một cột của dòng: số tiền, số lượng, chip. */
-export function Cell({ note, strong = false, danger = false, wideOnly = false, children }: CellProps) {
+export function Cell({ note, strong = false, danger = false, wideOnly = false, below = false, children }: CellProps) {
   return (
-    <span className={cn("tabular-nums @4xl:pl-8 @4xl:text-end", (wideOnly || !children) && "hidden @4xl:block")}>
+    <span className={cn("tabular-nums @4xl:pl-8 @4xl:text-end", below && "min-w-36", (wideOnly || !children) && "hidden @4xl:block")}>
       <span className={cn("block @4xl:whitespace-nowrap", strong && "font-semibold", danger && "text-danger")}>{children}</span>
       {note ? <span className="block text-meta text-ink-muted">{note}</span> : null}
     </span>

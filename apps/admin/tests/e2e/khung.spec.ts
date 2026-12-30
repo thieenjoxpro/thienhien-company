@@ -77,6 +77,23 @@ test("bộ lọc: điện thoại giấu ô ít dùng sau nút Lọc thêm; ô B
   await expect(from).toBeVisible();
 });
 
+test("chữ lớn trên máy 360px: ô chọn tháng đủ chỗ, ba nút của bộ lọc chung một hàng, số liệu thẳng lề phải", async ({ page, baseURL }, info) => {
+  test.skip(info.project.name === "desktop", "chỉ điện thoại xếp kiểu này");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.context().addCookies([{ name: "th_co_chu", value: "lon", url: baseURL ?? "" }]);
+  await page.goto("/tong-ket");
+  const month = await page.getByLabel("Xem tháng khác").boundingBox();
+  expect(month?.width).toBeGreaterThan(220); // "tháng 12 năm 2026" và nút lịch
+  const rights = await page.locator("main li span.text-metric").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().right)));
+  expect(rights.length).toBeGreaterThan(3);
+  expect(new Set(rights).size).toBe(1);
+  await page.goto("/don-hang?q=khong-co");
+  const tops = await Promise.all(
+    [page.getByRole("button", { name: "Lọc danh sách" }), page.locator("summary", { hasText: "Lọc thêm" }), page.getByRole("link", { name: "Bỏ lọc" })].map(async (el) => (await el.boundingBox())?.y),
+  );
+  expect(new Set(tops).size).toBe(1);
+});
+
 test("ảnh sản phẩm của trang khách hiện được trên trang quản lý; đường dẫn lạ thì 404", async ({ page }) => {
   await page.goto("/san-pham/TH-BL03");
   const photo = page.locator("#anh img").first();

@@ -221,6 +221,15 @@
   }
 }
 
+/* Một ô của bộ lọc trên điện thoại. Ô chọn tháng cần rộng hơn: "tháng 12 năm 2026" dài hơn một ngày */
+@utility filter-field {
+  flex: 5 1 144px;
+
+  &:has([type="month"]) {
+    flex-basis: 192px;
+  }
+}
+
 /*
  * Các ô lọc ít dùng, nằm trong <details>. Điện thoại: đóng lại thì chỉ còn nút "Lọc thêm" đứng chung hàng với các nút khác,
  * mở ra thì các ô chiếm một hàng phía trên hàng nút. Từ 640px các ô luôn hiện, nút này ẩn.
@@ -228,6 +237,17 @@
  */
 @utility filter-more {
   flex: 1 1 100%;
+
+  /* Hai ô một hàng khi mỗi ô đủ rộng cho một ngày đầy đủ, máy 360px thì mỗi ô một hàng */
+  & > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    gap: 16px;
+
+    @media (width >= 640px) {
+      display: contents;
+    }
+  }
 
   @supports selector(::details-content) {
     &:is(details) {
@@ -266,7 +286,7 @@
  */
 @utility list-grid {
   display: grid;
-  grid-template-columns: minmax(30%, 1fr) repeat(5, auto);
+  grid-template-columns: minmax(20%, 1fr) repeat(5, auto);
 }
 
 @utility list-row {
@@ -278,7 +298,7 @@
 
 /*
  * Phần tên của một dòng: cần ít nhất 9.5em (theo cỡ chữ đang dùng) và không co nhỏ hơn chip của nó.
- * Thiếu chỗ thì số tiền hoặc nút xuống hàng, không đè lên chip.
+ * Thiếu chỗ thì số tiền hoặc nút xuống hàng, không đè lên chip. Có hình đầu dòng thì cần thêm chỗ, không thì chữ bị bóp thành cột.
  */
 @utility row-name {
   display: flex;
@@ -286,10 +306,14 @@
   gap: 12px;
   align-items: center;
   min-width: min-content;
+
+  &:has(> :nth-child(2)) {
+    flex-basis: calc(9.5em + 24px);
+  }
 }
 
 /*
- * Danh sách hẹp: các ô của một dòng nằm chung một hàng dưới tên. Mỗi ô rộng ít nhất 7.75em (theo cỡ chữ đang dùng)
+ * Danh sách hẹp: các ô của một dòng nằm chung một hàng dưới tên. Ô trước rộng ít nhất 8em (theo cỡ chữ đang dùng)
  * nên ô thứ hai của mọi dòng bắt đầu cùng một chỗ, và hai ô ngắn vẫn chung một hàng trên máy 360px bật chữ lớn.
  */
 @utility cell-line {
@@ -299,8 +323,21 @@
   align-items: baseline;
   width: 100%;
 
-  & > * {
-    min-width: 7.75em;
+  & > :not(:last-child) {
+    min-width: 8em;
+  }
+}
+
+/* Bốn số liệu một hàng, đều nhau; ô nào số quá dài (chữ lớn, trên 1 tỷ) thì tự rộng thêm, không bẻ đôi số */
+@utility stat-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* Chip đứng cạnh chữ: thẳng chân với chữ trong chip, không phải với đáy biểu tượng (ký tự rộng 0 làm mốc, trừ lại gap) */
+@utility chip-line {
+  &::before {
+    margin-right: -8px;
+    content: "\200b";
   }
 }
 

@@ -1,7 +1,7 @@
 import { formatPrice } from "@thien-hien/shared";
 import { Cell, List, Row } from "@/components/ui/List";
 import { Chip } from "@/components/ui/Status";
-import { dateTimeVN } from "@/lib/sales/dates";
+import { dayMonthVN, timeVN, todayVN } from "@/lib/sales/dates";
 import { receiptCode } from "@/lib/sales/order";
 import type { OrderRow } from "@/lib/server/sales/order-list";
 
@@ -18,10 +18,11 @@ export function OrderChip({ total, paid, cancelled }: Pick<OrderRow, "total" | "
 
 /** Các dòng đơn: dùng ở danh sách đơn, Tổng quan và trang khách (ẩn tên vì đang ở trang của khách đó). */
 export function OrderRows({ orders, hideCustomer = false }: { orders: OrderRow[]; hideCustomer?: boolean }) {
+  const today = todayVN();
   return (
     <List head={["Đơn", "Số món", "Tổng tiền", "Tình trạng"]}>
       {orders.map((o) => {
-        const code = `${receiptCode(o.id)}, ${dateTimeVN(o.createdAt)}`;
+        const code = `${receiptCode(o.id)}, ${timeVN(o.createdAt)} ${dayMonthVN(o.createdAt, today)}`;
         return (
           <Row key={o.id} href={`/don-hang/${o.id}`} title={hideCustomer ? code : o.customerName} meta={hideCustomer ? undefined : code}>
             <Cell wideOnly>{o.lineCount} món</Cell>

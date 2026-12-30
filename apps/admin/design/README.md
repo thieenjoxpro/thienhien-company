@@ -52,9 +52,10 @@ Component nằm ở `src/components/ui/`.
 
 - **Khung:** page trả về fragment, layout đặt khoảng cách giữa các khối. Đầu trang 64px dính trên ở mọi bề rộng. Menu: sáu việc hay làm luôn hiện, các mục khác nằm trong ba nhóm đóng mở, mỗi lúc một nhóm, để menu trái vừa màn hình cao 800px; thêm mục thì đo lại. Dưới 1024px menu là lớp phủ (`phone-menu`), đóng bằng Esc, bằng chọn mục hoặc sang trang.
 - **Danh sách:** `PageHead` (tên, một nút chính) → `FilterForm` → `List` + `Row` + `Cell`, hoặc `Empty`. Đủ rộng thì các dòng thẳng cột như bảng, hẹp thì xếp dòng; tính theo bề ngang của chính danh sách. Danh sách có thể dài quá 50 dòng thì đọc `rowsFrom`, lấy đúng số dòng đó và đặt `MoreRows` bên dưới; đừng cắt bớt mà không nói.
-- **Dòng trên màn hẹp:** từ hai `Cell` trở lên thì các ô xuống một hàng dưới tên, một `Cell` thì đứng sát lề phải. Số phụ có sẵn ở trang chi tiết đặt `wideOnly` (chỉ hiện khi thành bảng). Nút trong dòng luôn là `<Button fit>`, chữ ngắn, `aria-label` nói đủ việc và tên. Hình nhỏ đầu dòng đưa vào `media`.
-- **Bộ lọc:** ô tìm để `wide`; ô ít dùng đưa vào `more` (điện thoại giấu sau nút "Lọc thêm"), kèm `moreOpen` khi đang lọc bằng một ô trong đó. Trang chọn ngày, chọn tháng đặt `submitLabel`, `resetLabel` nói đúng việc: "Xem tháng", "Về tháng này".
-- **Số liệu đầu trang:** `Stats`. Điện thoại là một thẻ có đường kẻ, số thẳng lề phải; từ 640px mỗi số một thẻ.
+- **Dòng trên màn hẹp:** từ hai `Cell` trở lên thì các ô xuống một hàng dưới tên, một `Cell` thì đứng sát lề phải, cạnh tên khi vừa chỗ; tiền nợ dài ngắn khác nhau nhiều thì đặt `below` để luôn nằm dưới tên, không so le. Số phụ có sẵn ở trang chi tiết đặt `wideOnly` (chỉ hiện khi thành bảng). Nút trong dòng luôn là `<Button fit>`, chữ ngắn, `aria-label` nói đủ việc và tên. Hình nhỏ đầu dòng đưa vào `media`.
+- **Bộ lọc:** ô tìm để `wide`; ô ít dùng đưa vào `more` (điện thoại giấu sau nút "Lọc thêm"), kèm `moreOpen` khi đang lọc bằng một ô trong đó. Trang chọn ngày, chọn tháng đặt `submitLabel`, `resetLabel` nói đúng việc: "Xem tháng", "Về tháng này". Trang chỉ có một ô thì không đặt `wide`: nút đứng cạnh ô, trên điện thoại chỉ còn chữ "Lọc".
+- **Số liệu đầu trang:** `Stats`. Điện thoại là một thẻ có đường kẻ, nhãn bên trái, số thẳng lề phải, chú thích một dòng bên dưới; từ 640px mỗi số một thẻ.
+- **Số tiền nằm giữa câu:** `Money`, để chữ "đ" không rớt xuống dòng dưới. Danh sách đơn, lời hẹn và Công nợ bỏ năm khi là năm nay (`dayMonthVN`) cho vừa một dòng.
 - **Nối thông tin** trong một dòng bằng dấu phẩy, không dùng dấu chấm giữa.
 - **Xem:** `PageHead` có `back` và chip trạng thái → `Card`, `Section`.
 - **Thêm, sửa:** trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`) → các `FormSection` (tên nhóm bên trái, ô bên phải) → `FormBar` dính đáy với nút lưu.

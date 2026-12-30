@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Card";
 import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
 import { Cell, List, Row } from "@/components/ui/List";
+import { Money } from "@/components/ui/Money";
 import { PageHead } from "@/components/ui/PageHead";
 import { Chip, Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
@@ -38,7 +39,7 @@ export default async function ExpensesPage({ searchParams }: Props) {
         id="da-chi"
         title={
           <>
-            Tháng {monthVN(month)}: đã chi <span className="whitespace-nowrap">{formatPrice(live.reduce((sum, e) => sum + e.amount, 0))}</span>
+            Tháng {monthVN(month)}: đã chi <Money value={live.reduce((sum, e) => sum + e.amount, 0)} />
           </>
         }
         aside={

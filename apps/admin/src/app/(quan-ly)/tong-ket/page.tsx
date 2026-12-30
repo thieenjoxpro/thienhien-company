@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, Section } from "@/components/ui/Card";
 import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
 import { Cell, List, Row } from "@/components/ui/List";
+import { Money } from "@/components/ui/Money";
 import { PageHead } from "@/components/ui/PageHead";
 import { Stats } from "@/components/ui/Stats";
 import { Empty } from "@/components/ui/Status";
@@ -49,11 +50,11 @@ export default async function MonthPage({ searchParams }: Props) {
       />
       <Card>
         <p className="text-heading tabular-nums">
-          Thu trừ chi: <span className={left < 0 ? "text-danger" : undefined}>{formatPrice(left)}</span>
+          Thu trừ chi: <Money value={left} className={left < 0 ? "text-danger" : undefined} />
         </p>
         {report.cancelledLater.count ? (
           <p className="mt-1 max-w-prose text-meta">
-            {report.cancelledLater.count} đơn của tháng này bị huỷ sau khi hết tháng, tổng {formatPrice(report.cancelledLater.total)}. Các số trên đã trừ ra nên khác lúc xem cuối tháng.
+            {report.cancelledLater.count} đơn của tháng này bị huỷ sau khi hết tháng, tổng <Money value={report.cancelledLater.total} />. Các số trên đã trừ ra nên khác lúc xem cuối tháng.
           </p>
         ) : null}
         <p className="mt-1 max-w-prose text-meta text-ink-muted">Đây là tiền vào trừ tiền ra, chưa phải tiền lãi. Tiền chi chỉ tính các khoản ghi ở trang Chi tiêu, không tự cộng tiền hàng trên phiếu nhập kho.</p>
@@ -77,7 +78,7 @@ export default async function MonthPage({ searchParams }: Props) {
             <List>
               {debtors.slice(0, 5).map((d) => (
                 <Row key={d.customer.id} href={`/khach-hang/${d.customer.id}`} title={d.customer.name}>
-                  <Cell strong danger>
+                  <Cell strong danger below>
                     {formatPrice(d.customer.debt)}
                   </Cell>
                 </Row>

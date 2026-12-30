@@ -7,6 +7,7 @@ import { TodoList } from "@/components/crm/TodoList";
 import { WebsiteStatus } from "@/components/crm/WebsiteStatus";
 import { Button } from "@/components/ui/Button";
 import { Card, Section } from "@/components/ui/Card";
+import { Money } from "@/components/ui/Money";
 import { PageHead } from "@/components/ui/PageHead";
 import { Stats } from "@/components/ui/Stats";
 import { Empty } from "@/components/ui/Status";
@@ -88,7 +89,16 @@ async function Workshop({ large }: { large: boolean }) {
         items={[
           { label: "Bán hôm nay", value: formatPrice(totals.soldToday), note: `${totals.ordersToday} đơn`, href: withFilter("/don-hang", { from: today, to: today, status: "ok" }) },
           { label: "Thu hôm nay", value: formatPrice(totals.paidToday), note: "Gồm trả ngay và trả nợ", href: "/so-tien" },
-          { label: "Bán tháng này", value: formatPrice(totals.soldMonth), note: `Thu về ${formatPrice(totals.paidMonth)}`, href: "/tong-ket" },
+          {
+            label: "Bán tháng này",
+            value: formatPrice(totals.soldMonth),
+            note: (
+              <>
+                Thu về <Money value={totals.paidMonth} />
+              </>
+            ),
+            href: "/tong-ket",
+          },
           { label: "Khách đang nợ", value: formatPrice(debt), note: `${debtors.length} người`, href: "/cong-no", danger: debt > 0 },
         ]}
       />

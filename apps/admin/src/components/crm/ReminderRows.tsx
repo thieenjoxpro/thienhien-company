@@ -30,7 +30,7 @@ export function ReminderRows({ reminders, today, totals }: Props) {
       <Row
         key={r.id}
         href={`/khach-hang/${r.customerId}#ghi-chu`}
-        title={`${r.customerName}, hẹn ${dayMonthVN(r.remindOn, today)}`}
+        title={`${r.customerName}, hẹn\u00a0${dayMonthVN(r.remindOn, today)}`}
         meta={r.body}
         action={
           <span className="flex flex-wrap items-center justify-end gap-3">
@@ -50,6 +50,7 @@ export function ReminderRows({ reminders, today, totals }: Props) {
     );
   };
   const rest = all.slice(FIRST);
+  const last = finished.at(-1);
   const toggle = (
     <summary>
       <span className="group-open:hidden">Hiện thêm {rest.length} lời hẹn</span>
@@ -59,6 +60,9 @@ export function ReminderRows({ reminders, today, totals }: Props) {
   if (!all.length && !totals.length) return <Empty icon="check">Hôm nay không có việc nào cần nhắc.</Empty>;
   return (
     <>
+      <p role="status" className="sr-only">
+        {last && !waiting.has(last.id) ? `Đã xong việc hẹn với ${last.customerName}.` : null}
+      </p>
       <List>
         {all.slice(0, FIRST).map(row)}
         {totals}
