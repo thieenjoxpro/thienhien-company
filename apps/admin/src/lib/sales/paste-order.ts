@@ -14,6 +14,8 @@ const NUM = String.raw`(\d[\d.,]*)`;
 const UNIT = "(?:cai|bo|tam|met|kg|ky|cay|cuon|cap|m)(?![a-z0-9])";
 // Thứ tự là độ chắc: có chữ SL, có đơn vị, "x 50" ở cuối, số đứng đầu, số đứng cuối, chỉ có số
 const QUANTITY = [String.raw`\bsl\s*[:=]?\s*${NUM}(?:\s*${UNIT})?`, String.raw`(?:^|\s)${NUM}\s*${UNIT}`, String.raw`(?:^|\s)x\s*${NUM}$`, String.raw`^${NUM}\s+`, String.raw`\s${NUM}$`, String.raw`^${NUM}$`].map((source) => new RegExp(source));
+// Mỗi món một dòng, hoặc cách nhau bằng dấu ; và ", 5 cái". Dấu nằm trong ngoặc là của quy cách: "(100 × 70 mm, 2 lỗ)"
+const BETWEEN = /\n|(?:;|,\s+(?=\d))(?![^()\n]*\))/;
 const GREETING = /:$|^(xin )?chao\b|^alo\b|^cam on\b/;
 
 /** "1.000" là một nghìn, "1,5" là một rưỡi. */
@@ -65,7 +67,7 @@ export function parsePastedOrder(message: string, products: { sku: string; name:
   const found = new Map<string, string>();
   const missed: string[] = [];
   let note = "";
-  for (const raw of message.split(/\n|;|,\s+(?=\d)/)) {
+  for (const raw of message.split(BETWEEN)) {
     const line = raw.trim();
     const noted = /^ghi chú\s*:\s*(.+)$/iu.exec(line.normalize("NFC"));
     if (noted?.[1]) note = noted[1];
