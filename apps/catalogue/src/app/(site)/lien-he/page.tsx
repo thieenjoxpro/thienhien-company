@@ -25,7 +25,9 @@ const label = "text-label font-normal text-ink-muted";
 export default function ContactPage() {
   const zalo = zaloLink(site.zaloWholesale);
   const people = site.contacts.map((contact) => ({ phone: contact.phone, note: contactNote(contact) }));
-  const numbers = people.length || !site.phone ? people : [{ phone: site.phone, note: "Số của xưởng" }];
+  // Số chính sửa riêng ở trang quản lý, có thể không nằm trong danh sách người nghe máy: vẫn phải có ở trang này
+  const listed = people.some(({ phone }) => telLink(phone) === telLink(site.phone));
+  const numbers = !site.phone || listed ? people : [{ phone: site.phone, note: "Số của xưởng" }, ...people];
   return (
     <Section>
       <PageTitle>Liên hệ xưởng {site.name}</PageTitle>

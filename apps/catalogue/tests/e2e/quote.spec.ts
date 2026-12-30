@@ -100,11 +100,55 @@ test("rớt mạng đúng lúc mở popup lần đầu: trang vẫn còn, có m�
   await context.setOffline(true);
   await link.click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("Trang này chưa mở được")).toHaveCount(0); // trang lỗi cũng có h1
   await context.setOffline(false);
   await expect(async () => {
     await link.click();
     await expect(page.getByRole("dialog", { name: "Danh sách hỏi giá (0 mẫu)" })).toBeVisible({ timeout: 2000 });
   }).toPass();
+});
+
+test("popup chưa tải được dữ liệu: có nút tải lại, tải được rồi thì câu báo lỗi mất", async ({ page }) => {
+  await page.goto("/lien-he");
+  await page.route("**/api/hoi-gia", (route) => route.abort(), { times: 1 });
+  await page.getByRole("banner").getByRole("link", { name: "Danh sách hỏi giá, 0 mẫu" }).click();
+  const dialog = page.getByRole("dialog", { name: "Danh sách hỏi giá (0 mẫu)" });
+  await expect(dialog.getByRole("alert")).toContainText("Chưa tải được danh sách");
+  await dialog.getByRole("button", { name: "Tải lại danh sách" }).click();
+  await expect(dialog.getByText("Chưa có mẫu nào trong danh sách")).toBeVisible();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+});
+
+test("trình duyệt không cho copy: hiện sẵn tin nhắn để chép tay; sửa số lượng sau khi copy thì câu Đã copy mất", async ({ page, context, baseURL }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseURL });
+  await context.route("https://zalo.me/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>Zalo</title>" }));
+  await page.goto("/san-pham/ban-le-coi-16-ly");
+  await page.locator("main").getByRole("button", { name: "Thêm vào hỏi giá", exact: true }).click();
+  await page.goto("/hoi-gia");
+  const send = page.locator("main").getByRole("button", { name: "Copy danh sách, mở Zalo" });
+  await send.click();
+  const copied = page.getByText(/^Đã copy danh sách/);
+  await expect(copied).toBeVisible();
+  await page.getByRole("button", { name: "Tăng TH-BL03" }).click();
+  await expect(copied).toHaveCount(0);
+
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await send.click();
+  await expect(page.getByRole("textbox", { name: "Tin nhắn hỏi giá" })).toHaveValue(/TH-BL03 Bản lề cối 16 ly .*SL: 2 cái/);
+});
+
+test("nút trong phần gửi nằm gọn trong cột ở mọi khổ máy tính", async ({ page, isMobile }) => {
+  test.skip(isMobile, "chạy một lần, tự đổi khổ màn hình");
+  await page.goto("/san-pham/ban-le-coi-16-ly");
+  await page.locator("main").getByRole("button", { name: "Thêm vào hỏi giá", exact: true }).click();
+  await page.goto("/hoi-gia");
+  const note = page.getByRole("textbox", { name: "Ghi chú thêm (không bắt buộc)" });
+  const send = page.locator("main").getByRole("button", { name: "Copy danh sách, mở Zalo" });
+  for (const width of [768, 1024, 1100, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [column, button] = [await note.boundingBox(), await send.boundingBox()];
+    expect((button?.x ?? 0) + (button?.width ?? Infinity), `khổ ${width}`).toBeLessThanOrEqual((column?.x ?? 0) + (column?.width ?? 0) + 1);
+  }
 });
 
 test("số mẫu trên header tăng khi thêm", async ({ page }) => {

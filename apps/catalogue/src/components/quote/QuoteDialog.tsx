@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { useQuoteStore } from "@/lib/quote-store";
 import { useQuoteUi, type QuoteProduct } from "@/lib/quote-ui";
 import { QuotePanel } from "./QuotePanel";
@@ -27,14 +28,18 @@ export default function QuoteDialog({ contact }: { contact: QuoteContact }) {
   }, [open]);
 
   useEffect(() => {
-    if (!open || products) return;
+    if (!open || products || failed) return;
     fetch("/api/hoi-gia")
       .then((response) => (response.ok ? (response.json() as Promise<QuoteProduct[]>) : Promise.reject(new Error(String(response.status)))))
       .then(setProducts)
       .catch(() => setFailed(true));
-  }, [open, products]);
+  }, [open, products, failed]);
 
-  const close = () => setOpen(false);
+  // Bỏ dấu hỏng khi đóng: mở lại là tải lại, không giữ câu báo lỗi của lần trước
+  const close = () => {
+    setOpen(false);
+    setFailed(false);
+  };
   return (
     <dialog
       ref={dialog}
@@ -56,7 +61,14 @@ export default function QuoteDialog({ contact }: { contact: QuoteContact }) {
       <div className="px-6 pb-6">
         {products ? <QuotePanel products={products} contact={contact} onNavigate={close} /> : null}
         {!products && !failed ? <p className="py-8">Đang mở danh sách hỏi giá.</p> : null}
-        {failed ? <p className="py-8 text-danger">Không tải được danh sách. Tải lại trang rồi thử lại.</p> : null}
+        {!products && failed ? (
+          <div className="flex flex-col items-start gap-4 py-6">
+            <p role="alert">Chưa tải được danh sách. Kiểm tra mạng rồi tải lại, các mẫu đã chọn vẫn còn.</p>
+            <Button variant="dark" onClick={() => setFailed(false)}>
+              Tải lại danh sách
+            </Button>
+          </div>
+        ) : null}
       </div>
     </dialog>
   );

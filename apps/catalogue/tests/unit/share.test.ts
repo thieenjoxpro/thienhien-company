@@ -31,12 +31,16 @@ describe("shareMeta", () => {
         type: "website",
         locale: "vi_VN",
         siteName: "Thiện Hiền",
-        title: "Pano",
+        title: "Pano | Thiện Hiền",
         description: "Pano cửa sắt dập.",
         url: "/danh-muc/pano",
         images: [expect.objectContaining({ url: "/brand/chia-se.png", width: 1200, height: 630 })],
       },
     });
+  });
+
+  it("tiêu đề đã có tên xưởng thì không ghép lần nữa", () => {
+    expect(shareMeta({ ...page, title: "Xưởng Thiện Hiền ở Bình Tân" }).openGraph?.title).toBe("Xưởng Thiện Hiền ở Bình Tân");
   });
 
   it("trang sản phẩm dùng ảnh gốc của sản phẩm", () => {
