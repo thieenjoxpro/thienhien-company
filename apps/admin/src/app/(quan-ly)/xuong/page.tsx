@@ -13,9 +13,9 @@ import { Photo } from "catalogue/ui/Photo";
 export const metadata: Metadata = { title: "Thông tin xưởng" };
 
 const SLOTS: { slot: SitePhotoSlot; label: string; ratio: "4/3" | "3/2"; note: string }[] = [
-  { slot: "warehouse", label: "kho hàng", ratio: "4/3", note: "Ảnh nhỏ ở khối Ghé xưởng. Chụp ngang, hàng xếp chồng hoặc trong kho." },
-  { slot: "workshop", label: "máy dập", ratio: "3/2", note: "Khối Xưởng ở trang chủ của trang khách. Chụp ngang, lúc máy đang chạy." },
-  { slot: "storefront", label: "mặt tiền", ratio: "3/2", note: "Hiện ở trang Giới thiệu và Liên hệ. Chụp ngang." },
+  { slot: "storefront", label: "mặt tiền", ratio: "3/2", note: "Ảnh lớn ở mục Ghé xưởng trên trang chủ và ở trang Giới thiệu. Nên chụp ngang, thấy cổng và số nhà." },
+  { slot: "workshop", label: "máy dập", ratio: "3/2", note: "Ảnh nhỏ dưới ảnh mặt tiền. Nên chụp ngang, lúc máy đang chạy." },
+  { slot: "warehouse", label: "kho hàng", ratio: "4/3", note: "Ảnh nhỏ cạnh ảnh máy dập. Nên chụp ngang, hàng xếp chồng hoặc trong kho." },
 ];
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -31,7 +31,7 @@ export default async function AdminSite({ searchParams }: Props) {
           const photo = site.photos[slot];
           return (
             <FormSection key={slot} title={`Ảnh ${label}`} note={note}>
-              {photo ? <Photo src={photo.src} alt={photo.alt} ratio={ratio} sizes="320px" className="w-full max-w-xs rounded-input" /> : <p className="text-ink-muted">Chưa có ảnh nên trang khách chưa hiện khối này.</p>}
+              {photo ? <Photo src={photo.src} alt={photo.alt} ratio={ratio} sizes="320px" className="w-full max-w-xs rounded-input" /> : <p className="text-ink-muted">Chưa có ảnh, trang khách bỏ qua ô này.</p>}
               <ImageUpload action={saveSitePhoto} hidden={{ slot }} alt={photo?.alt} fileOptional={Boolean(photo)} submitLabel="Lưu ảnh" />
               {photo ? (
                 <form action={removeSitePhoto} className="action-row border-t border-line pt-4">

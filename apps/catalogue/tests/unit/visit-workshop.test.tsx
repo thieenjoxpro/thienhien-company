@@ -38,6 +38,18 @@ describe("Khối Ghé xưởng", () => {
     expect(html).toContain("lg:grid-cols-2");
   });
 
+  it("chỉ một ảnh, ở ô nào cũng vậy: ảnh đứng một mình, không nằm trong lưới hai ô để trống một nửa", () => {
+    for (const slot of ["storefront", "workshop", "warehouse"] as const) {
+      const html = render({ photos: { ...none, [slot]: { src: "/workshop/mot-anh.jpg", alt: "Mặt tiền xưởng" } } });
+      expect(html.match(/<img /g), slot).toHaveLength(1);
+      expect(html, slot).toContain("aspect-4/5");
+      expect(html, slot).not.toContain("grid grid-cols-2 gap-3");
+    }
+    const two = render({ photos: { ...none, workshop: { src: "/a.jpg", alt: "Máy dập" }, warehouse: { src: "/b.jpg", alt: "Kho hàng" } } });
+    expect(two.match(/<img /g)).toHaveLength(2);
+    expect(two).toContain("grid grid-cols-2 gap-3");
+  });
+
   it("chưa có ảnh nào: vẫn đủ hai cột, người nghe máy sang cột riêng, chỉ đường nằm cùng địa chỉ", () => {
     const html = render({ photos: none });
     expect(html).not.toContain("<img ");
