@@ -21,9 +21,11 @@ export function ReceiptSaveBar({ count, summary, total, alert, saving, onSave }:
       <div className="min-w-0 tabular-nums">
         <p className="font-semibold">{count ? `${count} mặt hàng` : "Chưa chọn hàng"}</p>
         {count ? <p className="truncate text-meta">{summary}</p> : null}
-        {total === null ? null : <p>
+        {total === null ? null : (
+          <p>
             Tiền hàng: <Money value={total} />
-          </p>}
+          </p>
+        )}
       </div>
       {alert ? (
         <p role="alert" className="font-semibold text-danger">

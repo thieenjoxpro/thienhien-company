@@ -39,7 +39,7 @@ const GROUPS: { title: string; note: string; bank?: true; fields: { name: FieldN
     note: "In thành mã QR trên phiếu bán hàng để khách quét. Để trống thì phiếu không có mã QR.",
     bank: true,
     fields: [
-      { name: "bankAccount", label: "Số tài khoản nhận tiền", hint: "Viết liền, không dấu cách." },
+      { name: "bankAccount", label: "Số tài khoản", hint: "Viết liền, không dấu cách." },
       { name: "bankAccountName", label: "Tên chủ tài khoản", hint: "In dưới mã QR, ví dụ NGUYEN VAN A." },
     ],
   },

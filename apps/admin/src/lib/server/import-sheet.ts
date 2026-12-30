@@ -1,8 +1,8 @@
 // File Excel để nhập: dựng file mẫu (kèm trang Hướng dẫn) và đọc file người dùng tải lên, dùng chung cho mọi loại.
 import type { CellValue, Worksheet } from "exceljs";
 import { PRODUCT_SHEET, type Cell, type ImportColumn, type SheetKind, type Table } from "@/lib/admin/import-columns";
+import { excelProblem } from "@/lib/admin/upload-file";
 
-const MAX_BYTES = 4 * 1024 * 1024;
 export const MAX_ROWS = 1000;
 
 const excel = async () => new (await import("exceljs")).default.Workbook();
@@ -78,7 +78,8 @@ function rowsUnder(sheet: Worksheet, header: number): Table["rows"] {
 /** Đọc file .xlsx: tìm dòng tiêu đề trong 15 dòng đầu của từng trang tính. */
 export async function readTable(file: FormDataEntryValue | null, kind: SheetKind = PRODUCT_SHEET): Promise<{ table: Table } | { error: string }> {
   if (!(file instanceof File) || file.size === 0) return { error: "Chọn file Excel trước." };
-  if (file.size > MAX_BYTES) return { error: "File nặng quá 4 MB." };
+  const heavy = excelProblem(file);
+  if (heavy) return { error: heavy };
   const book = await excel();
   try {
     await book.xlsx.load(await file.arrayBuffer());

@@ -15,3 +15,6 @@ export function imageProblem({ type, size }: Picked): string | null {
 
 /** File PDF hoá đơn: có đúng là PDF hay không thì máy chủ xem trong file, trình duyệt chỉ biết cỡ. */
 export const pdfProblem = ({ size }: Pick<Picked, "size">): string | null => (size > MAX_BYTES ? "File này nặng quá 8 MB. Tải lại bản PDF ở nơi phát hành hoá đơn rồi chọn lại." : null);
+
+/** File Excel danh sách: file thật vài nghìn dòng cũng chưa tới 1 MB, nặng hơn mức này là chọn nhầm file. */
+export const excelProblem = ({ size }: Pick<Picked, "size">): string | null => (size > 4 * 1024 * 1024 ? "File nặng quá 4 MB. Chia danh sách thành nhiều file rồi chọn lại." : null);

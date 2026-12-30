@@ -3,10 +3,11 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Field";
+import { FileInput } from "@/components/ui/FileInput";
 import { List, Row } from "@/components/ui/List";
 import { Alert } from "@/components/ui/Status";
 import type { PlanRow } from "@/lib/admin/import-columns";
+import { excelProblem } from "@/lib/admin/upload-file";
 import type { ImportState } from "@/lib/server/import-step";
 import { cn } from "catalogue/cn";
 
@@ -59,8 +60,9 @@ export function ImportForm({ action: run, noun, fresh, changed = "" }: Props) {
   return (
     <>
       <Section id="chon-file" title="2. Chọn file đã điền" card>
-        <form action={action} className="flex flex-col gap-4">
-          <Input label="File Excel (.xlsx)" name="file" type="file" accept=".xlsx" error={state && !state.ok ? state.message : undefined} />
+        {/* noValidate: ô này là việc chính của form, thiếu file thì máy chủ báo "Chọn file Excel trước" */}
+        <form action={action} noValidate className="flex flex-col gap-4">
+          <FileInput label="File Excel (.xlsx)" name="file" accept=".xlsx" check={excelProblem} error={state && !state.ok ? state.message : undefined} />
           <div className="action-row">
             <Button variant={plan && !wrong && count ? "secondary" : "primary"} size="lg" type="submit" disabled={pending}>
               {pending ? "Đang đọc" : "Kiểm file này"}

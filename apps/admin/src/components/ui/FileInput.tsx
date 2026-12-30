@@ -22,8 +22,19 @@ export function FileInput({ check, onFile, error, ...rest }: Props) {
         const file = event.target.files?.[0] ?? null;
         const found = file ? check(file) : null;
         if (found) event.target.value = "";
+        event.target.setCustomValidity(found && !rest.required ? found : "");
         setProblem(found);
         onFile?.(found ? null : file);
+      }}
+      // File không bắt buộc mà vừa bị bỏ: lần bấm lưu kế tiếp đứng lại để nhắc, nếu không máy báo đã lưu trong khi chưa có
+      // file nào. Trình duyệt chỉ gọi tới đây khi form không đặt noValidate.
+      onInvalid={(event) => {
+        const input = event.currentTarget;
+        if (!input.validity.customError) return;
+        event.preventDefault(); // lời nhắc hiện ngay dưới ô, không cần bong bóng của trình duyệt
+        setProblem(`${input.validationMessage} Vẫn muốn lưu mà không có file này thì bấm lưu lần nữa.`);
+        input.setCustomValidity("");
+        input.focus();
       }}
     />
   );

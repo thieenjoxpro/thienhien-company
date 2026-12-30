@@ -31,7 +31,13 @@ export function MoveList({ moves, unit }: { moves: StockMove[]; unit: string }) 
             key={m.id}
             href={from?.href}
             title={from ? `${LABEL[m.kind]} ${from.code}` : LABEL[m.kind]}
-            meta={[m.partner, m.note, dateTimeVN(m.at), m.user].filter(Boolean).join(", ")}
+            meta={
+              <>
+                {[m.partner, m.note].filter(Boolean).map((text) => `${text}, `)}
+                <span className="whitespace-nowrap">{dateTimeVN(m.at)}</span>
+                {m.user ? `, ${m.user}` : ""}
+              </>
+            }
           >
             <Cell strong>
               {m.quantity > 0 ? "+" : ""}

@@ -56,9 +56,9 @@ export function MoneyInput({ label, value, onChange, error, words = true, hint, 
                 caret.current = next.caret;
                 onChange(next.text);
               }}
-              className={cn(control(error, layout), "font-semibold tabular-nums", dense ? "num-end pr-8" : "pr-12 text-sale-lg")}
+              className={cn(control(error, layout), "font-semibold tabular-nums", dense ? "num-end pr-6 pl-2" : "pr-10 text-sale-lg")}
             />
-            <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0 flex items-center text-ink-muted", dense ? "right-3" : "right-4")}>
+            <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0 flex items-center text-ink-muted", dense ? "right-2" : "right-4")}>
               đ
             </span>
           </div>

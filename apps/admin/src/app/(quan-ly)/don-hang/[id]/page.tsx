@@ -47,7 +47,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
         title={fresh ? "Đã lưu đơn" : `Đơn ${code}`}
         back={{ href: "/don-hang", label: "Đơn hàng" }}
         chip={<OrderChip total={order.total} paid={order.paid} cancelled={cancelled} />}
-        meta={`${order.customer.name}, ${dateTimeVN(order.createdAt)}`}
+        meta={
+          <>
+            {order.customer.name}, <span className="whitespace-nowrap">{dateTimeVN(order.createdAt)}</span>
+          </>
+        }
         notice={
           received && !received.cancelledAt ? (
             <p>

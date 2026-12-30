@@ -37,7 +37,7 @@ export function LedgerTable({ customerId, rows, from }: Props) {
           }
         >
           <Cell>{r.debit ? `Nợ thêm ${formatPrice(r.debit)}` : `Trả ${formatPrice(r.credit)}`}</Cell>
-          <Cell strong>Còn {formatPrice(r.balance)}</Cell>
+          <Cell strong>{r.balance < 0 ? `Trả dư ${formatPrice(-r.balance)}` : `Còn ${formatPrice(r.balance)}`}</Cell>
         </Row>
       ))}
     </List>

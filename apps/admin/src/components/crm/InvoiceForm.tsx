@@ -18,7 +18,7 @@ export function InvoiceForm({ orderId, total, today }: { orderId: number; total:
   const [file, setFile] = useState<{ name: string; nonce: number | undefined } | null>(null);
   const dropped = file && file.nonce !== state?.nonce ? `Chọn lại file ${file.name} trước khi bấm lưu lần nữa.` : undefined;
   return (
-    <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-6">
+    <form key={state?.nonce} action={action} className="flex flex-col gap-6">
       <input type="hidden" name="orderId" value={orderId} />
       <div className="grid gap-6 sm:grid-cols-2">
         <Input label="Số hoá đơn" name="number" autoComplete="off" defaultValue={state?.values.number ?? ""} error={state?.errors.number} hint="Ghi cả ký hiệu nếu cần, ví dụ 1C26TTH 00000123." />
