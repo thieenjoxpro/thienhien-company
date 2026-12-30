@@ -33,7 +33,7 @@ export default async function StockPage({ searchParams }: Props) {
   const shortCount = levels.filter((s) => shortage(s) > 0).length;
   return (
     <>
-      <PageHead title="Kho" notice={imported > 0 ? `Đã ghi tồn đầu kỳ cho ${imported} mặt hàng.` : null}>
+      <PageHead title="Kho" notice={imported > 0 ? `Đã ghi số hàng đang có cho ${imported} mặt hàng.` : null}>
         <Button variant="primary" icon="plus" asChild>
           <Link href="/kho/nhap">Nhập kho</Link>
         </Button>
@@ -42,7 +42,7 @@ export default async function StockPage({ searchParams }: Props) {
         </Button>
         {products.some((p) => !(p.sku in stock)) ? (
           <Button variant="secondary" icon="file-text" asChild>
-            <Link href="/kho/dau-ky">Nhập tồn đầu kỳ</Link>
+            <Link href="/kho/dau-ky">Ghi số hàng đang có</Link>
           </Button>
         ) : null}
       </PageHead>
