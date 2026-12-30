@@ -7,8 +7,26 @@ import { cn } from "@/lib/cn";
 import { telLink, zaloLink } from "@/lib/contact";
 import { site } from "@/lib/site.config";
 
+/** Địa chỉ và giờ mở cửa; thiếu dòng nào bỏ dòng đó. */
+export function WorkshopFacts() {
+  const facts = [
+    ["Địa chỉ", site.street ?? site.district],
+    ["Giờ mở cửa", site.openingHours],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
+  return (
+    <dl className="flex flex-col gap-4">
+      {facts.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-label text-ink-muted">{label}</dt>
+          <dd className="text-lead font-semibold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** Từng người nghe máy: số to để đọc cho nhau, Nhắn Zalo nếu số có Zalo, nút Gọi. */
-function People() {
+export function People() {
   if (!site.contacts.length) return null;
   return (
     <ul className="rounded-card border border-line bg-ground">
@@ -40,26 +58,26 @@ function People() {
 /**
  * Khối "Ghé xưởng xem hàng" nền surface (design V2), liền chân trang (-mb-14 bù đúng mt-14 của Footer).
  * Có ảnh xưởng: ảnh bên trái (mặt tiền 16:9, hai ảnh 4:3), địa chỉ, giờ và người nghe máy bên phải.
+ * Chỉ một ảnh, ở ô nào cũng vậy: ảnh đứng một mình, cao bằng cột bên phải.
  * Chưa có ảnh nào: địa chỉ, giờ, chỉ đường bên trái, người nghe máy bên phải.
  * Chưa có quận lẫn địa chỉ thì bỏ cả khối; ảnh nào chưa có thì bỏ ảnh đó.
  */
 export function VisitWorkshop() {
-  const address = site.street ?? site.district;
-  if (!address) return null;
+  if (!site.street && !site.district) return null;
   const { storefront, workshop, warehouse } = site.photos;
   const small = [workshop, warehouse].filter((photo) => photo !== null);
+  const only = storefront ? (small.length ? null : storefront) : small.length === 1 ? small[0] : null;
   const hasPhotos = Boolean(storefront) || small.length > 0;
-  const facts = [
-    ["Địa chỉ", address],
-    ["Giờ mở cửa", site.openingHours],
-  ].filter((row): row is [string, string] => Boolean(row[1]));
   return (
     <section id="xuong" aria-labelledby="ghe-xuong" className="mt-14 -mb-14 scroll-mt-6 border-t border-line bg-surface">
       <Container className={cn("grid gap-8 py-12 lg:gap-12 lg:py-14", (hasPhotos || site.contacts.length > 0) && "lg:grid-cols-2")}>
         {hasPhotos ? (
           <div className="m-reveal flex flex-col gap-3">
-            {storefront ? <Photo src={storefront.src} alt={storefront.alt} ratio="16/9" fit="cover" sizes="(min-width: 1024px) 640px, 100vw" className="rounded-card" /> : null}
-            {small.length ? (
+            {only ? (
+              <Photo src={only.src} alt={only.alt} ratio="4/5" fit="cover" sizes="(min-width: 1024px) 640px, 100vw" className="rounded-card sm:max-lg:aspect-4/3 lg:aspect-auto lg:min-h-96 lg:grow" />
+            ) : null}
+            {storefront && !only ? <Photo src={storefront.src} alt={storefront.alt} ratio="16/9" fit="cover" sizes="(min-width: 1024px) 640px, 100vw" className="rounded-card" /> : null}
+            {small.length && !only ? (
               <div className="grid grid-cols-2 gap-3">
                 {small.map((photo) => (
                   <Photo key={photo.src} src={photo.src} alt={photo.alt} ratio="4/3" fit="cover" sizes="(min-width: 1024px) 320px, 50vw" className="rounded-card" />
@@ -72,14 +90,7 @@ export function VisitWorkshop() {
           <SectionHeading id="ghe-xuong" rule={false}>
             Ghé xưởng xem hàng
           </SectionHeading>
-          <dl className="flex flex-col gap-4">
-            {facts.map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-label text-ink-muted">{label}</dt>
-                <dd className="text-lead font-semibold">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <WorkshopFacts />
           {site.workshopText ? <p className="max-w-lg text-body text-ink-soft">{site.workshopText}</p> : null}
           {hasPhotos ? <People /> : null}
           {site.mapUrl ? (

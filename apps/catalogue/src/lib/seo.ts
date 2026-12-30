@@ -9,6 +9,7 @@ export const absolute = (path: string) => new URL(path, site.url).toString();
 /** Organization + LocalBusiness: chỉ khi đã có quận và địa chỉ thật. */
 export function businessLd(): Record<string, unknown> | null {
   if (!site.district || !site.street) return null;
+  const photo = site.photos.storefront ?? site.photos.workshop ?? site.photos.warehouse;
   return {
     "@type": ["Organization", "LocalBusiness"],
     name: site.name,
@@ -16,7 +17,7 @@ export function businessLd(): Record<string, unknown> | null {
     address: { "@type": "PostalAddress", streetAddress: site.street, addressLocality: site.district, addressCountry: "VN" },
     ...(site.phone ? { telephone: site.phone } : {}),
     ...(site.openingHours ? { openingHours: site.openingHours } : {}),
-    ...(site.photos.storefront ? { image: absolute(site.photos.storefront.src) } : {}),
+    ...(photo ? { image: absolute(photo.src) } : {}),
   };
 }
 
