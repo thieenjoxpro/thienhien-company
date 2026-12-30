@@ -59,7 +59,7 @@ export default async function AdminShowcase({ searchParams }: Props) {
                     </form>
                   }
                 >
-                  <Cell note={shown < set.skus.length ? `${set.skus.length - shown} mẫu khách chưa thấy` : null}>{shown ? `${shown} mẫu trên web` : "Chưa hiện: không có mẫu nào trên web"}</Cell>
+                  <Cell note={shown < set.skus.length ? `${set.skus.length - shown} mẫu khách chưa thấy` : null}>{shown ? `${shown} mẫu đang hiện` : "Chưa hiện: không có mẫu nào trên trang khách"}</Cell>
                 </Row>
               );
             })}

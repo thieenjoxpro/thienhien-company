@@ -9,7 +9,7 @@ export function SpecFields({ values, error }: { values: Values; error?: string }
   return (
     <FormSection title="Thông số khác" note="Thêm dòng riêng của mẫu này, ví dụ Tải trọng. Dòng để trống sẽ bị bỏ.">
       {Array.from({ length: Math.min(SPEC_ROWS, last + 3) }, (_, i) => (
-        <div key={i} className="grid grid-cols-2 gap-3 sm:gap-6">
+        <div key={i} className="field-pairs gap-x-4 sm:gap-x-6">
           <Input label={`Tên dòng ${i + 1}`} name={`spec-${i}-label`} defaultValue={values[`spec-${i}-label`] ?? ""} />
           <Input label={`Giá trị dòng ${i + 1}`} name={`spec-${i}-value`} defaultValue={values[`spec-${i}-value`] ?? ""} />
         </div>

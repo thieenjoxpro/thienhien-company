@@ -86,7 +86,7 @@ test("phiếu nhập kho mất trả lời: tải lại trang phiếu còn nguy�
   await expectPageBasics(page);
   await page.screenshot({ path: `test-results/review/phieu-nhap-do-${info.project.name}.png` });
   await save.click();
-  await expect(page.getByText(/^Phiếu này đã lưu từ .* không cộng thêm vào kho/)).toBeVisible();
+  await expect(page.getByText(/^Phiếu PN\d+ đã lưu từ .* không cộng thêm vào kho/)).toBeVisible();
   // Không để 7 món này lẫn vào số tồn của bài thử khác
   page.on("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Huỷ phiếu nhập này" }).click();

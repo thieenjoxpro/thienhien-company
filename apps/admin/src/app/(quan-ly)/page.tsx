@@ -7,6 +7,7 @@ import { TodoList } from "@/components/crm/TodoList";
 import { WebsiteStatus } from "@/components/crm/WebsiteStatus";
 import { Button } from "@/components/ui/Button";
 import { Card, Section } from "@/components/ui/Card";
+import { Money } from "@/components/ui/Money";
 import { PageHead } from "@/components/ui/PageHead";
 import { Stats } from "@/components/ui/Stats";
 import { Empty } from "@/components/ui/Status";
@@ -14,6 +15,7 @@ import { formatPrice } from "@thien-hien/shared";
 import { requireAdmin } from "@/lib/admin/guard";
 import { loadProducts } from "@/lib/admin/repo";
 import { dateVN, todayVN } from "@/lib/sales/dates";
+import { withFilter } from "@/lib/sales/list-filter";
 import { shortage, stockLevels } from "@/lib/sales/stock-status";
 import { largeType } from "@/lib/server/display";
 import { salesEnabled } from "@/lib/server/sales/customers";
@@ -51,10 +53,11 @@ export default async function AdminHome() {
 
 async function Workshop({ large }: { large: boolean }) {
   const now = new Date();
+  const today = todayVN(now);
   const [totals, debtors, reminders, waiting, orders, products, stock, minimums] = await Promise.all([
     salesTotals(now),
     listDebtors(now),
-    dueReminders(todayVN(now)),
+    dueReminders(today),
     waitingInvoices(),
     listOrders({ status: "ok" }, 5),
     loadProducts(),
@@ -84,15 +87,24 @@ async function Workshop({ large }: { large: boolean }) {
       {large ? <BigTasks /> : null}
       <Stats
         items={[
-          { label: "Bán hôm nay", value: formatPrice(totals.soldToday), note: `${totals.ordersToday} đơn`, href: "/don-hang" },
+          { label: "Bán hôm nay", value: formatPrice(totals.soldToday), note: `${totals.ordersToday} đơn`, href: withFilter("/don-hang", { from: today, to: today, status: "ok" }) },
           { label: "Thu hôm nay", value: formatPrice(totals.paidToday), note: "Gồm trả ngay và trả nợ", href: "/so-tien" },
-          { label: "Bán tháng này", value: formatPrice(totals.soldMonth), note: `Thu về ${formatPrice(totals.paidMonth)}`, href: "/tong-ket" },
+          {
+            label: "Bán tháng này",
+            value: formatPrice(totals.soldMonth),
+            note: (
+              <>
+                Thu về <Money value={totals.paidMonth} />
+              </>
+            ),
+            href: "/tong-ket",
+          },
           { label: "Khách đang nợ", value: formatPrice(debt), note: `${debtors.length} người`, href: "/cong-no", danger: debt > 0 },
         ]}
       />
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
         <Section id="viec-can-lam" title="Việc cần làm">
-          <TodoList reminders={reminders} oldDebt={{ count: old.length, amount: old.reduce((sum, d) => sum + d.old, 0) }} short={short} waitingInvoices={waiting.length} />
+          <TodoList reminders={reminders} today={today} oldDebt={{ count: old.length, amount: old.reduce((sum, d) => sum + d.old, 0) }} short={short} waitingInvoices={waiting.length} />
         </Section>
         <Section id="don-gan-day" title="Đơn gần đây">
           {orders.length ? <OrderRows orders={orders} /> : <Empty icon="receipt-text">Chưa có đơn nào. Bấm Bán đơn mới để tạo đơn đầu tiên.</Empty>}

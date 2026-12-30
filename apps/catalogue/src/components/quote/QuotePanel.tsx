@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useDeferredValue, ViewTransition } from "react";
+import { useDeferredValue, useEffect, ViewTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { useQuoteStore } from "@/lib/quote-store";
@@ -19,7 +19,11 @@ interface Props {
 
 /** Nội dung danh sách hỏi giá (design V2), dùng ở popup và trang /hoi-gia: các mẫu với số lượng, xoá hết, phần gửi. */
 export function QuotePanel({ products, contact, onNavigate, split = false }: Props) {
-  const { items: liveItems, hasHydrated, clear } = useQuoteStore();
+  const { items: liveItems, hasHydrated, clear, keepOnly } = useQuoteStore();
+  // Mẫu đã chọn hôm trước nay không còn bán: bỏ khỏi danh sách đã lưu, kẻo header đếm 4 mà ở đây chỉ có 3
+  useEffect(() => {
+    if (hasHydrated) keepOnly(products.map((product) => product.sku));
+  }, [hasHydrated, products, keepOnly]);
   // Store đổi đồng bộ, không phải transition; đọc giá trị trễ để <ViewTransition> của từng hàng chạy enter, exit
   const items = useDeferredValue(liveItems);
 

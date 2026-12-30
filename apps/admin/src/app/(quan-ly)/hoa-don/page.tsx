@@ -69,7 +69,7 @@ function Waiting({ waiting, rows }: { waiting: WaitingInvoice[]; rows: number })
               key={w.orderId}
               href={`/don-hang/${w.orderId}#hoa-don`}
               title={w.company ?? w.customerName}
-              meta={[receiptCode(w.orderId), dateVN(w.at), w.taxCode && `MST ${w.taxCode}`].filter(Boolean).join(" · ")}
+              meta={[receiptCode(w.orderId), dateVN(w.at), w.taxCode && `MST ${w.taxCode}`].filter(Boolean).join(", ")}
               chip={w.taxCode ? null : <Chip tone="warning">Thiếu mã số thuế</Chip>}
             >
               <Cell strong>{formatPrice(w.total)}</Cell>
@@ -96,9 +96,9 @@ async function Issued({ month, rows }: { month: string; rows: number }) {
         </Button>
       }
     >
-      <FilterForm reset={month ? `/hoa-don?muc=${ISSUED}` : false}>
+      <FilterForm reset={month ? `/hoa-don?muc=${ISSUED}` : false} submitLabel="Xem tháng" resetLabel="Xem mọi tháng">
         <input type="hidden" name="muc" value={ISSUED} />
-        <FilterField id="loc-thang" label="Tháng trên hoá đơn" wide>
+        <FilterField id="loc-thang" label="Tháng trên hoá đơn">
           <input id="loc-thang" name="thang" type="month" defaultValue={month} className={filterBox} />
         </FilterField>
       </FilterForm>
@@ -109,11 +109,11 @@ async function Issued({ month, rows }: { month: string; rows: number }) {
               key={i.id}
               href={`/don-hang/${i.orderId}#hoa-don`}
               title={`Số ${i.number}, ${i.company ?? i.customerName}`}
-              meta={`${dateVN(i.issuedOn)} · ${receiptCode(i.orderId)}`}
-              chip={i.orderCancelled ? <Chip tone="danger">Đơn đã huỷ, cần huỷ hoá đơn</Chip> : null}
+              meta={`${dateVN(i.issuedOn)}, ${receiptCode(i.orderId)}`}
+              chip={i.orderCancelled ? <Chip tone="danger">Đơn huỷ, cần huỷ hoá đơn</Chip> : null}
               action={
                 i.hasFile ? (
-                  <Button variant="secondary" icon="file-text" asChild>
+                  <Button variant="secondary" fit icon="file-text" asChild>
                     <a href={`/api/hoa-don/${i.id}`}>Xem PDF</a>
                   </Button>
                 ) : (

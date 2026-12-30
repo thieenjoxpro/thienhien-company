@@ -15,8 +15,9 @@ export async function addNote(customerId: number, body: string, remindOn: string
   return writeOnce(await getDb(), "customer_notes", { customer_id: customerId, body: body.trim(), remind_on: remindOn }, { created_by: user }, key);
 }
 
-export async function finishNote(id: number): Promise<void> {
-  await (await getDb()).query("UPDATE customer_notes SET done_at = now() WHERE id = $1 AND done_at IS NULL", [id]);
+/** Đánh dấu việc hẹn đã xong, hoặc lấy lại việc bấm nhầm. Bấm lặp không đổi giờ đã ghi. */
+export async function setNoteDone(id: number, done: boolean): Promise<void> {
+  await (await getDb()).query("UPDATE customer_notes SET done_at = CASE WHEN $2::boolean THEN COALESCE(done_at, now()) END WHERE id = $1", [id, done]);
 }
 
 /** Ghi chú của một khách: việc hẹn chưa xong đứng trước để không bao giờ bị cắt, rồi tới ghi chú mới. */
@@ -33,6 +34,7 @@ export interface Reminder {
   id: number;
   customerId: number;
   customerName: string;
+  phone: string | null;
   body: string;
   remindOn: string;
 }
@@ -40,7 +42,7 @@ export interface Reminder {
 /** Việc hẹn đã tới ngày hoặc quá ngày (tính tới `today`, yyyy-mm-dd). */
 export async function dueReminders(today: string): Promise<Reminder[]> {
   return (await getDb()).query<Reminder & Record<string, unknown>>(
-    `SELECT n.id, n.customer_id AS "customerId", c.name AS "customerName", n.body, to_char(n.remind_on, 'YYYY-MM-DD') AS "remindOn"
+    `SELECT n.id, n.customer_id AS "customerId", c.name AS "customerName", c.phone, n.body, to_char(n.remind_on, 'YYYY-MM-DD') AS "remindOn"
      FROM customer_notes n JOIN customers c ON c.id = n.customer_id
      WHERE n.done_at IS NULL AND n.remind_on <= $1::date ORDER BY n.remind_on, n.id`,
     [today],

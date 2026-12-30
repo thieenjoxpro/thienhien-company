@@ -29,7 +29,7 @@ const errorsOf = (change: Partial<{ name: string; unit: string; price: number }>
 };
 
 describe("hàng thêm nhanh lúc bán", () => {
-  it("chỉ từ tên, đơn giá, đơn vị: máy cấp mã, không ảnh, ẩn khỏi web, không tự hiện giá", () => {
+  it("chỉ từ tên, đơn giá, đơn vị: máy cấp mã, không ảnh, ẩn khỏi trang khách, không tự hiện giá", () => {
     const glue = make("Keo dán ron");
     expect(glue).toMatchObject({ sku: "TH-HK01", categorySlug: "hang-khac", unit: "cái", priceFrom: 15_000, images: [], showOnWeb: false, showPrice: false, mainSpec: "", specs: [{ label: "Đơn vị tính", value: "Cái" }] });
     expect(make("Que hàn 3 ly", "kg", 40_000, [...products, glue]).sku).toBe("TH-HK02");
@@ -51,11 +51,11 @@ describe("hàng thêm nhanh lúc bán", () => {
     expect(make("Ốc 1-2 tấc", "cái", 1_000, [...products, half]).slug).toBe("oc-1-2-tac-th-hk02");
   });
 
-  it("sửa giá ở trang Sản phẩm không đòi quy cách; muốn hiện trên web thì đòi; điền rồi thì đủ thông số", () => {
+  it("sửa giá ở trang Sản phẩm không đòi quy cách; muốn hiện trên trang khách thì đòi; điền rồi thì đủ thông số", () => {
     const glue = make("Keo dán ron");
     const ctx = { products: [...products, glue], categories: withOther(categories), originalSku: glue.sku };
     expect(productFromForm({ ...valuesOf(glue), priceFrom: "17.000" }, ctx)).toMatchObject({ ok: true, data: { ...glue, priceFrom: 17_000, updatedAt: expect.any(String) } });
-    expect(productFromForm({ ...valuesOf(glue), showOnWeb: "on" }, ctx)).toMatchObject({ ok: false, errors: { thicknessMm: expect.stringContaining("trang web") } });
+    expect(productFromForm({ ...valuesOf(glue), showOnWeb: "on" }, ctx)).toMatchObject({ ok: false, errors: { thicknessMm: expect.stringContaining("trang khách") } });
     expect(productFromForm({ ...valuesOf(glue), showOnWeb: "on", thicknessMm: "2" }, ctx)).toMatchObject({ ok: true, data: { mainSpec: "Dày 2,0 mm", specs: [{ label: "Độ dày" }, { label: "Đơn vị tính" }] } });
   });
 

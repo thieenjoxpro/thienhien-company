@@ -19,7 +19,7 @@ export function NoteList({ notes }: { notes: CustomerNote[] }) {
               </span>
             </p>
           </div>
-          {n.remindOn && !n.done ? <FinishNote id={n.id} /> : null}
+          {n.remindOn ? <FinishNote id={n.id} done={n.done} /> : null}
         </li>
       ))}
     </ul>

@@ -1,8 +1,8 @@
 "use client";
 
-import { formatPrice } from "@thien-hien/shared";
 import { cn } from "catalogue/cn";
 import { Button } from "@/components/ui/Button";
+import { Money } from "@/components/ui/Money";
 import { saleNumbers, type SaleState } from "@/lib/sales/sale-state";
 
 interface Props {
@@ -17,17 +17,18 @@ interface Props {
 /** Kết quả của ô Khách trả: còn nợ thêm, trả đủ, thối lại hay trừ vào nợ. */
 function Balance({ state }: { state: SaleState }) {
   const { total, change, debtChange } = saleNumbers(state);
-  const [tone, text] =
+  const [tone, text, amount]: [string, string, number] =
     debtChange > 0
-      ? ["text-danger", `Còn nợ thêm: ${formatPrice(debtChange)}`]
+      ? ["text-danger", "Còn nợ thêm: ", debtChange]
       : debtChange < 0
-        ? ["text-brand-navy", `Trừ vào nợ: ${formatPrice(-debtChange)}`]
+        ? ["text-brand-navy", "Trừ vào nợ: ", -debtChange]
         : change > 0
-          ? ["text-brand-navy", `Tiền thừa trả khách: ${formatPrice(change)}`]
-          : ["text-success", total > 0 ? "Trả đủ, không nợ thêm" : ""];
+          ? ["text-brand-navy", "Tiền thừa trả khách: ", change]
+          : ["text-success", total > 0 ? "Trả đủ, không nợ thêm" : "", 0];
   return (
     <p className={cn("text-sale-lg font-bold tabular-nums empty:hidden", tone)} aria-live="polite">
       {text}
+      {amount ? <Money value={amount} /> : null}
     </p>
   );
 }
@@ -48,7 +49,7 @@ export function SaleBar({ customerName, state, saving, failure, onSubmit }: Prop
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
         <div>
           <p className="font-semibold tabular-nums lg:hidden" data-testid="tom-tat">
-            {[customerName ?? "Chưa chọn khách", `${state.lines.length} món`, formatPrice(total)].join(" · ")}
+            {customerName ?? "Chưa chọn khách"}, {state.lines.length} món, <Money value={total} />
           </p>
           <Balance state={state} />
         </div>

@@ -8,14 +8,14 @@ import type { MoveKind, StockMove } from "@/lib/server/sales/stock-moves";
 
 const LABEL: Record<MoveKind, string> = {
   ...SOURCE_LABEL,
-  "dau-ky": "Tồn ban đầu",
+  "dau-ky": "Số hàng có sẵn",
   "huy-nhap": "Huỷ phiếu nhập",
   ban: "Bán",
   "huy-don": "Trả về do huỷ đơn",
   "dem-kho": "Đếm lại kho",
 };
 
-/** Phiếu nhập hoặc đơn hàng gây ra phát sinh này. */
+/** Phiếu nhập hoặc đơn hàng của dòng này. */
 const source = (m: StockMove) =>
   m.receiptId ? { href: `/kho/phieu-nhap/${m.receiptId}`, code: stockReceiptCode(m.receiptId) } : m.orderId ? { href: `/don-hang/${m.orderId}`, code: receiptCode(m.orderId) } : null;
 
@@ -31,7 +31,13 @@ export function MoveList({ moves, unit }: { moves: StockMove[]; unit: string }) 
             key={m.id}
             href={from?.href}
             title={from ? `${LABEL[m.kind]} ${from.code}` : LABEL[m.kind]}
-            meta={[m.partner, m.note, dateTimeVN(m.at), m.user].filter(Boolean).join(" · ")}
+            meta={
+              <>
+                {[m.partner, m.note].filter(Boolean).map((text) => `${text}, `)}
+                <span className="whitespace-nowrap">{dateTimeVN(m.at)}</span>
+                {m.user ? `, ${m.user}` : ""}
+              </>
+            }
           >
             <Cell strong>
               {m.quantity > 0 ? "+" : ""}

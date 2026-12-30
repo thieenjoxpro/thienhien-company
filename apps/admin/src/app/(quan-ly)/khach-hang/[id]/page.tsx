@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CopyText } from "@/components/crm/CopyText";
+import { DebtLine } from "@/components/crm/DebtLine";
 import { LedgerTable } from "@/components/crm/LedgerTable";
 import { NoteForm } from "@/components/crm/NoteForm";
 import { NoteList } from "@/components/crm/NoteList";
@@ -11,6 +12,7 @@ import { PaymentForm } from "@/components/sales/PaymentForm";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
 import { Card, Section } from "@/components/ui/Card";
+import { Money } from "@/components/ui/Money";
 import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Alert, Empty } from "@/components/ui/Status";
@@ -20,6 +22,7 @@ import { loadSite } from "@/lib/admin/repo";
 import { debtMessage } from "@/lib/sales/aging";
 import { bankName } from "@/lib/sales/banks";
 import { dateVN } from "@/lib/sales/dates";
+import { debtsBack } from "@/lib/sales/list-filter";
 import { listCustomers, salesEnabled } from "@/lib/server/sales/customers";
 import { ledger } from "@/lib/server/sales/ledger";
 import { notesOf } from "@/lib/server/sales/notes";
@@ -46,11 +49,12 @@ export default async function CustomerPage({ params, searchParams }: Props) {
   const [rows, notes, orders, site] = await Promise.all([plain ? [] : ledger(id), notesOf(id), listOrders({ customerId: id }, RECENT), loadSite()]);
   const sp = await searchParams;
   const { debt, walkIn } = customer;
+  const debts = debtsBack(sp.tu);
   const book = rows.slice(-rowsFrom(sp.dong)); // sổ xếp cũ trước mới sau: giữ phần mới nhất, số dư đã cộng từ đầu sổ
-  const about = [walkIn ? "Khách vãng lai, trả đủ khi mua" : customer.kind === "si" ? "Khách sỉ" : "Khách lẻ", customer.area, customer.company, customer.address].filter(Boolean).join(" · ");
+  const about = [walkIn ? "Khách vãng lai, trả đủ khi mua" : customer.kind === "si" ? "Khách sỉ" : "Khách lẻ", customer.area, customer.company, customer.address].filter(Boolean).join(", ");
   return (
     <>
-      <PageHead title={customer.name} back={{ href: "/khach-hang", label: "Khách hàng" }} meta={about} notice={NOTICE[Object.keys(NOTICE).find((k) => sp[k] !== undefined) ?? ""]}>
+      <PageHead title={customer.name} back={debts ? { href: debts, label: "Công nợ" } : { href: "/khach-hang", label: "Khách hàng" }} meta={about} notice={NOTICE[Object.keys(NOTICE).find((k) => sp[k] !== undefined) ?? ""]}>
         <Button variant="primary" icon="shopping-cart" asChild>
           <Link href={`/ban-hang?khach=${id}`}>Bán cho khách này</Link>
         </Button>
@@ -70,19 +74,15 @@ export default async function CustomerPage({ params, searchParams }: Props) {
           <p className="whitespace-pre-line">{customer.note}</p>
         </Alert>
       ) : null}
-      <Card className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-        <p className={debt > 0 ? "text-sale-total font-bold text-danger tabular-nums" : "text-sale-total font-bold tabular-nums"}>
-          {debt > 0 ? `Đang nợ ${formatPrice(debt)}` : debt < 0 ? `Trả dư ${formatPrice(-debt)}` : "Không nợ"}
-        </p>
-        <p className="text-ink-muted tabular-nums">
-          Đã mua {customer.orderCount} đơn, tổng {formatPrice(customer.bought)}
-          {customer.lastOrderAt ? `, gần nhất ${dateVN(customer.lastOrderAt)}` : ""}.
-        </p>
-      </Card>
+      {walkIn && debt ? (
+        <Card>
+          <DebtLine debt={debt} />
+        </Card>
+      ) : null}
       {walkIn ? null : (
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <Section id="thu-no" title="Thu nợ" card>
-            <PaymentForm key={String(sp.thu ?? "")} customerId={id} name={customer.name} debt={debt} />
+            <PaymentForm key={String(sp.thu ?? "")} customerId={id} name={customer.name} debt={debt} from={debts} />
             {debt > 0 ? (
               <CopyText
                 text={debtMessage({
@@ -97,7 +97,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
             ) : null}
           </Section>
           <Section id="ghi-chu" title="Ghi chú và ngày hẹn" card>
-            <NoteForm customerId={id} />
+            <NoteForm customerId={id} from={debts} />
             <NoteList notes={notes} />
           </Section>
         </div>
@@ -105,6 +105,14 @@ export default async function CustomerPage({ params, searchParams }: Props) {
       <Section
         id="don-cua-khach"
         title="Đơn gần đây"
+        note={
+          customer.orderCount ? (
+            <>
+              Đã mua {customer.orderCount} đơn, tổng <Money value={customer.bought} />
+              {customer.lastOrderAt ? `, gần nhất ${dateVN(customer.lastOrderAt)}` : ""}.
+            </>
+          ) : null
+        }
         aside={
           customer.orderCount > RECENT ? (
             <Button variant="secondary" asChild>
@@ -125,8 +133,8 @@ export default async function CustomerPage({ params, searchParams }: Props) {
             </Button>
           }
         >
-          <MoreRows path={`/khach-hang/${id}`} shown={book.length} total={rows.length} unit="dòng" />
-          <LedgerTable customerId={id} rows={book} />
+          <MoreRows path={`/khach-hang/${id}`} filter={debts ? { tu: debts } : {}} shown={book.length} total={rows.length} unit="dòng" />
+          <LedgerTable customerId={id} rows={book} from={debts} />
         </Section>
       )}
     </>

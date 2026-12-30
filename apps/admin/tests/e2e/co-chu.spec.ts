@@ -44,7 +44,7 @@ test("chữ lớn: trang chủ là các ô việc hay làm, menu gọn, trang n�
   const nav = page.getByRole("navigation", { name: "Khu quản trị" });
   await expect(nav.getByRole("link", { name: "Bán hàng" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Hoá đơn" })).toBeHidden();
-  await nav.getByText("Mục khác").click();
+  await nav.getByText("Sổ sách").click();
   await expectPageBasics(page);
   await nav.getByRole("link", { name: "Hoá đơn" }).click();
   await expect(page).toHaveURL(/\/hoa-don$/);

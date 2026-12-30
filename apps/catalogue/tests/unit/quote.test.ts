@@ -65,6 +65,18 @@ describe("quote-store", () => {
     expect(store.getState().items).toEqual([]);
   });
 
+  it("keepOnly bỏ mẫu không còn bán; danh mục rỗng là dữ liệu hỏng nên giữ nguyên danh sách", () => {
+    const store = createQuoteStore(storage);
+    const { add, keepOnly } = store.getState();
+    add("TH-BL03", 50);
+    add("TH-CU01", 3);
+    keepOnly([]);
+    expect(store.getState().items).toHaveLength(2);
+    keepOnly(["TH-BL03", "TH-PN01"]);
+    expect(store.getState().items).toEqual([{ sku: "TH-BL03", qty: 50 }]);
+    expect(JSON.parse(storage.data.get("th-quote-v1") ?? "{}").state.items).toHaveLength(1);
+  });
+
   it("persist: lưu dưới khoá th-quote-v1, store mới đọc lại được và bật hasHydrated", async () => {
     const first = createQuoteStore(storage);
     first.getState().add("TH-MC02", 12);

@@ -50,7 +50,7 @@ export default async function StockItemPage({ params, searchParams }: Props) {
         </p>
         {missing > 0 ? (
           <Alert tone={quantity < 0 ? "danger" : "warning"}>
-            {quantity < 0 ? "Bán vượt tồn: có thể chưa ghi đủ phiếu nhập. " : ""}
+            {quantity < 0 ? "Đã bán nhiều hơn số ghi nhập kho. Có thể còn phiếu nhập chưa ghi. " : ""}
             Cần thêm {formatNumber(missing)} {unit} để đủ {minimum > 0 ? "mức tối thiểu" : "hàng đã bán"}.
           </Alert>
         ) : null}

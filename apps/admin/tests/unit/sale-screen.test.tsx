@@ -42,6 +42,8 @@ const KEY = "th-ban-hang-nhap:chu-xuong";
 const cart = () => screen.getByRole("list", { name: "Hàng trong đơn" });
 /** Dòng của một mặt hàng trong đơn. */
 const row = (name: string) => within(within(cart()).getByText(name).closest("li") as HTMLElement);
+/** Cả câu có số tiền: số tiền nằm trong thẻ riêng nên getByText chỉ khớp phần chữ đứng trước. */
+const sentence = (label: string, scope: Pick<typeof screen, "getByText"> = screen) => scope.getByText(label).textContent;
 const tile = (name: string) => fireEvent.click(within(screen.getByRole("list", { name: "Mặt hàng hay bán" })).getByText(name));
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
@@ -80,7 +82,7 @@ describe("màn bán hàng", () => {
     const hinge = row("Bản lề cối 16 ly");
     expect(hinge.getByLabelText("Số lượng")).toHaveProperty("value", "5");
     expect(hinge.getByLabelText("Đơn giá")).toHaveProperty("value", "17.000");
-    expect(hinge.getByText("Lần trước: 17.000 đ")).toBeTruthy();
+    expect(sentence("Lần trước:", hinge)).toBe("Lần trước: 17.000 đ");
     // pano không có trong lastPrices của khách: dùng giá bảng
     const pano = row("Pano dập trống đồng");
     expect(pano.getByLabelText("Đơn giá")).toHaveProperty("value", "120.000");
@@ -108,7 +110,7 @@ describe("màn bán hàng", () => {
     expect(screen.getByText("Hai mươi nghìn đồng")).toBeTruthy();
     expect(screen.getAllByText("Năm trăm nghìn đồng").length).toBeGreaterThanOrEqual(1);
     fireEvent.click(screen.getByRole("button", { name: "Chưa trả" }));
-    expect(screen.getByText("Còn nợ thêm: 500.000 đ")).toBeTruthy();
+    expect(sentence("Còn nợ thêm:")).toBe("Còn nợ thêm: 500.000 đ");
   });
 
   it("tự lưu nháp và khôi phục khi mở lại, có nút Bỏ đơn này", async () => {
@@ -188,7 +190,7 @@ describe("màn bán hàng", () => {
     fireEvent.click(screen.getByText("Khách lẻ"));
     tile("Bản lề cối 16 ly");
     press("50.000");
-    expect(screen.getByText("Tiền thừa trả khách: 32.000 đ")).toBeTruthy();
+    expect(sentence("Tiền thừa trả khách:")).toBe("Tiền thừa trả khách: 32.000 đ");
     expect(screen.queryByRole("button", { name: "Trừ vào nợ" })).toBeNull(); // khách vãng lai không có sổ nợ
     press("Xong, in phiếu");
     await flush();
@@ -198,7 +200,7 @@ describe("màn bán hàng", () => {
     await flush();
     press("50.000"); // giá của khách này là 17.000
     press("Trừ vào nợ");
-    expect(screen.getByText("Trừ vào nợ: 33.000 đ")).toBeTruthy();
+    expect(sentence("Trừ vào nợ:")).toBe("Trừ vào nợ: 33.000 đ");
     press("Chuyển khoản");
     expect(screen.queryByRole("button", { name: "50.000" })).toBeNull();
     press("Xong, in phiếu");

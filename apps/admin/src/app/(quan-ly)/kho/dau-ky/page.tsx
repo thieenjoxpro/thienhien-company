@@ -11,7 +11,7 @@ import { loadProducts } from "@/lib/admin/repo";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { stockMap } from "@/lib/server/sales/stock";
 
-export const metadata: Metadata = { title: "Nhập tồn đầu kỳ" };
+export const metadata: Metadata = { title: "Ghi số hàng đang có" };
 
 export default async function OpeningStock() {
   await requireAdmin();
@@ -20,7 +20,7 @@ export default async function OpeningStock() {
   const left = products.filter((p) => !(p.sku in stock)).length;
   return (
     <>
-      <PageHead title="Nhập tồn đầu kỳ" back={{ href: "/kho", label: "Kho" }} />
+      <PageHead title="Ghi số hàng đang có" back={{ href: "/kho", label: "Kho" }} />
       {left ? (
         <>
           <Section id="tai-file" title="1. Tải file và ghi số đếm được" card>

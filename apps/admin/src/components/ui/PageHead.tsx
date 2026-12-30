@@ -17,12 +17,12 @@ interface Props {
   children?: ReactNode;
 }
 
-/** Đầu trang dùng chung cho mọi trang: lối quay lại, tiêu đề, trạng thái, nút việc chính. */
+/** Đầu trang dùng chung cho mọi trang: lối quay lại, tiêu đề, trạng thái, nút việc chính. Không đủ chỗ cho cả hai thì hàng nút xuống dưới, tên không bị bóp hẹp. */
 export function PageHead({ title, back, chip, meta, notice, children }: Props) {
   return (
     <div className="flex flex-col gap-4 print:hidden">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-        <div className="min-w-0">
+      <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end lg:gap-x-8">
+        <div className="min-w-0 lg:grow lg:basis-56">
           {back ? (
             <Link href={back.href} className="inline-flex min-h-11 items-center gap-2 text-ink-muted hover:underline">
               <Icon name="arrow-left" className="size-5" />
@@ -35,7 +35,7 @@ export function PageHead({ title, back, chip, meta, notice, children }: Props) {
           </div>
           {meta ? <div className="mt-1 text-meta text-ink-muted">{meta}</div> : null}
         </div>
-        {children ? <div className="action-row lg:shrink-0">{children}</div> : null}
+        {children ? <div className="action-row">{children}</div> : null}
       </div>
       {notice ? (
         <Alert tone="success" role="status">

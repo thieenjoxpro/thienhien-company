@@ -33,7 +33,7 @@ export default async function StockPage({ searchParams }: Props) {
   const shortCount = levels.filter((s) => shortage(s) > 0).length;
   return (
     <>
-      <PageHead title="Kho" notice={imported > 0 ? `Đã ghi tồn đầu kỳ cho ${imported} mặt hàng.` : null}>
+      <PageHead title="Kho" notice={imported > 0 ? `Đã ghi số hàng đang có cho ${imported} mặt hàng.` : null}>
         <Button variant="primary" icon="plus" asChild>
           <Link href="/kho/nhap">Nhập kho</Link>
         </Button>
@@ -42,19 +42,24 @@ export default async function StockPage({ searchParams }: Props) {
         </Button>
         {products.some((p) => !(p.sku in stock)) ? (
           <Button variant="secondary" icon="file-text" asChild>
-            <Link href="/kho/dau-ky">Nhập tồn đầu kỳ</Link>
+            <Link href="/kho/dau-ky">Ghi số hàng đang có</Link>
           </Button>
         ) : null}
       </PageHead>
-      <FilterForm reset={q || onlyShort ? "/kho" : false}>
+      <FilterForm
+        reset={q || onlyShort ? "/kho" : false}
+        moreOpen={onlyShort}
+        more={
+          <FilterField id="loc-kho" label="Tình trạng">
+            <select id="loc-kho" name="loc" defaultValue={onlyShort ? "thieu" : ""} className={filterBox}>
+              <option value="">Tất cả</option>
+              <option value="thieu">Cần làm thêm ({shortCount})</option>
+            </select>
+          </FilterField>
+        }
+      >
         <FilterField id="tim-kho" label="Tìm theo mã hoặc tên" wide>
           <input id="tim-kho" name="q" type="search" defaultValue={q} className={filterBox} />
-        </FilterField>
-        <FilterField id="loc-kho" label="Tình trạng" wide>
-          <select id="loc-kho" name="loc" defaultValue={onlyShort ? "thieu" : ""} className={filterBox}>
-            <option value="">Tất cả</option>
-            <option value="thieu">Cần làm thêm ({shortCount})</option>
-          </select>
         </FilterField>
       </FilterForm>
       {shown.length ? (
@@ -67,7 +72,7 @@ export default async function StockPage({ searchParams }: Props) {
                 href={`/kho/mat-hang/${encodeURIComponent(s.sku)}`}
                 title={s.name}
                 chip={status === "du" ? null : <Chip tone={status === "am" ? "danger" : "warning"}>{status === "am" ? "Bán vượt tồn" : `Cần thêm ${formatNumber(shortage(s))}`}</Chip>}
-                meta={`${s.sku}${s.minimum > 0 ? ` · giữ ít nhất ${formatNumber(s.minimum)} ${s.unit}` : ""}`}
+                meta={`${s.sku}${s.minimum > 0 ? `, giữ ít nhất ${formatNumber(s.minimum)} ${s.unit}` : ""}`}
               >
                 <Cell strong danger={status !== "du"}>
                   {formatNumber(s.quantity)} {s.unit}

@@ -55,11 +55,20 @@ test("luồng chính: khách quen, chạm 3 mặt hàng, trả đủ, in phiếu
 
 test("khách sỉ còn nợ: phiếu in nợ cũ, nợ mới, tổng nợ và VietQR đúng số còn thiếu", async ({ page }, info) => {
   await page.goto("/xuong");
-  await page.getByLabel("Mã ngân hàng (BIN)").fill("970436");
-  await page.getByLabel("Số tài khoản nhận tiền").fill("0123456789");
+  // Ngân hàng không có trong danh sách thì gõ mã; quên gõ thì báo ngay ở ô đó
+  const bank = page.getByLabel("Ngân hàng", { exact: true });
+  await bank.selectOption("Ngân hàng khác");
+  await page.getByLabel("Mã ngân hàng").fill("");
+  await page.getByRole("button", { name: "Lưu thông tin xưởng" }).click();
+  await expect(page.getByText(/^Mã ngân hàng gồm đúng 6 chữ số/)).toBeVisible();
+  await expect(bank).toHaveValue("khac");
+  await bank.selectOption("Vietcombank");
+  await expect(page.getByLabel("Mã ngân hàng")).toHaveCount(0);
+  await page.getByLabel("Số tài khoản").fill("0123456789");
   await page.getByLabel("Tên chủ tài khoản").fill("NGUYEN VAN A");
   await page.getByRole("button", { name: "Lưu thông tin xưởng" }).click();
   await expect(page.getByText("Đã lưu.")).toBeVisible();
+  await expect(bank).toHaveValue("970436");
 
   const name = `Anh Hùng ${info.project.name}`;
   await page.goto("/ban-hang");
@@ -221,7 +230,7 @@ test("trang đơn, khách, kho không lộ dữ liệu khi chưa đăng nhập, 
       expect(body, `${path} ${JSON.stringify(headers)}`).not.toContain("Khách lẻ");
       expect(body).not.toContain("PH000001");
       expect(body).not.toContain("PN000001");
-      expect(body).not.toMatch(/Nợ \d|Mua thiếu|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Lưu khách|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi web|đã chi|Thu trừ chi|Thu tiền mặt|Người làm|Tạo tài khoản|e2e-ban-hang/);
+      expect(body).not.toMatch(/Nợ \d|Mua thiếu|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Lưu khách|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi trang khách|đã chi|Thu trừ chi|Thu tiền mặt|Người làm|Tạo tài khoản|e2e-ban-hang/);
     }
   }
   await anonymous.dispose();

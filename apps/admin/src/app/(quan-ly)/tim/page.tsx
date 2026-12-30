@@ -45,7 +45,7 @@ export default async function SearchPage({ searchParams }: Props) {
         <Section id="tim-khach" title={`Khách hàng (${people.length})`} aside={people.length > SHOWN ? more("/khach-hang") : null}>
           <List>
             {people.slice(0, SHOWN).map((c) => (
-              <Row key={c.id} href={`/khach-hang/${c.id}`} title={c.name} meta={[c.phone, c.area, c.company].filter(Boolean).join(" · ")}>
+              <Row key={c.id} href={`/khach-hang/${c.id}`} title={c.name} meta={[c.phone, c.area, c.company].filter(Boolean).join(", ")}>
                 <Cell strong={c.debt > 0} danger={c.debt > 0}>
                   {c.debt > 0 ? `Nợ ${formatPrice(c.debt)}` : "Không nợ"}
                 </Cell>
@@ -58,7 +58,7 @@ export default async function SearchPage({ searchParams }: Props) {
         <Section id="tim-hang" title="Mặt hàng">
           <List>
             {goods.map((p) => (
-              <Row key={p.sku} href={`/kho/mat-hang/${p.sku}`} title={p.name} meta={`${p.sku} · ${p.priceFrom ? formatPrice(p.priceFrom) : "chưa có giá"}`}>
+              <Row key={p.sku} href={`/kho/mat-hang/${p.sku}`} title={p.name} meta={`${p.sku}, ${p.priceFrom ? formatPrice(p.priceFrom) : "chưa có giá"}`}>
                 <Cell strong>
                   Kho còn {formatNumber(stock[p.sku] ?? 0)} {p.unit}
                 </Cell>

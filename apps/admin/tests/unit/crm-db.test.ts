@@ -11,7 +11,7 @@ import { listDebtors } from "../../src/lib/server/sales/debts";
 import { loadInvoicePdf, readInvoicePdf, storeInvoicePdf } from "../../src/lib/server/sales/invoice-files";
 import { countInvoices, invoiceFile, invoiceOfOrder, listInvoices, removeInvoice, saveInvoice, setInvoiceWanted, waitingInvoices } from "../../src/lib/server/sales/invoices";
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
-import { addNote, dueReminders, finishNote, notesOf } from "../../src/lib/server/sales/notes";
+import { addNote, dueReminders, notesOf, setNoteDone } from "../../src/lib/server/sales/notes";
 import { createOrder } from "../../src/lib/server/sales/order-save";
 import { cancelOrder, getOrder } from "../../src/lib/server/sales/orders";
 import { salesTotals } from "../../src/lib/server/sales/overview";
@@ -95,8 +95,11 @@ describe("CRM trên database (PGlite)", () => {
     const [due] = await dueReminders("2026-12-25");
     expect(due).toMatchObject({ customerName: "Chú Ba", remindOn: "2026-12-25" });
     expect((await listDebtors()).find((d) => d.customer.id === id)?.remindOn).toBe("2026-12-25");
-    await finishNote(due?.id ?? 0);
+    await setNoteDone(due?.id ?? 0, true);
     expect(await dueReminders("2026-12-31")).toEqual([]);
+    await setNoteDone(due?.id ?? 0, false); // bấm nhầm, lấy lại
+    expect(await dueReminders("2026-12-31")).toEqual([due]);
+    await setNoteDone(due?.id ?? 0, true);
     expect((await notesOf(id)).map((n) => [n.body, n.done])).toEqual([["Thích pano hoa văn", false], ["Hẹn trả hết", true]]);
   });
 

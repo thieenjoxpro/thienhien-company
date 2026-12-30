@@ -28,6 +28,11 @@ describe("dán tin khách nhắn Zalo", () => {
     expect(read("20 pano hoa mai, 5 pano trống đồng")).toEqual(["TH-PN02 20", "TH-PN04 5"]);
   });
 
+  it("dấu phẩy trong ngoặc là của quy cách, không tách thành món khác", () => {
+    expect(read("1. TH-BL03 Bản lề cối 16 ly (100 × 70 mm, 2 lỗ), SL: 50 cái\n2. TH-BL01 Bản lề cối 14 ly (Ø14; 2 lỗ), SL: 8 cái")).toEqual(["TH-BL03 50", "TH-BL01 8"]);
+    expect(read("TH-PN02 (400 × 600 mm) 20 tấm, 5 pano trống đồng")).toEqual(["TH-PN02 20", "TH-PN04 5"]);
+  });
+
   it("cùng một món ở hai dòng thì cộng lại", () => {
     expect(read("bl03 10 cái\nbản lề cối 16 ly 5 cái")).toEqual(["TH-BL03 15"]);
   });

@@ -117,7 +117,7 @@ describe("tính trước một lần nhập", () => {
     expect(plan.rows[5]?.errors).toEqual(["Mã hàng: Trùng với dòng 6."]);
   });
 
-  it("mã đã có đơn hoặc phát sinh kho thì không đổi được đơn vị tính", () => {
+  it("mã đã bán hoặc đã nhập kho thì không đổi được đơn vị tính", () => {
     const t = table(["Mã hàng", "ĐVT"], [first.sku, first.unit === "kg" ? "bộ" : "kg"]);
     expect(run(t).rows[0]?.status).toBe("sua");
     expect(run(t, { ...ctx, used: new Set([first.sku]) }).rows[0]).toMatchObject({ status: "loi", errors: [expect.stringContaining("Đơn vị tính")] });
