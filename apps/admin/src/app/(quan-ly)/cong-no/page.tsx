@@ -7,6 +7,7 @@ import { choice } from "@/components/ui/Choice";
 import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
 import { Icon } from "@/components/ui/Icon";
 import { Cell, List, Row } from "@/components/ui/List";
+import { Money } from "@/components/ui/Money";
 import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Stats } from "@/components/ui/Stats";
@@ -79,7 +80,7 @@ export default async function DebtsPage({ searchParams }: Props) {
       </nav>
       {found.length && (q || loc) ? (
         <p className="font-semibold tabular-nums">
-          {found.length} khách, đang nợ {formatPrice(sum(found, (d) => d.customer.debt))}
+          {found.length} khách, đang nợ <Money value={sum(found, (d) => d.customer.debt)} />
         </p>
       ) : null}
       {shown.length ? (

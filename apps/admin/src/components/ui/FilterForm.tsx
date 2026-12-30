@@ -5,10 +5,10 @@ import { Button } from "./Button";
 
 export const filterBox = "h-field w-full min-w-0 rounded-input border border-ink-subtle bg-ground px-3 text-field";
 
-/** wide: ô tìm, chiếm cả hàng trên điện thoại. Trang chỉ có một ô thì để thường, nút sẽ đứng cùng hàng với ô. */
+/** wide: ô tìm, chiếm cả hàng trên điện thoại. Trang chỉ có một ô thì để thường, nút sẽ đứng cùng hàng với ô khi vừa chỗ. */
 export function FilterField({ id, label, wide = false, children }: { id: string; label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className={cn("min-w-0", wide ? "w-full sm:w-auto sm:grow sm:basis-56" : "grow-3 basis-36 sm:grow sm:basis-40")}>
+    <div className={cn("min-w-0", wide ? "w-full sm:w-auto sm:grow sm:basis-56" : "max-sm:filter-field sm:grow sm:basis-40")}>
       <label htmlFor={id} className="mb-1 block text-meta font-semibold">
         {label}
       </label>
@@ -34,22 +34,22 @@ interface Props {
 /** Bộ lọc gửi bằng GET: địa chỉ trang giữ bộ lọc, tải lại hay gửi cho người khác vẫn đúng. Tắt JS vẫn dùng được. */
 export function FilterForm({ reset, submitLabel, resetLabel = "Bỏ lọc", more, moreOpen = false, children }: Props) {
   return (
-    <form className="flex flex-wrap items-end gap-4 rounded-card bg-ground p-4 lift-card">
+    <form className="flex flex-wrap items-end gap-x-2 gap-y-4 rounded-card bg-ground p-4 lift-card sm:gap-x-4">
       {children}
       {more ? (
         <details open={moreOpen} className="filter-more">
           <Button variant="secondary" fit className="grow" asChild>
             <summary>Lọc thêm</summary>
           </Button>
-          <div className="grid grid-cols-2 gap-4 sm:contents">{more}</div>
+          <div>{more}</div>
         </details>
       ) : null}
       <div className="action-row max-sm:contents">
         <Button variant="secondary" type="submit">
           {submitLabel ?? (
-            // Đang lọc thì có thêm nút Bỏ lọc: rút chữ để ba nút vừa một hàng trên điện thoại
+            // Điện thoại: đứng cạnh ô tìm, hoặc chung hàng với Lọc thêm và Bỏ lọc, thì rút chữ cho vừa chỗ
             <span>
-              Lọc<span className={reset ? "max-sm:sr-only" : undefined}> danh sách</span>
+              Lọc<span className={reset || !more ? "max-sm:sr-only" : undefined}> danh sách</span>
             </span>
           )}
         </Button>

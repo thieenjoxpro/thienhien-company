@@ -110,7 +110,7 @@ async function Issued({ month, rows }: { month: string; rows: number }) {
               href={`/don-hang/${i.orderId}#hoa-don`}
               title={`Số ${i.number}, ${i.company ?? i.customerName}`}
               meta={`${dateVN(i.issuedOn)}, ${receiptCode(i.orderId)}`}
-              chip={i.orderCancelled ? <Chip tone="danger">Đơn đã huỷ, cần huỷ hoá đơn</Chip> : null}
+              chip={i.orderCancelled ? <Chip tone="danger">Đơn huỷ, cần huỷ hoá đơn</Chip> : null}
               action={
                 i.hasFile ? (
                   <Button variant="secondary" fit icon="file-text" asChild>

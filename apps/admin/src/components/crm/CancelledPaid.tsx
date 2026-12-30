@@ -1,5 +1,5 @@
-import { formatPrice } from "@thien-hien/shared";
 import Link from "next/link";
+import { Money } from "@/components/ui/Money";
 import { Alert } from "@/components/ui/Status";
 import { dateVN } from "@/lib/sales/dates";
 import { PAY_METHOD, receiptCode } from "@/lib/sales/order";
@@ -15,7 +15,7 @@ export function CancelledPaid({ items }: { items: CancelledMoney[] }) {
           <Link href={item.orderId ? `/don-hang/${item.orderId}` : `/khach-hang/${item.customerId}`} className="underline">
             {item.orderId ? receiptCode(item.orderId) : item.customer}
           </Link>
-          {item.orderId ? ` của ${item.customer}, bán ngày` : ", ghi ngày"} {dateVN(item.on)}, đã ghi thu {formatPrice(item.amount)}
+          {item.orderId ? ` của ${item.customer}, bán ngày` : ", ghi ngày"} {dateVN(item.on)}, đã ghi thu <Money value={item.amount} />
           {item.method ? ` ${PAY_METHOD[item.method].toLowerCase()}` : ""}.
         </p>
       ))}

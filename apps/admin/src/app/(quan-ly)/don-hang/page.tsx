@@ -1,10 +1,11 @@
-import { formatNumber, formatPrice } from "@thien-hien/shared";
+import { formatNumber } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderRows } from "@/components/crm/OrderRows";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
 import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
+import { Money } from "@/components/ui/Money";
 import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Empty } from "@/components/ui/Status";
@@ -65,7 +66,7 @@ export default async function OrdersPage({ searchParams }: Props) {
       {orders.length ? (
         <>
           <p className="font-semibold tabular-nums">
-            {formatNumber(count)} đơn trong danh sách, tổng tiền {formatPrice(sold)}
+            {formatNumber(count)} đơn trong danh sách, tổng tiền <Money value={sold} />
             {cancelled ? ` (không tính ${formatNumber(cancelled)} đơn đã huỷ)` : ""}
           </p>
           <OrderRows orders={orders} />

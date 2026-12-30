@@ -7,7 +7,7 @@ const timeFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, hour: "2-digit"
 export const dateVN = (iso: string): string => dateFmt.format(new Date(iso));
 
 /** "27/11", khác năm nay thì ghi cả năm: ngày trong danh sách, cần ngắn để đứng vừa cạnh nút và số tiền. */
-export const dayMonthVN = (day: string, today: string): string => (day.slice(0, 4) === today.slice(0, 4) ? dateVN(day).slice(0, 5) : dateVN(day));
+export const dayMonthVN = (day: string, today: string): string => dateVN(day).replace(`/${today.slice(0, 4)}`, "");
 
 /** "08:57 27/11/2026" */
 export const dateTimeVN = (iso: string): string => `${timeVN(iso)} ${dateVN(iso)}`;
