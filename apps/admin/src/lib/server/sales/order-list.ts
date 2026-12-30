@@ -1,7 +1,7 @@
 // Danh sách đơn có lọc theo ngày (giờ Việt Nam), trạng thái, khách, chữ tìm.
 import { matchCustomer } from "@/lib/sales/search";
 import { getDb } from "../db";
-import { iso, vnMidnight } from "./sql";
+import { isDay, iso, vnMidnight } from "./sql";
 
 export interface OrderFilter {
   q?: string;
@@ -22,29 +22,38 @@ export interface OrderRow {
   cancelled: boolean;
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ID = 2_147_483_647;
+
+/** Số phiếu gõ ở ô tìm: PH000123, 000123 hoặc 123. 0 khi chữ gõ không phải số phiếu. */
+function receiptNumber(text: string): number {
+  const id = /^(?:ph)?\s*(\d+)$/i.test(text) ? Number(text.replace(/\D/g, "")) : 0;
+  return id <= MAX_ID ? id : 0;
+}
 
 type Params = Record<string, string | string[] | undefined> | URLSearchParams;
 
-/** Bộ lọc từ query (?q=&from=&to=&status=): trang danh sách đơn và file Excel dùng cùng một cách đọc. */
-export function orderFilterFrom(params: Params): Required<Pick<OrderFilter, "q" | "from" | "to" | "status">> {
+/** Bộ lọc từ query (?q=&from=&to=&status=&khach=): trang danh sách đơn và file Excel dùng cùng một cách đọc. */
+export function orderFilterFrom(params: Params): Required<OrderFilter> {
   const get = (key: string) => {
     const value = params instanceof URLSearchParams ? params.get(key) : params[key];
     return typeof value === "string" ? value.trim() : "";
   };
   const status = get("status");
+  const customerId = Number(get("khach"));
   return {
     q: get("q").slice(0, 60),
-    from: DATE.test(get("from")) ? get("from") : "",
-    to: DATE.test(get("to")) ? get("to") : "",
+    from: isDay(get("from")) ? get("from") : "",
+    to: isDay(get("to")) ? get("to") : "",
     status: status === "ok" || status === "huy" ? status : "",
+    customerId: Number.isInteger(customerId) && customerId > 0 && customerId <= MAX_ID ? customerId : 0,
   };
 }
 
 interface Where {
   sql: string;
   params: unknown[];
+  /** Đúng số phiếu đang tìm thì đứng đầu, dù là đơn cũ. */
+  first: string;
 }
 
 /** Điều kiện lọc, chỉ dùng cột của orders (bí danh o). Tên không dấu thì SQL không so được, nên tìm khách trước rồi lọc đơn theo mã khách. */
@@ -52,28 +61,30 @@ async function whereOf(filter: OrderFilter): Promise<Where> {
   const where: string[] = [];
   const params: unknown[] = [];
   const param = (value: unknown) => `$${params.push(value)}`;
-  if (filter.from && DATE.test(filter.from)) where.push(`o.created_at >= ${vnMidnight(param(filter.from))}`);
-  if (filter.to && DATE.test(filter.to)) where.push(`o.created_at < ((${param(filter.to)}::date) + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'`);
+  if (isDay(filter.from)) where.push(`o.created_at >= ${vnMidnight(param(filter.from))}`);
+  if (isDay(filter.to)) where.push(`o.created_at < ((${param(filter.to)}::date) + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'`);
   if (filter.status === "ok") where.push("o.cancelled_at IS NULL");
   if (filter.status === "huy") where.push("o.cancelled_at IS NOT NULL");
   if (filter.customerId) where.push(`o.customer_id = ${param(filter.customerId)}`);
   const q = filter.q?.trim() ?? "";
+  let first = "";
   if (q) {
     const customers = await (await getDb()).query<{ id: number; name: string; phone: string | null }>("SELECT id, name, phone FROM customers");
     const ids = customers.filter((c) => matchCustomer(c, q)).map((c) => c.id);
-    const code = Number(q.replace(/\D/g, "")); // số phiếu: PH000123, 000123 hoặc 123
-    where.push(`(o.customer_id = ANY(${param(ids)}::int[]) OR o.id = ${param(code <= MAX_ID ? code : 0)}::int)`);
+    const isReceipt = `o.id = ${param(receiptNumber(q))}::int`;
+    where.push(`(o.customer_id = ANY(${param(ids)}::int[]) OR ${isReceipt})`);
+    first = `(${isReceipt}) DESC,`;
   }
-  return { sql: where.length ? `WHERE ${where.join(" AND ")}` : "", params };
+  return { sql: where.length ? `WHERE ${where.join(" AND ")}` : "", params, first };
 }
 
-async function rowsOf({ sql, params }: Where, limit: number | null): Promise<OrderRow[]> {
+async function rowsOf({ sql, params, first }: Where, limit: number | null): Promise<OrderRow[]> {
   const rows = await (await getDb()).query<Omit<OrderRow, "createdAt"> & { createdAt: unknown }>(
     `SELECT o.id, o.created_at AS "createdAt", c.name AS "customerName", c.id AS "customerId",
        o.total::float8 AS total, o.paid::float8 AS paid, o.cancelled_at IS NOT NULL AS cancelled,
        (SELECT count(*)::int FROM order_items i WHERE i.order_id = o.id) AS "lineCount"
      FROM orders o JOIN customers c ON c.id = o.customer_id
-     ${sql} ORDER BY o.created_at DESC, o.id DESC LIMIT $${params.length + 1}`,
+     ${sql} ORDER BY ${first} o.created_at DESC, o.id DESC LIMIT $${params.length + 1}`,
     [...params, limit],
   );
   return rows.map((r) => ({ ...r, createdAt: iso(r.createdAt) ?? "" }));

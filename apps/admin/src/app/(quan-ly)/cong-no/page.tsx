@@ -13,6 +13,7 @@ import { Chip, Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
 import { rowsFrom } from "@/lib/admin/more";
 import { dateVN, todayVN } from "@/lib/sales/dates";
+import { DEBT_TABS, debtTabFrom, filterDebtors, withFilter } from "@/lib/sales/list-filter";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { listDebtors, type Debtor } from "@/lib/server/sales/debts";
 
@@ -20,14 +21,6 @@ export const metadata: Metadata = { title: "Công nợ" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const TABS = [
-  { key: "", label: "Tất cả" },
-  { key: "30", label: "Trên 30 ngày" },
-  { key: "60", label: "Trên 60 ngày" },
-  { key: "hen", label: "Có hẹn trả" },
-];
-
-const matches = (d: Debtor, tab: string) => (tab === "30" ? d.late + d.old > 0 : tab === "60" ? d.old > 0 : tab === "hen" ? d.remindOn !== null : true);
 const sum = (list: Debtor[], pick: (d: Debtor) => number) => list.reduce((total, d) => total + pick(d), 0);
 
 function RemindChip({ on, today }: { on: string; today: string }) {
@@ -38,18 +31,18 @@ function RemindChip({ on, today }: { on: string; today: string }) {
 export default async function DebtsPage({ searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
-  const { loc, dong } = await searchParams;
-  const tab = TABS.find((t) => t.key === loc)?.key ?? "";
+  const params = await searchParams;
+  const tab = debtTabFrom(params);
   const debtors = await listDebtors();
-  const found = debtors.filter((d) => matches(d, tab));
-  const shown = found.slice(0, rowsFrom(dong));
+  const found = filterDebtors(debtors, tab);
+  const shown = found.slice(0, rowsFrom(params.dong));
   const today = todayVN();
   const [late, old] = [sum(debtors, (d) => d.late), sum(debtors, (d) => d.old)];
   return (
     <>
       <PageHead title="Công nợ">
         <Button variant="secondary" icon="download" asChild>
-          <a href="/api/export/cong-no.xlsx">Tải file Excel</a>
+          <a href={withFilter("/api/export/cong-no.xlsx", { loc: tab })}>Tải file Excel</a>
         </Button>
       </PageHead>
       <Stats
@@ -62,9 +55,9 @@ export default async function DebtsPage({ searchParams }: Props) {
       />
       <nav aria-label="Lọc công nợ">
         <ul className="flex flex-wrap gap-3">
-          {TABS.map((t) => (
+          {DEBT_TABS.map((t) => (
             <li key={t.key}>
-              <Link href={t.key ? `/cong-no?loc=${t.key}` : "/cong-no"} aria-current={t.key === tab ? "true" : undefined} className={choice(t.key === tab)}>
+              <Link href={withFilter("/cong-no", { loc: t.key })} aria-current={t.key === tab ? "true" : undefined} className={choice(t.key === tab)}>
                 {t.key === tab ? <Icon name="check" className="size-5" /> : null}
                 {t.label}
               </Link>

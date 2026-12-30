@@ -1,3 +1,4 @@
+import { customerFilterFrom, filterCustomers } from "@/lib/sales/list-filter";
 import { areasOf } from "@/lib/sales/search";
 import { customerTemplate } from "@/lib/server/sales/customer-columns";
 import { listCustomers } from "@/lib/server/sales/customers";
@@ -5,12 +6,14 @@ import { workbook, xlsxResponse } from "@/lib/server/sales/excel";
 
 export const dynamic = "force-dynamic";
 
-// Danh sách khách và tổng nợ hiện tại. ?mau=1 là file mẫu trống để nhập khách.
+// Danh sách khách và tổng nợ hiện tại, theo đúng bộ lọc đang chọn ở /khach-hang. ?mau=1 là file mẫu trống để nhập khách.
 export function GET(request: Request) {
-  const blank = new URL(request.url).searchParams.get("mau") === "1";
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const blank = params.mau === "1";
   return xlsxResponse(blank ? "mau-nhap-khach" : "khach-hang", async () => {
-    const customers = await listCustomers();
-    if (blank) return customerTemplate(areasOf(customers));
+    const all = await listCustomers();
+    if (blank) return customerTemplate(areasOf(all));
+    const customers = filterCustomers(all, customerFilterFrom(params));
     return workbook(
       "Khách hàng",
       [

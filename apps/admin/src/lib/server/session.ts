@@ -1,6 +1,7 @@
 // Phiên đăng nhập quản trị: token ngẫu nhiên trong cookie httpOnly, database chỉ lưu SHA-256 của token.
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { getDb } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 import { attemptPassed, countAttempt } from "./throttle";
@@ -67,11 +68,14 @@ export async function sessionOf(tokenHash: string): Promise<Session | null> {
   return { userId: row.userId, username: row.username, tokenHash };
 }
 
-/** Phiên đang dùng; null khi chưa đăng nhập hoặc tài khoản đã tắt. */
-export async function currentSession(): Promise<Session | null> {
+/**
+ * Phiên đang dùng; null khi chưa đăng nhập hoặc tài khoản đã tắt. Layout, page và từng lần đọc dữ liệu đều tự kiểm quyền,
+ * nên nhớ kết quả trong một lượt dựng trang (cache của React không giữ sang lượt khác, và không nhớ gì trong server action).
+ */
+export const currentSession = cache(async (): Promise<Session | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   return token ? sessionOf(digest(token)) : null;
-}
+});
 
 /** Tên người đang đăng nhập, hoặc null. */
 export const currentAdmin = async (): Promise<string | null> => (await currentSession())?.username ?? null;

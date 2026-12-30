@@ -19,11 +19,11 @@ export async function finishNote(id: number): Promise<void> {
   await (await getDb()).query("UPDATE customer_notes SET done_at = now() WHERE id = $1 AND done_at IS NULL", [id]);
 }
 
-/** Ghi chú của một khách, mới trước. */
+/** Ghi chú của một khách: việc hẹn chưa xong đứng trước để không bao giờ bị cắt, rồi tới ghi chú mới. */
 export async function notesOf(customerId: number): Promise<CustomerNote[]> {
   const rows = await (await getDb()).query<Omit<CustomerNote, "at"> & { at: unknown }>(
     `SELECT id, body, to_char(remind_on, 'YYYY-MM-DD') AS "remindOn", done_at IS NOT NULL AS done, created_by AS "user", created_at AS at
-     FROM customer_notes WHERE customer_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
+     FROM customer_notes WHERE customer_id = $1 ORDER BY (done_at IS NULL AND remind_on IS NOT NULL) DESC, created_at DESC, id DESC LIMIT 50`,
     [customerId],
   );
   return rows.map((r) => ({ ...r, at: iso(r.at) ?? "" }));

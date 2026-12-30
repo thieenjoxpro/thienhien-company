@@ -318,3 +318,7 @@ Chủ dự án muốn đang lập đơn mà gặp món chưa có thì thêm đư
 
 212. **Danh sách hiện dần 50 dòng, có số tổng và link "Hiện thêm".** Trước đây trang Đơn hàng vẽ cả 500 dòng rồi lặng lẽ cắt, file Excel cắt ở 5.000, hoá đơn ở 1.000, phiếu nhập và lịch sử kho ở 100, nên đơn cũ như thể không có. Nay `MoreRows` luôn nói "Đang hiện 50 trong 1.520 đơn"; số dòng nằm trên địa chỉ trang (`?dong=100`) nên mở một đơn rồi quay lại vẫn còn nguyên. Không chia trang 1, 2, 3 vì người dùng tìm bằng ô lọc chứ không nhớ số trang. File Excel lấy hết.
 213. **Tìm đơn theo tên thì tìm khách trước.** SQL không so được chữ không dấu, nên bản cũ đọc mọi đơn lên rồi mới lọc. Nay lọc bảng khách (nhỏ hơn nhiều) ra mã khách, rồi để SQL lọc đơn, đếm và cộng tiền.
+214. **Đơn của một khách mở từ trang khách** (`/don-hang?khach=...`): trang khách chỉ hiện 6 đơn gần nhất, "Xem hết đơn" dẫn sang danh sách đơn đã lọc sẵn. Khách lẻ không có sổ nợ nên trang của khách lẻ bỏ bảng sổ nợ: trước đây bảng đó vẽ mọi đơn bán lẻ từ trước tới nay.
+215. **Trang hoá đơn chia hai nhãn "Chờ xuất" và "Đã xuất"** kèm số đếm, thay cho hai bảng nối nhau: việc phải làm nằm trên, tờ đã xuất cũ không đẩy nó ra khỏi màn hình.
+216. **File Excel khách và công nợ theo đúng bộ lọc đang xem.** Trước đây lọc "Khách sỉ" rồi bấm tải thì vẫn ra hết. Trang và file dùng chung `list-filter.ts` nên không lệch nhau được.
+217. **Tuổi nợ đếm theo ngày trên lịch Việt Nam**, không theo từng 24 giờ: đơn bán chiều hôm qua thì sáng nay là "1 ngày", đúng cách người ta đếm.

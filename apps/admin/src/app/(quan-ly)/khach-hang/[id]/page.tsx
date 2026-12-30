@@ -29,6 +29,8 @@ export const metadata: Metadata = { title: "Hồ sơ khách" };
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
+const RECENT = 6;
+
 const NOTICE: Record<string, string> = { luu: "Đã lưu khách.", thu: "Đã ghi khoản trả nợ.", ghi: "Đã lưu ghi chú." };
 
 /** Mọi thứ về một khách ở một chỗ: nợ, thu nợ, ghi chú, đơn, sổ nợ. Sửa thông tin ở trang /sua. */
@@ -38,7 +40,8 @@ export default async function CustomerPage({ params, searchParams }: Props) {
   const id = Number((await params).id);
   const customer = (await listCustomers()).find((c) => c.id === id);
   if (!customer) notFound();
-  const [rows, notes, orders, site] = await Promise.all([ledger(id), notesOf(id), listOrders({ customerId: id }, 6), loadSite()]);
+  // Khách vãng lai luôn trả đủ nên sổ nợ chỉ có dòng nợ rồi trả ngay: không đọc, không hiện
+  const [rows, notes, orders, site] = await Promise.all([customer.walkIn ? [] : ledger(id), notesOf(id), listOrders({ customerId: id }, RECENT), loadSite()]);
   const sp = await searchParams;
   const { debt, walkIn } = customer;
   const book = rows.slice(-rowsFrom(sp.dong)); // sổ xếp cũ trước mới sau: giữ phần mới nhất, số dư đã cộng từ đầu sổ
@@ -97,21 +100,33 @@ export default async function CustomerPage({ params, searchParams }: Props) {
           </Section>
         </div>
       )}
-      <Section id="don-cua-khach" title="Đơn gần đây">
-        {orders.length ? <OrderRows orders={orders} hideCustomer /> : <Empty icon="receipt-text">Khách chưa mua đơn nào.</Empty>}
-      </Section>
       <Section
-        id="so-no"
-        title="Sổ nợ"
+        id="don-cua-khach"
+        title="Đơn gần đây"
         aside={
-          <Button variant="secondary" icon="download" asChild>
-            <a href={`/api/export/khach-hang/${id}.xlsx`}>Tải sổ nợ Excel</a>
-          </Button>
+          customer.orderCount > RECENT ? (
+            <Button variant="secondary" asChild>
+              <Link href={`/don-hang?khach=${id}`}>Xem hết đơn</Link>
+            </Button>
+          ) : null
         }
       >
-        <MoreRows path={`/khach-hang/${id}`} shown={book.length} total={rows.length} unit="dòng" />
-        <LedgerTable rows={book} />
+        {orders.length ? <OrderRows orders={orders} hideCustomer /> : <Empty icon="receipt-text">Khách chưa mua đơn nào.</Empty>}
       </Section>
+      {walkIn ? null : (
+        <Section
+          id="so-no"
+          title="Sổ nợ"
+          aside={
+            <Button variant="secondary" icon="download" asChild>
+              <a href={`/api/export/khach-hang/${id}.xlsx`}>Tải sổ nợ Excel</a>
+            </Button>
+          }
+        >
+          <MoreRows path={`/khach-hang/${id}`} shown={book.length} total={rows.length} unit="dòng" />
+          <LedgerTable rows={book} />
+        </Section>
+      )}
     </>
   );
 }

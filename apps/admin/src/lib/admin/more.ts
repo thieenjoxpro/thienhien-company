@@ -1,4 +1,6 @@
 // Danh sách dài hiện dần từng đoạn. Số dòng đang hiện nằm trên địa chỉ trang, nên mở một dòng rồi quay lại vẫn còn nguyên.
+import { withFilter } from "@/lib/sales/list-filter";
+
 export const STEP = 50;
 const MOST = 2000;
 
@@ -11,7 +13,5 @@ export function rowsFrom(value: string | string[] | undefined): number {
 /** Địa chỉ hiện thêm một đoạn, giữ nguyên bộ lọc. null: đã hiện hết, hoặc quá nhiều nên phải lọc bớt. */
 export function moreHref(path: string, filter: Record<string, string>, key: string, shown: number, total: number): string | null {
   if (total <= shown || shown >= MOST) return null;
-  const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value));
-  query.set(key, String(shown + STEP));
-  return `${path}?${query}`;
+  return withFilter(path, { ...filter, [key]: String(shown + STEP) });
 }

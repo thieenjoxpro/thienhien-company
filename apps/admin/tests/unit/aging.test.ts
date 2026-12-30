@@ -17,6 +17,13 @@ describe("tuổi nợ", () => {
     expect(ageDebt([{ at: daysAgo(30), amount: 1 }, { at: daysAgo(31), amount: 2 }, { at: daysAgo(60), amount: 4 }, { at: daysAgo(61), amount: 8 }], 0, now)).toMatchObject({ fresh: 1, late: 6, old: 8 });
   });
 
+  it("đếm theo ngày trên lịch Việt Nam: mua chiều hôm qua thì sáng nay là 1 ngày", () => {
+    const morning = new Date("2026-12-31T01:00:00Z"); // 8 giờ sáng 31/12
+    const days = (at: string) => ageDebt([{ at, amount: 1 }], 0, morning).oldestDays;
+    expect([days("2026-12-31T00:30:00Z"), days("2026-12-30T10:00:00Z"), days("2026-12-28T15:00:00Z")]).toEqual([0, 1, 3]);
+    expect(days("2026-12-30T17:30:00Z")).toBe(0); // 0 giờ 30 ngày 31/12 giờ Việt Nam, dù UTC còn là hôm trước
+  });
+
   it("tiền trả trừ vào khoản cũ nhất trước, không phụ thuộc thứ tự truyền vào", () => {
     expect(ageDebt(charges, 1200, now)).toEqual({ fresh: 300, late: 300, old: 0, oldestDays: 45 });
     expect(ageDebt(charges, 1800, now)).toEqual({ fresh: 0, late: 0, old: 0, oldestDays: 0 });

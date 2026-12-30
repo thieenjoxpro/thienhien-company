@@ -5,7 +5,7 @@ import { connect, type Db } from "../../src/lib/server/db";
 import { createCustomer } from "../../src/lib/server/sales/customer-save";
 import { debtOf, frequentCustomerIds, listCustomers } from "../../src/lib/server/sales/customers";
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
-import { listOrders, orderPage } from "../../src/lib/server/sales/order-list";
+import { listOrders, orderFilterFrom, orderPage } from "../../src/lib/server/sales/order-list";
 import { cancelOrder, createOrder, getOrder } from "../../src/lib/server/sales/orders";
 import { customerContext, stockMap, topSkus } from "../../src/lib/server/sales/stock";
 import { createStockReceipt } from "../../src/lib/server/sales/stock-receipts";
@@ -124,8 +124,19 @@ describe("bán hàng trên database (PGlite)", () => {
     expect(await listOrders({ q: "anh hung", status: "ok" })).toHaveLength(2);
     expect(await listOrders({ q: "234567" })).toHaveLength(3);
     expect(await listOrders({ q: "khach le" })).toHaveLength(0);
+    // gõ đúng số phiếu thì phiếu đó đứng đầu, dù số ấy cũng nằm trong số điện thoại của nhiều đơn mới hơn
+    const [last, first] = [(await listOrders()).at(0)?.id, oldest?.id];
+    expect(last).not.toBe(first);
+    expect((await listOrders({ q: String(first).padStart(6, "0") }))[0]?.id).toBe(first);
+    expect(await listOrders({ q: `ban le ${first}` })).toEqual([]); // số lẫn trong chữ không phải số phiếu
     // số dài hơn mã đơn (số điện thoại đủ 11 số) không làm hỏng câu truy vấn
     expect(await listOrders({ q: "09012345678901" })).toEqual([]);
+  });
+
+  it("bộ lọc đọc từ địa chỉ trang: ngày không có thật, khách gõ bậy thì bỏ qua", async () => {
+    expect(orderFilterFrom({ from: "2026-02-31", to: "2026-13-01", khach: "abc", status: "la" })).toEqual({ q: "", from: "", to: "", status: "", customerId: 0 });
+    expect(orderFilterFrom(new URLSearchParams({ from: "2026-02-28", khach: String(hung), status: "huy" }))).toEqual({ q: "", from: "2026-02-28", to: "", status: "huy", customerId: hung });
+    expect((await listOrders({ customerId: hung })).every((o) => o.customerId === hung)).toBe(true);
   });
 
   it("trang đơn chỉ lấy một đoạn nhưng tổng tính trên cả bộ lọc, đơn huỷ không vào tiền", async () => {
