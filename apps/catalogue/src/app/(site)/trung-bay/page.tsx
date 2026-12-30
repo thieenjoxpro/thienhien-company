@@ -8,12 +8,13 @@ import { PageTitle } from "@/components/ui/PageTitle";
 import { MoreLink } from "@/components/ui/SectionHeading";
 import { getCategoryTree, getProducts, getProductsByCategory, getShowcase } from "@/lib/catalog";
 import { featuredThenNewest } from "@/lib/menu";
+import { shareMeta } from "@/lib/share";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = shareMeta({
   title: "Mẫu trưng bày",
   description: "Xem ảnh lớn các mẫu pano, bản lề, tôn, mâm cầu thang của xưởng, theo từng bộ và từng nhóm hàng.",
-  alternates: { canonical: "/trung-bay" },
-};
+  path: "/trung-bay",
+});
 
 const PER_GROUP = 5;
 

@@ -13,7 +13,7 @@ Trang bán sỉ vật liệu: nền trắng, chữ xanh than, tiêu đề Barlow
 - Thanh trên cùng nền ink (từ 768px): nơi chốn, giờ mở cửa, hotline, Zalo. Trường nào chưa có thì bỏ, cả thanh trống thì không render.
 - Header trắng: logo (ô vàng TH + THIỆN HIỀN + dòng nhóm hàng), ô tìm viền ink nút đen, Danh sách hỏi giá có số đếm vàng (dưới 1280px chỉ còn biểu tượng và số), nút Zalo. Logo, hỏi giá và nút bên phải luôn cùng một hàng; dưới 1024px ô tìm xuống hàng riêng.
 - Thanh danh mục nền surface (từ 1024px): ô tối "Danh mục sản phẩm" mở menu, các nhóm hàng, Hàng mới về, Giới thiệu xưởng, bên phải link Cách hỏi giá sỉ.
-- Footer nền ink bốn cột: xưởng, sản phẩm, hỗ trợ khách, liên hệ; hàng bản quyền.
+- Footer nền ink bốn cột: xưởng, sản phẩm, hỗ trợ khách, liên hệ; bản đồ (chỉ tải khi cuộn tới gần); hàng bản quyền. Dưới 768px: sản phẩm và hỗ trợ khách đứng cạnh nhau, phần khác rộng cả hàng.
 - Từ 640px: hai nút tròn nổi góc phải dưới, nút Gọi xưởng luôn có, nút Zalo chỉ hiện khi không còn nút Zalo nào khác trong màn hình. Dưới 1408px nút 48px nép sát mép; khối có nút mua chừa 40px bên phải để không bị đè. Dưới 640px: thanh Zalo + Gọi xưởng dính đáy.
 
 ## Thành phần

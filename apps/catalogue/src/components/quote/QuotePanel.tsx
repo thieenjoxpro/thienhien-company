@@ -1,36 +1,27 @@
 "use client";
 
-import { MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useRef, useState, ViewTransition } from "react";
+import { useDeferredValue, ViewTransition } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { buildQuoteMessage } from "@/lib/quote-message";
+import { cn } from "@/lib/cn";
 import { useQuoteStore } from "@/lib/quote-store";
-import { site } from "@/lib/site.config";
 import type { QuoteProduct } from "@/lib/quote-ui";
 import { QuoteRow } from "./QuoteRow";
+import { QuoteSend, type QuoteContact } from "./QuoteSend";
 
-type Status = "idle" | "copied" | "manual";
-
-export interface QuoteContact {
-  /** Link zalo.me của số chính; null thì không có nút gửi Zalo. */
-  zalo: string | null;
-  tel: string | null;
-  phone: string | null;
+interface Props {
+  products: QuoteProduct[];
+  contact: QuoteContact;
+  onNavigate?: () => void;
+  /** Trang /hoi-gia trên máy tính: phần gửi đứng cột phải, không phải cuộn hết danh sách mới thấy nút. */
+  split?: boolean;
 }
 
-/**
- * Nội dung danh sách hỏi giá (design V2), dùng ở popup và trang /hoi-gia: các mã với số lượng,
- * ghi chú, xem trước tin nhắn, nút copy danh sách rồi mở Zalo, gọi xưởng, xoá hết.
- */
-export function QuotePanel({ products, contact, onNavigate }: { products: QuoteProduct[]; contact: QuoteContact; onNavigate?: () => void }) {
+/** Nội dung danh sách hỏi giá (design V2), dùng ở popup và trang /hoi-gia: các mẫu với số lượng, xoá hết, phần gửi. */
+export function QuotePanel({ products, contact, onNavigate, split = false }: Props) {
   const { items: liveItems, hasHydrated, clear } = useQuoteStore();
   // Store đổi đồng bộ, không phải transition; đọc giá trị trễ để <ViewTransition> của từng hàng chạy enter, exit
   const items = useDeferredValue(liveItems);
-  const [note, setNote] = useState("");
-  const [status, setStatus] = useState<Status>("idle");
-  const manual = useRef<HTMLTextAreaElement>(null);
 
   if (!hasHydrated) return <p className="py-8">Đang mở danh sách hỏi giá.</p>;
   const rows = items.flatMap((item) => {
@@ -39,10 +30,10 @@ export function QuotePanel({ products, contact, onNavigate }: { products: QuoteP
   });
   if (!rows.length) {
     return (
-      <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <p className="text-lead font-bold">Chưa có mã nào trong danh sách</p>
-        <p className="text-ink-muted">Bấm Thêm vào hỏi giá ở thẻ sản phẩm, mã sẽ hiện ở đây.</p>
-        <Button asChild variant="outline" size="md">
+      <div className="flex flex-col items-start gap-2 py-6">
+        <p className="text-lead font-bold">Chưa có mẫu nào trong danh sách</p>
+        <p className="mb-4 text-ink-muted">Mở mẫu cần mua rồi bấm Thêm vào hỏi giá, mẫu đó sẽ hiện ở đây.</p>
+        <Button asChild variant="dark">
           <Link href="/san-pham" onClick={onNavigate}>
             Xem mẫu
           </Link>
@@ -51,76 +42,26 @@ export function QuotePanel({ products, contact, onNavigate }: { products: QuoteP
     );
   }
 
-  const message = buildQuoteMessage(
-    site.name,
-    rows.map(({ product, qty }) => ({ sku: product.sku, name: product.name, spec: product.spec, qty, unit: product.unit })),
-    note,
-  );
-  const send = () => {
-    // Copy bắt đầu trước khi mở tab Zalo (trang còn focus), mở tab ngay trong cú bấm để không bị chặn popup
-    navigator.clipboard
-      ?.writeText(message)
-      .then(() => setStatus("copied"))
-      .catch(() => {
-        setStatus("manual");
-        requestAnimationFrame(() => manual.current?.select());
-      });
-    if (contact.zalo) window.open(contact.zalo, "_blank", "noopener,noreferrer");
-  };
-
   return (
-    <div className="flex flex-col gap-4">
-      <ul>
-        {rows.map(({ product, qty }) => (
-          // Mẫu bỏ trượt ra, các hàng còn lại dồn lên theo tên riêng
-          <ViewTransition key={product.sku} name={`hang-${product.sku}`} enter="row-in" exit="row-out">
-            <QuoteRow product={product} qty={qty} onNavigate={onNavigate} />
-          </ViewTransition>
-        ))}
-      </ul>
-      <Input label="Ghi chú thêm (không bắt buộc)" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Ví dụ: giao Bình Chánh, cần trong tuần" />
-      <details className="rounded-btn border border-line bg-surface">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-small font-semibold">Xem tin nhắn sẽ gửi</summary>
-        <p className="px-4 pb-4 text-small whitespace-pre-wrap text-ink-soft">{message}</p>
-      </details>
-      <div role="status">
-        {status === "copied" ? (
-          <p className="rounded-btn border border-success bg-surface px-4 py-3 text-small">
-            Đã copy danh sách. Zalo đang mở: giữ vào khung chat với xưởng, chọn Dán rồi gửi.
-            {contact.zalo ? (
-              <>
-                {" "}
-                Zalo chưa mở?{" "}
-                <a href={contact.zalo} target="_blank" rel="noopener noreferrer" className="font-semibold text-link underline">
-                  Mở Zalo {contact.phone}
-                </a>
-              </>
-            ) : null}
-          </p>
-        ) : null}
-        {status === "manual" ? (
-          <>
-            <p className="mb-2">Không copy tự động được. Chọn đoạn này, copy rồi dán vào Zalo.</p>
-            <textarea ref={manual} readOnly aria-label="Tin nhắn hỏi giá" value={message} rows={message.split("\n").length + 1} className="w-full rounded-btn border border-ink-muted bg-surface p-4 text-base" />
-          </>
-        ) : null}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        {contact.zalo ? (
-          <Button variant="zalo" onClick={send} className="max-sm:grow">
-            <MessageCircle size={20} strokeWidth={2} aria-hidden />
-            Copy danh sách, mở Zalo
-          </Button>
-        ) : null}
-        {contact.tel ? (
-          <Button asChild variant="outline" className="max-sm:grow">
-            <a href={contact.tel}>Gọi {contact.phone}</a>
-          </Button>
-        ) : null}
-        <button type="button" onClick={clear} className="ml-auto flex min-h-11 items-center text-small font-semibold text-ink-muted underline">
+    <div className={cn("flex flex-col gap-4", split && "lg:grid lg:grid-cols-3 lg:items-start lg:gap-12")}>
+      <div className={cn(split && "lg:col-span-2")}>
+        <ul className={cn(split && "border-t border-line")}>
+          {rows.map(({ product, qty }) => (
+            // Mẫu bỏ trượt ra, các hàng còn lại dồn lên theo tên riêng
+            <ViewTransition key={product.sku} name={`hang-${product.sku}`} enter="row-in" exit="row-out">
+              <QuoteRow product={product} qty={qty} onNavigate={onNavigate} />
+            </ViewTransition>
+          ))}
+        </ul>
+        <button type="button" onClick={clear} className="flex min-h-11 items-center text-small font-semibold text-ink-muted underline underline-offset-4">
           Xoá hết
         </button>
       </div>
+      <QuoteSend
+        lines={rows.map(({ product: { sku, name, spec, unit }, qty }) => ({ sku, name, spec, qty, unit }))}
+        contact={contact}
+        className={cn(split && "lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-6")}
+      />
     </div>
   );
 }

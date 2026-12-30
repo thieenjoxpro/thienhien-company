@@ -40,10 +40,47 @@ test.describe("menu điện thoại", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Mở menu" }).click();
     const menu = page.getByRole("dialog", { name: "Menu" });
+    await expect(menu.getByRole("link", { name: "Tất cả sản phẩm" })).toHaveAttribute("href", "/san-pham");
     await menu.getByRole("link", { name: "Bản lề" }).click();
     await expect(page).toHaveURL(/\/danh-muc\/ban-le$/);
     await expect(menu).toBeHidden();
   });
+});
+
+test("bản đồ Google: chưa cuộn thì không tải, cuộn tới chân trang mới tải một lần, trang không nhảy", async ({ page }) => {
+  const maps: string[] = [];
+  page.on("request", (request) => new URL(request.url()).hostname.endsWith("google.com") && maps.push(request.url()));
+  await page.goto("/san-pham", { waitUntil: "networkidle" });
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Mở trên Google Maps" })).toHaveAttribute("href", "https://maps.google.com/?q=Binh+Tan");
+  await expect(footer.locator("iframe")).toHaveCount(0);
+  expect(maps).toEqual([]);
+
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const before = await height();
+  for (const top of [before, 0, before]) await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top).then(() => page.waitForTimeout(200));
+  await expect(footer.locator("iframe")).toHaveAttribute("title", /^Bản đồ đường tới xưởng Thiện Hiền/);
+  await expect.poll(() => maps).toEqual(["https://www.google.com/maps/embed?pb=thu"]);
+  expect(await height()).toBe(before);
+});
+
+test.describe("trình duyệt chưa chạy JS", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("chân trang vẫn có link chỉ đường, bản đồ không tải", async ({ page }) => {
+    await page.goto("/lien-he");
+    await expect(page.getByRole("contentinfo").getByRole("link", { name: "Mở trên Google Maps" })).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
+  });
+});
+
+test("điện thoại: nhóm hàng và hỗ trợ khách đứng cạnh nhau, chân trang gọn dưới một màn hình rưỡi", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "máy tính xếp bốn cột");
+  await page.goto("/lien-he");
+  const footer = page.getByRole("contentinfo");
+  const top = async (name: string) => (await footer.getByRole("navigation", { name }).boundingBox())?.y;
+  expect(await top("Sản phẩm")).toBe(await top("Hỗ trợ khách"));
+  expect((await footer.boundingBox())?.height).toBeLessThan(844 * 1.5);
 });
 
 test("hai lề của header, các khối và footer trùng nhau từng pixel ở 1440 và 390", async ({ page, isMobile }) => {

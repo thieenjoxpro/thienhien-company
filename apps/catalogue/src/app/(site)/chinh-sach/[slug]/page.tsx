@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/catalogue/Breadcrumb";
 import { Section } from "@/components/ui/Section";
 import { getPolicies, getPolicy, parseBlocks } from "@/lib/policies";
+import { leadText, shareMeta } from "@/lib/share";
 import { PageTitle } from "@/components/ui/PageTitle";
 
 interface Props {
@@ -17,7 +18,9 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const policy = await getPolicy((await params).slug);
-  return policy ? { title: policy.title, alternates: { canonical: `/chinh-sach/${policy.slug}` } } : {};
+  if (!policy) return {};
+  const lines = parseBlocks(policy.body).flatMap((block) => (block.kind === "h2" ? [] : block.kind === "ul" ? block.items : [block.text]));
+  return shareMeta({ title: policy.title, description: leadText(lines) || policy.title, path: `/chinh-sach/${policy.slug}` });
 }
 
 // Chính sách (mục 5.6): nội dung markdown tối giản từ data/policies.json
