@@ -2,6 +2,7 @@ import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { AddToQuoteButton } from "@/components/quote/AddToQuoteButton";
 import { Button } from "@/components/ui/Button";
 import { telLink, zaloLink } from "@/lib/contact";
+import { shownPrice } from "@/lib/price";
 import type { Product } from "@/lib/schema";
 import { site } from "@/lib/site.config";
 import { Price } from "./Price";
@@ -15,7 +16,7 @@ export function ProductHead({ product }: { product: Product }) {
       <h1 className="font-display text-h1 uppercase">{product.name}</h1>
       {/* Trên điện thoại bảng số đo nằm dưới ảnh, ngoài màn hình đầu: nhắc số đo chính ngay đây */}
       <p className="font-display text-h3 md:hidden">{product.mainSpec}</p>
-      <Price priceFrom={product.priceFrom} unit={product.unit} showPrice={product.showPrice} large />
+      <Price price={shownPrice(product)} unit={product.unit} large />
     </div>
   );
 }

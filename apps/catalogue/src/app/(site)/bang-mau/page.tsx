@@ -6,6 +6,7 @@ import { Container } from "@/components/ui/Container";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { Photo } from "@/components/ui/Photo";
 import { getCategoryTree, getProductsByCategory } from "@/lib/catalog";
+import { shownPrice } from "@/lib/price";
 import type { Product } from "@/lib/schema";
 import { shareMeta } from "@/lib/share";
 import { site } from "@/lib/site.config";
@@ -36,7 +37,7 @@ function SheetGroup({ name, products }: { name: string; products: Product[] }) {
               <p className="text-small font-semibold">{product.name}</p>
               <p className="text-tag text-ink-muted">{product.mainSpec}</p>
               <div className="mt-auto hidden pt-1 group-has-checked:block">
-                <Price priceFrom={product.priceFrom} unit={product.unit} showPrice={product.showPrice} />
+                <Price price={shownPrice(product)} unit={product.unit} />
               </div>
             </div>
           </li>

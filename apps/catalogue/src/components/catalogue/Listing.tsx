@@ -74,12 +74,13 @@ export function Listing({ crumbs, title, description, products, current, subs = 
     </div>
   );
   const sidebar = <CategorySidebar current={current} />;
+  const shown = products.map(withShownPrice);
   return (
     <Container className="pb-4">
       <Breadcrumb items={crumbs} />
       {products.length ? (
-        <Suspense fallback={layout(<div className="hidden lg:block">{sidebar}</div>, <ProductGrid products={products} />)}>
-          <FilterProvider products={products.map(withShownPrice)}>
+        <Suspense fallback={layout(<div className="hidden lg:block">{sidebar}</div>, <ProductGrid products={shown} />)}>
+          <FilterProvider products={shown}>
             {layout(
               <>
                 <div className="hidden lg:block">{sidebar}</div>

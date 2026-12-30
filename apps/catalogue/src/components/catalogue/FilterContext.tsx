@@ -3,12 +3,13 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { applyFilters, facetsOf, isFiltered, parseFilters, serializeFilters, type FilterState } from "@/lib/filters";
+import type { Shown } from "@/lib/price";
 import type { Product } from "@/lib/schema";
 
 interface FilterApi {
   state: FilterState;
   update: (next: FilterState) => void;
-  results: Product[];
+  results: Shown<Product>[];
   facets: ReturnType<typeof facetsOf>;
   filtered: boolean;
   /** Đường dẫn không có tham số lọc (link Xoá lọc). */
@@ -27,7 +28,7 @@ export function useFilters(): FilterApi {
  * Trạng thái tìm, lọc, sắp xếp của trang danh sách, dùng chung cho cột lọc và lưới (hai cột khác nhau).
  * Đổi ngay trên giao diện, URL theo sau (router.replace, không cuộn); Back hoặc reload thì đọc lại từ URL.
  */
-export function FilterProvider({ products, children }: { products: Product[]; children: ReactNode }) {
+export function FilterProvider({ products, children }: { products: Shown<Product>[]; children: ReactNode }) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();

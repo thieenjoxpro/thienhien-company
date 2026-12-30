@@ -2,11 +2,12 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { QuoteToggle } from "@/components/quote/QuoteToggle";
 import { Photo } from "@/components/ui/Photo";
+import type { Shown } from "@/lib/price";
 import type { Product } from "@/lib/schema";
 import { Price } from "./Price";
 
 /** Đủ dữ liệu cho một thẻ; danh sách "Mẫu vừa xem" lưu đúng chừng này trong trình duyệt. */
-export type CardProduct = Pick<Product, "sku" | "slug" | "name" | "images" | "mainSpec" | "priceFrom" | "showPrice" | "unit"> & { isNew?: boolean };
+export type CardProduct = Shown<Pick<Product, "sku" | "slug" | "name" | "images" | "mainSpec" | "priceFrom" | "unit"> & { isNew?: boolean }>;
 
 /** Link đi sâu vào trong (thẻ, ô danh mục): trang mới trượt từ phải sang (xem PageSlide). */
 export const FORWARD = ["nav-forward"];
@@ -56,7 +57,7 @@ export function ProductCard({
         </div>
         <p className="pt-1 font-display text-lead leading-6 text-balance">{product.mainSpec}</p>
         <div className="pt-2">
-          <Price priceFrom={product.priceFrom} unit={product.unit} showPrice={product.showPrice} />
+          <Price price={product.priceFrom} unit={product.unit} />
         </div>
         <QuoteToggle sku={product.sku} name={product.name} />
       </div>

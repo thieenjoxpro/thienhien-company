@@ -2,6 +2,7 @@ import { ProductGrid } from "@/components/catalogue/ProductGrid";
 import { Section } from "@/components/ui/Section";
 import { MoreLink } from "@/components/ui/SectionHeading";
 import { featuredThenNewest } from "@/lib/menu";
+import { withShownPrice } from "@/lib/price";
 import type { Product } from "@/lib/schema";
 import { ProductTabs } from "./ProductTabs";
 
@@ -26,7 +27,7 @@ export function ProductShowcase({ groups }: { groups: ShowcaseGroup[] }) {
     content: (
       <>
         {/* Mỗi mã chỉ thuộc một nhóm nên ảnh thẻ được mang tên view transition */}
-        <ProductGrid products={group.products.toSorted(featuredThenNewest).slice(0, PER_GROUP)} layout="wide" morph />
+        <ProductGrid products={group.products.toSorted(featuredThenNewest).slice(0, PER_GROUP).map(withShownPrice)} layout="wide" morph />
         <div className="mt-4 flex justify-end">
           <MoreLink href={`/danh-muc/${group.slug}`}>{`Xem tất cả ${group.products.length} mẫu ${group.name.toLowerCase()}`}</MoreLink>
         </div>

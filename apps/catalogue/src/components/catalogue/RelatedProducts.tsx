@@ -1,6 +1,7 @@
 import { Section } from "@/components/ui/Section";
 import { MoreLink } from "@/components/ui/SectionHeading";
 import { getProductsByCategory, getRelatedProducts } from "@/lib/catalog";
+import { withShownPrice } from "@/lib/price";
 import type { Product } from "@/lib/schema";
 import { ProductGrid } from "./ProductGrid";
 
@@ -13,7 +14,7 @@ export async function RelatedProducts({ product, group }: { product: Product; gr
       heading={`Cùng nhóm ${group.name.toLowerCase()}`}
       headingAside={<MoreLink href={`/danh-muc/${group.slug}`}>{`Xem tất cả ${all.length} mẫu`}</MoreLink>}
     >
-      <ProductGrid products={related} layout="wide" morph />
+      <ProductGrid products={related.map(withShownPrice)} layout="wide" morph />
     </Section>
   );
 }
