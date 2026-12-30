@@ -92,7 +92,7 @@ export function facetsOf(products: Product[]): Record<Group, FacetValue[]> {
 }
 
 /** Nhiều giá trị trong một nhóm là HOẶC, giữa các nhóm là VÀ; tìm không dấu trên mã và tên. */
-export function applyFilters(products: Product[], state: FilterState): Product[] {
+export function applyFilters<T extends Product>(products: T[], state: FilterState): T[] {
   const query = normalizeVietnamese(state.q);
   return products
     .filter((p) => !query || normalizeVietnamese(`${p.sku} ${p.name}`).includes(query))

@@ -5,7 +5,7 @@ import { useQuoteStore } from "@/lib/quote-store";
 import { useQuoteUi } from "@/lib/quote-ui";
 
 /**
- * "Mở danh sách hỏi giá (n)" ở khối 3 bước: mở popup. Là link tới /hoi-gia để vẫn dùng được khi
+ * "Mở danh sách hỏi giá (n)" ở khối 3 bước (nền tối nên nút vàng): mở popup. Là link tới /hoi-gia để vẫn dùng được khi
  * JS chưa chạy hoặc khách mở tab mới.
  */
 export function OpenQuoteButton() {
@@ -21,7 +21,7 @@ export function OpenQuoteButton() {
         event.preventDefault();
         setOpen(true);
       }}
-      className="flex h-12 items-center self-start rounded-btn bg-ink px-5 text-small font-bold text-on-ink hover:bg-ink-soft"
+      className="flex h-12 shrink-0 items-center self-start rounded-btn bg-accent px-5 text-small font-bold whitespace-nowrap text-on-accent hover:bg-accent-strong"
     >
       Mở danh sách hỏi giá ({count})
     </Link>

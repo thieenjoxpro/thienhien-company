@@ -36,6 +36,35 @@ test("h1 gọi tên loại hàng và người mua, tiêu đề bằng Barlow Con
   await expectPageBasics(page);
 });
 
+test("màn hình đầu có đủ hai nút Zalo và Gọi; tên hàng và giá sỉ không bị ngắt giữa chừng", async ({ page, isMobile }) => {
+  for (const [width, height] of isMobile ? ([[360, 740], [390, 844]] as const) : ([[1024, 768], [1280, 800], [1366, 625], [1024, 640]] as const)) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const hero = page.locator("main > section").first();
+    await expect(hero.getByRole("link", { name: "Hỏi giá qua Zalo" }), `khổ ${width}`).toBeInViewport({ ratio: 1 });
+    await expect(hero.getByRole("link", { name: "Gọi 0900 000 000" }), `khổ ${width}`).toBeInViewport({ ratio: 1 });
+    for (const phrase of ["mâm cầu thang", "giá sỉ"]) {
+      expect(await page.locator("h1").getByText(phrase, { exact: true }).evaluate((el) => el.getClientRects().length), `khổ ${width}: "${phrase}" bị ngắt`).toBe(1);
+    }
+  }
+});
+
+test("khối 3 bước: chữ trên nút mở danh sách nằm một dòng ở mọi khổ", async ({ page, isMobile }) => {
+  test.skip(isMobile, "chạy một lần, tự đổi khổ màn hình");
+  await page.goto("/");
+  const button = page.locator("#cach-hoi-gia").getByRole("link", { name: /^Mở danh sách hỏi giá/ });
+  for (const width of [360, 768, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const lines = await button.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+    });
+    expect(lines, `khổ ${width}`).toBe(1);
+  }
+});
+
 test.describe("trang chủ ở 1440×900 (design V2)", () => {
   test.skip(({ isMobile }) => isMobile, "đo ở khổ desktop");
   test.beforeEach(async ({ page }) => {
@@ -63,7 +92,7 @@ test.describe("trang chủ ở 1440×900 (design V2)", () => {
     await tab.click();
     await expect(tab).toHaveAttribute("aria-pressed", "true");
     await expect(visible.first()).toContainText("TH-BL");
-    await expect(visible).toHaveCount(6);
+    await expect(visible).toHaveCount(4);
     await expect(block.getByRole("link", { name: /^Xem tất cả 8 mẫu bản lề/ })).toBeVisible();
   });
 
@@ -80,25 +109,29 @@ test.describe("trang chủ ở 1440×900 (design V2)", () => {
     }
   });
 
-  test("nút Zalo của hero mở zalo.me; hai nút nổi Zalo và Gọi xưởng luôn ở góc phải dưới", async ({ page }) => {
+  test("nút Zalo của hero mở zalo.me; nút Gọi nổi luôn ở góc phải dưới, nút Zalo nổi chỉ hiện khi không còn nút Zalo nào khác", async ({ page }) => {
     const hero = page.locator("main > section").first();
     await expect(hero.locator("[data-primary-action]")).toHaveCount(1);
     await expect(hero.getByRole("link", { name: "Hỏi giá qua Zalo" })).toHaveAttribute("href", "https://zalo.me/0900000000");
-    await page.mouse.wheel(0, 2400);
     const zalo = page.getByRole("link", { name: "Nhắn Zalo cho xưởng" });
+    const call = page.getByRole("link", { name: "Gọi xưởng", exact: true }).last();
+    await expect(call).toBeInViewport();
+    await expect(zalo).toBeHidden();
+    await page.mouse.wheel(0, 2400);
     await expect(zalo).toBeInViewport();
-    await expect(page.getByRole("link", { name: "Gọi xưởng", exact: true }).last()).toHaveAttribute("href", "tel:0900000000");
+    await expect(call).toBeInViewport();
+    await expect(call).toHaveAttribute("href", "tel:0900000000");
     expect(await visiblePrimaries(page)).toBeLessThanOrEqual(1);
   });
 
   test("bấm Thêm vào hỏi giá trên thẻ thì số đếm trên header tăng, bấm lần nữa thì bỏ", async ({ page }) => {
-    const button = page.getByRole("button", { name: /^Thêm vào hỏi giá\W+Pano dập hoa mai$/ });
+    const button = page.getByRole("button", { name: /^Thêm vào hỏi giá\W+Pano dập chữ thọ$/ });
     const count = page.getByRole("link", { name: /^Danh sách hỏi giá, \d+ mẫu$/ });
     await expect(count).toHaveAccessibleName("Danh sách hỏi giá, 0 mẫu");
     await button.click();
-    await expect(page.getByRole("button", { name: /^Đã thêm vào hỏi giá\W+Pano dập hoa mai$/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /^Đã thêm vào hỏi giá\W+Pano dập chữ thọ$/ })).toHaveAttribute("aria-pressed", "true");
     await expect(count).toHaveAccessibleName("Danh sách hỏi giá, 1 mẫu");
-    await page.getByRole("button", { name: /^Đã thêm vào hỏi giá\W+Pano dập hoa mai$/ }).click();
+    await page.getByRole("button", { name: /^Đã thêm vào hỏi giá\W+Pano dập chữ thọ$/ }).click();
     await expect(count).toHaveAccessibleName("Danh sách hỏi giá, 0 mẫu");
   });
 });
@@ -270,6 +303,52 @@ test("ảnh sản phẩm dựng đứng dần lên khi cuộn tới, cuộn qua 
   expect(await place(400)).toBe(1);
 });
 
+test("trang danh sách: chưa cuộn thì ảnh thẻ trong màn hình đầu đã rõ hẳn, thẻ dưới vẫn hiện dần", async ({ page, isMobile }) => {
+  test.skip(isMobile, "tự đổi khổ màn hình");
+  for (const path of ["/san-pham", "/danh-muc/ban-le"]) {
+    for (const [width, height] of [
+      [360, 740],
+      [390, 844],
+      [768, 1024],
+      [1366, 768],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+      const images = page.locator("main article img");
+      await expect(images.first()).toBeAttached();
+      const faded = await images.evaluateAll((list) => list.filter((img) => img.getBoundingClientRect().top < window.innerHeight && getComputedStyle(img).opacity !== "1").length);
+      expect(faded, `${path} khổ ${width}`).toBe(0);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/san-pham");
+  expect(await page.locator("main article img").last().evaluate((img) => Number(getComputedStyle(img).opacity))).toBeLessThan(1);
+});
+
+test("tab nhóm hàng trên điện thoại nằm một hàng cuộn ngang; bấm tab bị khuất thì tab trôi vào màn hình, trang không cuộn ngang", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "từ 768px đủ chỗ cho mọi tab");
+  await page.goto("/");
+  const tabs = page.locator("#mau button[aria-controls]");
+  await tabs.first().scrollIntoViewIfNeeded();
+  expect(await tabs.evaluateAll((list) => new Set(list.map((tab) => tab.getBoundingClientRect().top)).size)).toBe(1);
+  await tabs.last().click();
+  await expect(tabs.last()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#mau article").filter({ visible: true })).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("nhiều nhóm hàng: từ 768px hàng tab xuống dòng, trang không cuộn ngang", async ({ page, isMobile }) => {
+  test.skip(isMobile, "dưới 768px hàng tab cuộn ngang");
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  // Fixture có bốn nhóm, còn một hàng; chủ xưởng thêm được nhóm mới ở trang quản lý
+  await page.locator("#mau button[aria-controls]").last().evaluate((tab) => {
+    for (let i = 0; i < 6; i++) tab.after(tab.cloneNode(true));
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("in trang danh sách mẫu thì ảnh nào cũng rõ, kể cả ảnh chưa cuộn tới", async ({ page }) => {
   await page.goto("/san-pham");
   await expect(page.locator("main article").nth(8)).toBeAttached();
@@ -296,6 +375,45 @@ test.describe("lưới sản phẩm", () => {
       expect(lefts, `khổ ${width}`).toBe(columns);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `khổ ${width} cuộn ngang`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("nút trên thẻ một dòng trước và sau khi bấm; tên, số đo, giá của thẻ cùng hàng thẳng nhau", async ({ page }) => {
+    for (const width of [360, 390, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [path, cards] of [
+        ["/", "#mau article"],
+        ["/danh-muc/ton", "main article"],
+      ] as const) {
+        await page.goto(path);
+        const visible = page.locator(cards).filter({ visible: true });
+        const button = visible.first().getByRole("button");
+        /** Chữ nhìn thấy trên nút (bỏ đoạn sr-only phía sau): khoảng hở hẹp nhất tới mép nút, và số dòng. */
+        const label = () =>
+          button.evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el.querySelector("span")?.firstChild ?? el);
+            const [text, box] = [range.getBoundingClientRect(), el.getBoundingClientRect()];
+            return { room: Math.min(text.left - box.left, box.right - text.right), lines: range.getClientRects().length };
+          });
+        for (const pressed of ["false", "true"]) {
+          await expect(button, `${path} khổ ${width}`).toHaveAttribute("aria-pressed", pressed);
+          const { room, lines } = await label();
+          expect(room, `${path} khổ ${width}, đã thêm: ${pressed}`).toBeGreaterThan(6);
+          expect(lines, `${path} khổ ${width}, đã thêm: ${pressed}`).toBe(1);
+          await button.click();
+        }
+        const uneven = await visible.evaluateAll((list) => {
+          const rows = new Map<number, Set<string>>();
+          for (const card of list) {
+            const tops = ["h3", "div + p", "button"].map((part) => Math.round(card.querySelector(part)?.getBoundingClientRect().top ?? 0)).join();
+            const row = Math.round(card.getBoundingClientRect().top);
+            rows.set(row, (rows.get(row) ?? new Set()).add(tops));
+          }
+          return [...rows.values()].filter((set) => set.size > 1).length;
+        });
+        expect(uneven, `${path} khổ ${width}: thẻ cùng hàng lệch nhau`).toBe(0);
+      }
     }
   });
 });

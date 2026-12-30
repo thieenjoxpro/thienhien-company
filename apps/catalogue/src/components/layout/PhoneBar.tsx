@@ -11,7 +11,8 @@ import { usePrimaryInView } from "@/lib/use-primary-in-view";
 
 /**
  * Lối liên hệ luôn trong tầm tay (design 3). Dưới 640px: thanh Zalo + Gọi xưởng dính đáy, chỉ hiện khi
- * không còn nút Zalo nào khác trong màn hình. Từ 640px: hai nút tròn nổi góc phải dưới.
+ * không còn nút Zalo nào khác trong màn hình. Từ 640px: hai nút tròn nổi góc phải dưới, nút Zalo cũng nhường
+ * như vậy còn nút Gọi luôn ở đó.
  * Thiếu số Zalo thì không render. Không có ở trang hỏi giá: ở đó nút Zalo phải đi kèm việc copy danh sách.
  */
 export function PhoneBar({ phone, zaloWholesale }: { phone: string | null; zaloWholesale: string | null }) {
@@ -44,18 +45,22 @@ export function PhoneBar({ phone, zaloWholesale }: { phone: string | null; zaloW
           </Button>
         ) : null}
       </div>
-      <div className="dock hidden flex-col gap-3 sm:flex">
+      {/* Dưới 1408px lề trang hẹp hơn nút: nút nhỏ lại, nép vào mép để ít che nội dung */}
+      <div className="dock right-2 hidden flex-col gap-3 sm:flex 2xl:right-6">
         <a
           href={zalo}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Nhắn Zalo cho xưởng"
-          className="flex size-14 items-center justify-center rounded-full bg-zalo text-small font-bold text-on-ink shadow-float hover:bg-zalo-strong"
+          className={cn(
+            "size-12 items-center justify-center rounded-full bg-zalo text-small font-bold text-on-ink shadow-float hover:bg-zalo-strong 2xl:size-14",
+            primaryInView === false ? "flex" : "hidden",
+          )}
         >
           Zalo
         </a>
         {tel ? (
-          <a href={tel} aria-label="Gọi xưởng" className="flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-float hover:bg-accent-strong">
+          <a href={tel} aria-label="Gọi xưởng" className="flex size-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-float hover:bg-accent-strong 2xl:size-14">
             <Phone size={24} strokeWidth={2} aria-hidden />
           </a>
         ) : null}

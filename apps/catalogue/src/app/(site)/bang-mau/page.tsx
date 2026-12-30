@@ -6,11 +6,20 @@ import { Container } from "@/components/ui/Container";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { Photo } from "@/components/ui/Photo";
 import { getCategoryTree, getProductsByCategory } from "@/lib/catalog";
+import { shownPrice } from "@/lib/price";
 import type { Product } from "@/lib/schema";
+import { shareMeta } from "@/lib/share";
 import { site } from "@/lib/site.config";
 
 // Cùng nội dung với /san-pham, chỉ để in: không đưa lên máy tìm kiếm
-export const metadata: Metadata = { title: "Bảng mẫu để in", alternates: { canonical: "/bang-mau" }, robots: { index: false, follow: true } };
+export const metadata: Metadata = {
+  ...shareMeta({
+    title: "Bảng mẫu để in",
+    description: `Mọi mẫu của xưởng ${site.name} trên khổ A4, có ảnh, mã và kích thước. In cả bảng hoặc từng nhóm hàng, lưu PDF để gửi khách.`,
+    path: "/bang-mau",
+  }),
+  robots: { index: false, follow: true },
+};
 
 /** Ảnh tải ngay (eager): ảnh lười ở dưới màn hình đầu sẽ in ra ô trống. */
 function SheetGroup({ name, products }: { name: string; products: Product[] }) {
@@ -28,7 +37,7 @@ function SheetGroup({ name, products }: { name: string; products: Product[] }) {
               <p className="text-small font-semibold">{product.name}</p>
               <p className="text-tag text-ink-muted">{product.mainSpec}</p>
               <div className="mt-auto hidden pt-1 group-has-checked:block">
-                <Price priceFrom={product.priceFrom} unit={product.unit} showPrice={product.showPrice} />
+                <Price price={shownPrice(product)} unit={product.unit} />
               </div>
             </div>
           </li>

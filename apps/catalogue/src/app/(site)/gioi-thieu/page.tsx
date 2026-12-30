@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Photo } from "@/components/ui/Photo";
 import { Section } from "@/components/ui/Section";
+import { leadText, shareMeta } from "@/lib/share";
 import { site } from "@/lib/site.config";
 import { PageTitle } from "@/components/ui/PageTitle";
 
 // Hàm chứ không phải hằng: ở chế độ máy chủ quận và đoạn giới thiệu sửa được ở trang quản lý
-export const generateMetadata = (): Metadata => ({
-  title: `Xưởng ${site.name}${site.district ? ` ở ${site.district}` : ""}`,
-  description: site.aboutText ?? undefined,
-  alternates: { canonical: "/gioi-thieu" },
-});
+export const generateMetadata = (): Metadata =>
+  shareMeta({
+    title: `Xưởng ${site.name}${site.district ? ` ở ${site.district}` : ""}`,
+    description: leadText([site.aboutText ?? `Xưởng sản xuất pano, bản lề, tôn, mâm cầu thang${site.street ? `, địa chỉ ${site.street}` : ""}`]),
+    path: "/gioi-thieu",
+  });
 
 // Giới thiệu (mục 5.6): chữ của chủ xưởng và 3 ảnh xưởng khác nhau; thiếu gì bỏ phần đó.
 export default function AboutPage() {

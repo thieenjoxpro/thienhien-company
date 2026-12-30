@@ -5,6 +5,8 @@ import { Listing } from "@/components/catalogue/Listing";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbLd } from "@/lib/seo";
 import { getCategories, getCategory, getCategoryTree, getProductsByCategory } from "@/lib/catalog";
+import { shareMeta } from "@/lib/share";
+import { site } from "@/lib/site.config";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -19,9 +21,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await getCategory((await params).slug);
-  return category
-    ? { title: category.name, description: category.description, alternates: { canonical: `/danh-muc/${category.slug}` } }
-    : {};
+  if (!category) return {};
+  return shareMeta({
+    title: category.name,
+    description: category.description || `Các mẫu ${category.name} của xưởng ${site.name}, có ảnh, mã và kích thước.`,
+    path: `/danh-muc/${category.slug}`,
+  });
 }
 
 // Trang danh mục (design 3): cột danh mục và lọc, danh mục con, tìm, lọc, sắp xếp trong nhóm.

@@ -22,7 +22,7 @@ export async function PhotoSamples() {
               {product.sku}, tỉ lệ {ratio}
             </p>
             <p className="text-lead font-semibold">{product.name}</p>
-            <Price priceFrom={index === 2 ? null : product.priceFrom} unit={product.unit} />
+            <Price price={index === 2 ? null : product.priceFrom} unit={product.unit} />
           </li>
         ) : null;
       })}

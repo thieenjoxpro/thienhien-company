@@ -38,8 +38,9 @@
   --color-success: #1f6b3f;
   --color-warning-surface: #fff4cc; /* cảnh báo không chặn ở màn bán hàng */
 
-  /* Hai họ chữ: biến --typeface-* do next/font khai trên <html> (src/app/fonts.ts), mỗi subset một họ */
-  --font-sans: var(--typeface-sans-latin), var(--typeface-sans-vietnamese), system-ui, sans-serif;
+  /* Hai họ chữ: biến --typeface-* do next/font khai trên <html> (src/app/fonts.ts), mỗi subset một họ.
+     system-ui trong var(): global-error.tsx không gắn class font, thiếu nó thì cả dòng hỏng, ra chữ có chân */
+  --font-sans: var(--typeface-sans-latin, system-ui), var(--typeface-sans-vietnamese, system-ui), system-ui, sans-serif;
   --font-display: var(--typeface-display-latin), var(--typeface-display-vietnamese), "Arial Narrow", sans-serif;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
@@ -105,6 +106,10 @@
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1408px; /* lề trang vừa đủ chỗ cho hai nút nổi 56px (PhoneBar) */
+
+  /* grid-rows-fill: hàng đầu cao theo nội dung, hàng sau nhận hết phần thừa (trang chi tiết) */
+  --grid-template-rows-fill: auto 1fr;
 }
 
 /* Cỡ desktop của tiêu đề: một chỗ duy nhất, không lặp ở component */
@@ -465,15 +470,14 @@
   z-index: 50;
 }
 
-/* Hai nút tròn Zalo, Gọi xưởng nổi góc phải dưới, từ 640px (dưới đó là PhoneBar) */
+/* Hai nút tròn Zalo, Gọi xưởng nổi góc phải dưới, từ 640px (dưới đó là PhoneBar). Khoảng cách mép phải đặt ở PhoneBar */
 @utility dock {
   position: fixed;
-  right: 24px;
   bottom: 24px;
   z-index: 50;
 }
 
-/* Hoa văn pano dập trên nền tối của hero và hộp trợ giúp (public/brand/hoa-van.svg) */
+/* Hoa văn pano dập trên nền tối (public/brand/hoa-van.svg). Chỗ được dùng: SCOPED_CLASSES trong scripts/check-slop.mjs */
 @utility bg-pattern {
   background-color: var(--color-ink);
   background-image: url("/brand/hoa-van.svg");

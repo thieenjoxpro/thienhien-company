@@ -3,7 +3,7 @@ import { PageSlide } from "@/components/layout/PageSlide";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/catalogue/Breadcrumb";
 import { ProductGallery } from "@/components/catalogue/ProductGallery";
-import { ProductInfo } from "@/components/catalogue/ProductInfo";
+import { ProductHead, ProductInfo } from "@/components/catalogue/ProductInfo";
 import { ProductPager } from "@/components/catalogue/ProductPager";
 import { RecentlyViewed } from "@/components/catalogue/RecentlyViewed";
 import { RelatedProducts } from "@/components/catalogue/RelatedProducts";
@@ -12,7 +12,9 @@ import { SpecTable } from "@/components/catalogue/SpecTable";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getCategory, getProduct, getProducts } from "@/lib/catalog";
+import { withShownPrice } from "@/lib/price";
 import { breadcrumbLd, productLd } from "@/lib/seo";
+import { shareMeta } from "@/lib/share";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -27,15 +29,12 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return {};
-  return {
-    title: `${product.name} ${product.sku}`,
-    description: product.summary,
-    alternates: { canonical: `/san-pham/${product.slug}` },
-    openGraph: { images: product.images.slice(0, 1).map((image) => ({ url: image.src, alt: image.alt })) },
-  };
+  // Ảnh gốc, không qua /_next/image: ở đó bên đọc không nhận webp thì được JPEG, nền trong thành nền đen
+  return shareMeta({ title: `${product.name} ${product.sku}`, description: product.summary, path: `/san-pham/${product.slug}`, image: product.images[0] });
 }
 
-// Trang chi tiết (design 3): ảnh | thông tin và mua; thông số kỹ thuật; cùng nhóm; mẫu vừa xem.
+// Trang chi tiết: mã, tên, giá; ảnh; số đo và mua; thông số kỹ thuật; cùng nhóm; mẫu vừa xem.
+// Từ 768px ảnh sang cột trái, chiếm cả hai hàng của lưới.
 export default async function ProductPage({ params }: Props) {
   const product = await getProduct((await params).slug);
   if (!product) notFound();
@@ -52,12 +51,13 @@ export default async function ProductPage({ params }: Props) {
       <PageSlide>
         <Container>
           <Breadcrumb items={crumbs} />
-          <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
-            <div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:grid-rows-fill md:gap-x-8 md:gap-y-5 lg:gap-x-12">
+            <ProductHead product={product} />
+            <div className="md:col-start-1 md:row-span-2 md:row-start-1">
               <ProductGallery sku={product.sku} images={product.images} />
               {group ? <ProductPager product={product} group={group.name} /> : null}
             </div>
-            <ProductInfo product={product} category={category} />
+            <ProductInfo product={product} />
           </div>
           <section aria-labelledby="thong-so" className="mt-12 max-w-3xl lg:mt-14">
             <SectionHeading id="thong-so" rule={false} className="mb-4">
@@ -67,7 +67,7 @@ export default async function ProductPage({ params }: Props) {
           </section>
         </Container>
         {group ? <RelatedProducts product={product} group={group} /> : null}
-        <RecentlyViewed current={product} />
+        <RecentlyViewed current={withShownPrice(product)} />
         <JsonLd data={breadcrumbLd(crumbs)} />
         <JsonLd data={productLd(product)} />
       </PageSlide>

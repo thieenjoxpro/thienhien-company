@@ -4,10 +4,16 @@ import { PageTitle } from "@/components/ui/PageTitle";
 import { Section } from "@/components/ui/Section";
 import { telLink, zaloLink } from "@/lib/contact";
 import { getQuoteProducts } from "@/lib/quote-products";
+import { shareMeta } from "@/lib/share";
 import { site } from "@/lib/site.config";
 
 export const metadata: Metadata = {
-  title: "Danh sách hỏi giá",
+  ...shareMeta({
+    title: "Danh sách hỏi giá",
+    description: `Ghi số lượng các mẫu cần mua rồi gửi cho xưởng ${site.name} qua Zalo, xưởng báo giá sỉ.`,
+    path: "/hoi-gia",
+  }),
+  alternates: null, // danh sách của riêng từng khách, không đưa lên máy tìm kiếm
   robots: { index: false, follow: true },
 };
 
@@ -16,9 +22,7 @@ export default async function QuotePage() {
   return (
     <Section>
       <PageTitle>Danh sách hỏi giá</PageTitle>
-      <div className="max-w-3xl">
-        <QuotePanel products={await getQuoteProducts()} contact={{ zalo: zaloLink(site.zaloWholesale), tel: telLink(site.phone), phone: site.phone }} />
-      </div>
+      <QuotePanel split products={await getQuoteProducts()} contact={{ zalo: zaloLink(site.zaloWholesale), tel: telLink(site.phone), phone: site.phone }} />
     </Section>
   );
 }
