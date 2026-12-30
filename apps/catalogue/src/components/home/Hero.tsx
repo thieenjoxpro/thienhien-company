@@ -12,7 +12,7 @@ import styles from "./GateScene.module.css";
  * Hero: một khối tối hoa văn. Bên trái nhãn nơi sản xuất (chưa có quận thì bỏ), h1, số mẫu đếm từ dữ liệu,
  * hai nút Hỏi giá qua Zalo và Gọi xưởng, link sang danh sách; bên phải (điện thoại: bên dưới) là cánh cửa sắt 3D ráp từ bốn nhóm hàng.
  * Chữ và nút đứng yên, chỉ cánh cửa chuyển động. Điện thoại có thêm dải địa chỉ, giờ mở cửa (máy tính
- * đã có ở thanh trên cùng). Khoảng cách trên điện thoại và ở 1024px được bó lại để hai nút nằm trong màn hình đầu.
+ * đã có ở thanh trên cùng). Khoảng cách trên điện thoại, ở 1024px và ở cửa sổ thấp được bó lại để hai nút nằm trong màn hình đầu.
  */
 export function Hero({ productCount, groups }: { productCount: number; groups: GateGroup[] }) {
   const zalo = zaloLink(site.zaloWholesale);
@@ -24,7 +24,7 @@ export function Hero({ productCount, groups }: { productCount: number; groups: G
   return (
     <Container as="section" aria-labelledby="hero-tieu-de" className={cn(styles.track, "mt-4 lg:mt-6")}>
       <div className={cn(styles.pin, "bg-pattern flex flex-col overflow-clip rounded-card lg:flex-row")}>
-        <div className="flex flex-col justify-center gap-4 px-4 py-5 sm:p-6 lg:basis-1/2 lg:justify-start lg:gap-5 lg:pt-14 lg:pr-0 lg:pl-8 xl:justify-center xl:p-12">
+        <div className={cn(styles.copy, "flex flex-col gap-4 px-4 py-5 sm:p-6 lg:basis-1/2 lg:gap-5 lg:pt-14 lg:pr-0 lg:pl-8 xl:p-12")}>
           {site.district ? (
             <p className="self-start rounded-tag bg-accent px-3 py-1 text-label font-bold text-on-accent">Xưởng sản xuất tại {site.district}</p>
           ) : null}

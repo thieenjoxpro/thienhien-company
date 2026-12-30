@@ -37,7 +37,7 @@ test("h1 gọi tên loại hàng và người mua, tiêu đề bằng Barlow Con
 });
 
 test("màn hình đầu có đủ hai nút Zalo và Gọi; tên hàng và giá sỉ không bị ngắt giữa chừng", async ({ page, isMobile }) => {
-  for (const [width, height] of isMobile ? ([[360, 740], [390, 844]] as const) : ([[1024, 768], [1280, 800]] as const)) {
+  for (const [width, height] of isMobile ? ([[360, 740], [390, 844]] as const) : ([[1024, 768], [1280, 800], [1366, 625], [1024, 640]] as const)) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);

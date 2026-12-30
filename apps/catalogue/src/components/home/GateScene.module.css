@@ -320,6 +320,19 @@
   }
 }
 
+/* Cột chữ: laptop 1366×768 trừ thanh trình duyệt còn khoảng 650px, dồn chữ lên để nút Zalo, Gọi nằm trong màn hình đầu */
+@media (width >= 1024px) and (height < 700px) {
+  .copy {
+    padding-top: 24px;
+  }
+}
+
+@media (width >= 1280px) and (height >= 700px) {
+  .copy {
+    justify-content: center;
+  }
+}
+
 @media (width >= 1280px) and (height >= 860px) {
   .scene {
     --size: 1.1;
