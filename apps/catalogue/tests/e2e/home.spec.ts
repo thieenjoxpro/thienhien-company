@@ -50,6 +50,21 @@ test("màn hình đầu có đủ hai nút Zalo và Gọi; tên hàng và giá s
   }
 });
 
+test("khối 3 bước: chữ trên nút mở danh sách nằm một dòng ở mọi khổ", async ({ page, isMobile }) => {
+  test.skip(isMobile, "chạy một lần, tự đổi khổ màn hình");
+  await page.goto("/");
+  const button = page.locator("#cach-hoi-gia").getByRole("link", { name: /^Mở danh sách hỏi giá/ });
+  for (const width of [360, 768, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const lines = await button.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+    });
+    expect(lines, `khổ ${width}`).toBe(1);
+  }
+});
+
 test.describe("trang chủ ở 1440×900 (design V2)", () => {
   test.skip(({ isMobile }) => isMobile, "đo ở khổ desktop");
   test.beforeEach(async ({ page }) => {

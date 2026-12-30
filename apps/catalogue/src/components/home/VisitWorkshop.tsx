@@ -91,7 +91,7 @@ export function VisitWorkshop() {
             </Button>
           ) : null}
         </div>
-        {hasPhotos ? null : (
+        {hasPhotos || !site.contacts.length ? null : (
           <div className="m-reveal">
             <People />
           </div>
