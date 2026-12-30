@@ -38,8 +38,9 @@
   --color-success: #1f6b3f;
   --color-warning-surface: #fff4cc; /* cảnh báo không chặn ở màn bán hàng */
 
-  /* Hai họ chữ: biến --typeface-* do next/font khai trên <html> (src/app/fonts.ts), mỗi subset một họ */
-  --font-sans: var(--typeface-sans-latin), var(--typeface-sans-vietnamese), system-ui, sans-serif;
+  /* Hai họ chữ: biến --typeface-* do next/font khai trên <html> (src/app/fonts.ts), mỗi subset một họ.
+     system-ui trong var(): global-error.tsx không gắn class font, thiếu nó thì cả dòng hỏng, ra chữ có chân */
+  --font-sans: var(--typeface-sans-latin, system-ui), var(--typeface-sans-vietnamese, system-ui), system-ui, sans-serif;
   --font-display: var(--typeface-display-latin), var(--typeface-display-vietnamese), "Arial Narrow", sans-serif;
   --font-weight-normal: 400;
   --font-weight-medium: 500;

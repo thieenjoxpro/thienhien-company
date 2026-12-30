@@ -13,6 +13,7 @@ import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getCategory, getProduct, getProducts } from "@/lib/catalog";
 import { breadcrumbLd, productLd } from "@/lib/seo";
+import { shareMeta } from "@/lib/share";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -27,12 +28,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return {};
-  return {
-    title: `${product.name} ${product.sku}`,
-    description: product.summary,
-    alternates: { canonical: `/san-pham/${product.slug}` },
-    openGraph: { images: product.images.slice(0, 1).map((image) => ({ url: image.src, alt: image.alt })) },
-  };
+  // Ảnh gốc, không qua /_next/image: ở đó bên đọc không nhận webp thì được JPEG, nền trong thành nền đen
+  return shareMeta({ title: `${product.name} ${product.sku}`, description: product.summary, path: `/san-pham/${product.slug}`, image: product.images[0] });
 }
 
 // Trang chi tiết (design 3): ảnh | thông tin và mua; thông số kỹ thuật; cùng nhóm; mẫu vừa xem.

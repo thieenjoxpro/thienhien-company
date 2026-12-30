@@ -11,6 +11,7 @@ Plan đầy đủ: `../../docs/PLAN.md`. Chỗ lệch so với plan: `docs/DEVIA
 - Không bịa: địa chỉ, số điện thoại, giờ mở cửa, lời giới thiệu chỉ lấy từ site.json. Thiếu dữ kiện thì bỏ phần tử, không in chữ giữ chỗ.
 - Mọi phần tử bấm được cao và rộng từ 44px. Trạng thái rỗng, lỗi có cho mọi danh sách và form; mỗi lỗi nằm dưới ô của nó.
 - `site.config.ts` vào cả component client: không import zod hay thư viện nặng vào đó.
+- Trang công khai khai metadata qua `shareMeta` (`src/lib/share.ts`) với mô tả riêng; thiếu thì link dán vào Zalo không có ảnh và tiêu đề.
 - Chạy `pnpm verify` trước mỗi commit. Không eslint-disable; cần ngoại lệ thì ghi DEVIATIONS.md.
 
 ## Lệnh
@@ -19,6 +20,7 @@ Plan đầy đủ: `../../docs/PLAN.md`. Chỗ lệch so với plan: `docs/DEVIA
 |---|---|
 | `pnpm dev` | Chạy trang khách ở http://localhost:4310; trang quản lý là `apps/admin` (cổng 4311), `pnpm dev` ở thư mục gốc mở cả hai |
 | `pnpm demo:photos` | Render ảnh demo từ hình vẽ trong `scripts/demo-art/` theo `src/data/products.json` |
+| `pnpm share:image` | Vẽ lại ảnh hiện ra khi dán link vào Zalo (`public/brand/chia-se.png`) |
 | `pnpm verify` | lint, lint:css, typecheck, check:slop, check:data, knip, unit test |
 | `pnpm verify:full` | verify + build + e2e + Lighthouse CI |
 | `pnpm check:slop --production` | Thêm luật chỉ bật khi lên production (trường bắt buộc, đủ 5 khối trang chủ) |
