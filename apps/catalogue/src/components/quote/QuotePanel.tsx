@@ -43,7 +43,7 @@ export function QuotePanel({ products, contact, onNavigate, split = false }: Pro
   }
 
   return (
-    <div className={cn("flex flex-col gap-4", split && "lg:grid lg:grid-cols-3 lg:items-start lg:gap-12")}>
+    <div className={cn("flex flex-col gap-4", split && "lg:grid lg:grid-cols-3 lg:items-start lg:gap-8 xl:gap-12")}>
       <div className={cn(split && "lg:col-span-2")}>
         <ul className={cn(split && "border-t border-line")}>
           {rows.map(({ product, qty }) => (
@@ -57,11 +57,7 @@ export function QuotePanel({ products, contact, onNavigate, split = false }: Pro
           Xoá hết
         </button>
       </div>
-      <QuoteSend
-        lines={rows.map(({ product: { sku, name, spec, unit }, qty }) => ({ sku, name, spec, qty, unit }))}
-        contact={contact}
-        className={cn(split && "lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-6")}
-      />
+      <QuoteSend lines={rows.map(({ product: { sku, name, spec, unit }, qty }) => ({ sku, name, spec, qty, unit }))} contact={contact} />
     </div>
   );
 }

@@ -15,6 +15,8 @@ interface SharePage {
 }
 
 export function shareMeta({ title, description, path, image }: SharePage): Metadata {
+  // Thẻ xem trước không có đuôi "| Thiện Hiền" của layout: tự ghép, để link "Liên hệ", "Pano" còn biết của xưởng nào
+  const cardTitle = title.includes(site.name) ? title : `${title} | ${site.name}`;
   return {
     title,
     description,
@@ -23,7 +25,7 @@ export function shareMeta({ title, description, path, image }: SharePage): Metad
       type: "website",
       locale: "vi_VN",
       siteName: site.name,
-      title,
+      title: cardTitle,
       description,
       url: path,
       images: [image ? { url: image.src, alt: image.alt } : SHARE_IMAGE],

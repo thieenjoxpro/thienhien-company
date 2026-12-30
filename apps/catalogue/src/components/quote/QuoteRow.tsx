@@ -27,7 +27,7 @@ export function QuoteRow({ product, qty, onNavigate }: { product: QuoteProduct; 
         {product.image ? <Image src={product.image} alt="" fill sizes="72px" className="object-contain p-1" /> : null}
       </span>
       <span className="flex min-w-0 grow basis-56 flex-col">
-        <Link href={`/san-pham/${product.slug}`} onClick={onNavigate} className="-mt-3 flex min-h-11 items-center text-base font-semibold hover:text-link">
+        <Link href={`/san-pham/${product.slug}`} onClick={onNavigate} className="-mt-3 py-3 text-base font-semibold hover:text-link">
           {product.name}
         </Link>
         <span className="font-display text-h3">{product.spec}</span>
