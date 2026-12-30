@@ -163,6 +163,12 @@ test("hoá đơn: đơn chờ xuất, ghi số kèm PDF, xem lại file, bỏ ho
   await page.getByRole("button", { name: "Lưu hoá đơn" }).click();
   await expect(page.getByText("File phải là PDF.")).toBeVisible();
   await expect(page.getByLabel("Số hoá đơn")).toHaveValue(number);
+  // file quá nặng bị bỏ khỏi ô: bấm lưu thì nhắc, không lẳng lặng lưu hoá đơn thiếu file
+  await page.getByLabel("File PDF hoá đơn").setInputFiles({ name: "nang.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(9 * 1024 * 1024) });
+  await expect(page.getByText(/^File này nặng quá 8 MB\./)).toBeVisible();
+  await page.getByRole("button", { name: "Lưu hoá đơn" }).click();
+  await expect(page.getByText(/bấm lưu lần nữa\.$/)).toBeVisible();
+  await expect(page.getByText(/^Đã xuất hoá đơn số/)).toHaveCount(0);
   await page.getByLabel("File PDF hoá đơn").setInputFiles({ name: "hoa-don.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 thu") });
   await page.getByRole("button", { name: "Lưu hoá đơn" }).click();
   await expect(page.getByText(`Đã xuất hoá đơn số ${number}`)).toBeVisible();

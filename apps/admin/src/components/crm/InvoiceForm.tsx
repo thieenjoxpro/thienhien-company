@@ -15,7 +15,7 @@ export function InvoiceForm({ orderId, total, today }: { orderId: number; total:
   const [state, action, pending] = useFormAction(saveInvoiceAction);
   const [amount, setAmount] = useState(moneyText(total));
   return (
-    <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-6">
+    <form key={state?.nonce} action={action} className="flex flex-col gap-6">
       <input type="hidden" name="orderId" value={orderId} />
       <div className="grid gap-6 sm:grid-cols-2">
         <Input label="Số hoá đơn" name="number" autoComplete="off" defaultValue={state?.values.number ?? ""} error={state?.errors.number} hint="Ghi cả ký hiệu nếu cần, ví dụ 1C26TTH 00000123." />
