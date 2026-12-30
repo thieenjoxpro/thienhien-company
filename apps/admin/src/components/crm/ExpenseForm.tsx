@@ -17,9 +17,9 @@ export function ExpenseForm({ today }: { today: string }) {
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-6">
       <fieldset>
         <legend className="mb-2 font-semibold">Chi cho việc gì</legend>
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+        <div className="flex flex-wrap gap-3">
           {Object.entries(EXPENSE_CATEGORIES).map(([key, label]) => (
-            <ChoiceRadio key={key} name="category" value={key} defaultChecked={state?.values.category === key}>
+            <ChoiceRadio key={key} name="category" value={key} defaultChecked={state?.values.category === key} className="grow sm:grow-0">
               {label}
             </ChoiceRadio>
           ))}

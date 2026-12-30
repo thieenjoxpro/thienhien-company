@@ -11,7 +11,7 @@ Dựa trên một design system chủ dự án đưa ngày 25/12/2026. Trang kh�
 | Đầu trang navy, menu trắng, mục đang mở màu đỏ | Giữ |
 | Nút chính đỏ, bo 14, cao 56 | Giữ. Đầu trang một nút đỏ; mỗi form hay khối việc một nút đỏ, là nút lưu của nó |
 | Nút phụ trắng có viền, chữ navy | Giữ, viền `ink-subtle` cho dễ thấy |
-| Lựa chọn đang bật: nền navy, chữ trắng, dấu tick | Giữ (`Choice`) |
+| Lựa chọn đang bật: nền navy, chữ trắng, dấu tick | Giữ (`Choice`). Chữ một dòng; các ô nằm trong hàng tự xuống dòng (`flex flex-wrap`, mỗi ô `grow`), không chia cột cứng; chọn rồi ô không đổi bề rộng |
 | Trạng thái = nền nhạt + chữ đậm cùng màu + biểu tượng | Giữ (`Chip`, `Alert`) |
 | Thẻ trắng bo 16 trên nền xám, ô nhập bo 12, chip tròn | Giữ |
 | Ô trống: một câu và một việc làm tiếp | Giữ (`Empty`) |
@@ -43,6 +43,7 @@ Mỗi máy nhớ một cỡ (cookie `th_co_chu`, đọc ở máy chủ). Nút đ
 | `min-h-choice` ô lựa chọn | 52 | 56 |
 
 - Trang và component chỉ dùng các tên trên, không viết cỡ riêng cho từng chế độ. Lớp `large-type` ở khung ngoài đặt lại giá trị.
+- Màn hẹp dưới 480px thì phiếu chỉ còn cột tên và cột thành tiền, số lượng và đơn giá xuống dưới tên hàng (`receipt-lines`). Bản in, PDF và ảnh gửi Zalo luôn đủ sáu cột.
 - Phiếu in dùng `text-body`, `text-h2`, `text-h3` nên giữ nguyên ở cả hai chế độ. Không đưa các cỡ ở bảng trên vào `Receipt`.
 - Chữ lớn còn đổi bố cục: trang chủ mở đầu bằng sáu ô việc hay làm (`BigTasks`) và không hiện khối nhắc việc dựng trang web.
 
@@ -58,5 +59,7 @@ Component nằm ở `src/components/ui/`.
 - **Nối thông tin** trong một dòng bằng dấu phẩy, không dùng dấu chấm giữa.
 - **Xem:** `PageHead` có `back` và chip trạng thái → `Card`, `Section`.
 - **Thêm, sửa:** trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`) → các `FormSection` (tên nhóm bên trái, ô bên phải) → `FormBar` dính đáy với nút lưu.
+- **Ô nhập:** hai ô một hàng ở mọi bề rộng thì bọc bằng `field-pairs` để ô gõ thẳng hàng kể cả khi nhãn dài hay có lỗi. Chọn file thì dùng `FileInput`, báo sai loại hoặc quá nặng ngay lúc chọn.
+- **Số tiền trong câu:** `Money`, để chữ "đ" không rớt xuống dòng dưới.
 - **Quầy bán hàng:** trang duy nhất có khung riêng (`CounterBar`, không menu trái). Trái là danh sách dòng, phải là một thẻ gồm các `CounterPart` và chân thẻ có nút đỏ. Trên nền navy, đơn đang mở là ô trắng, các đơn khác là ô viền trắng.
 - **Huỷ, xoá, tắt:** `DangerZone`, luôn nằm cuối trang, nói rõ hậu quả trước nút.

@@ -70,7 +70,7 @@ test("nhập Excel: dòng sai thì chưa ghi, sửa xong nhập một lần, th�
   await expect(page.getByText("Không có gì thay đổi so với danh sách đang có.")).toBeVisible();
 });
 
-test("thêm tay: để trống mã và mô tả thì máy tự điền; mã đã phát sinh kho không đổi được đơn vị", async ({ page }, info) => {
+test("thêm tay: để trống mã và mô tả thì máy tự điền; mã đã nhập kho không đổi được đơn vị", async ({ page }, info) => {
   const name = `Tôn thử tay ${info.project.name}`;
   await page.goto("/san-pham/moi");
   await page.getByRole("button", { name: "Lưu sản phẩm" }).click();
@@ -95,5 +95,5 @@ test("thêm tay: để trống mã và mô tả thì máy tự điền; mã đã
   await page.goto(`/san-pham/${sku}`);
   await page.getByLabel("Đơn vị tính").selectOption("tấm");
   await page.getByRole("button", { name: "Lưu thay đổi" }).click();
-  await expect(page.getByText("Đã có đơn hoặc phát sinh kho nên không đổi được.")).toBeVisible();
+  await expect(page.getByText("Mặt hàng này đã bán hoặc đã nhập kho nên không đổi được.")).toBeVisible();
 });

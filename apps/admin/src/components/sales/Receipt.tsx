@@ -1,5 +1,6 @@
 // Phiếu bán hàng khổ A5: template duy nhất cho xem trước, in (window.print), ảnh PNG và PDF (Chromium chụp /phieu/[id]).
 // Chữ từ 16px (12pt). Khách lẻ không in phần nợ. Đơn huỷ có dấu ĐÃ HUỶ chéo.
+// Xem trên điện thoại hẹp thì receipt-lines ẩn các ô data-wide và hiện dòng data-narrow; bản in, PNG, PDF không đổi.
 import { docSoThanhChu } from "@thien-hien/shared";
 import { LogoMark } from "catalogue/LogoMark";
 import { formatNumber, formatPrice } from "@thien-hien/shared";
@@ -11,7 +12,7 @@ import { BRAND } from "@/lib/brand";
 const Row = ({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) => (
   <div className={strong ? "flex justify-between gap-4 font-bold" : "flex justify-between gap-4"}>
     <dt>{label}</dt>
-    <dd className="num-end">{value}</dd>
+    <dd className="num-end whitespace-nowrap">{value}</dd>
   </div>
 );
 
@@ -60,25 +61,30 @@ export function Receipt({ data }: { data: ReceiptData }) {
           </div>
         ) : null}
       </dl>
-      <table className="mt-3 w-full border-collapse">
+      <table className="receipt-lines mt-3 w-full border-collapse">
         <thead>
           <tr className="border-y border-ink text-left">
-            <th scope="col" className="py-1 pr-2 font-semibold">STT</th>
+            <th scope="col" data-wide className="py-1 pr-2 font-semibold">STT</th>
             <th scope="col" className="py-1 pr-2 font-semibold">Tên hàng</th>
-            <th scope="col" className="py-1 pr-2 font-semibold">ĐVT</th>
-            <th scope="col" className="num-end py-1 pr-2 font-semibold">SL</th>
-            <th scope="col" className="num-end py-1 pr-2 font-semibold">Đơn giá</th>
+            <th scope="col" data-wide className="py-1 pr-2 font-semibold">ĐVT</th>
+            <th scope="col" data-wide className="num-end py-1 pr-2 font-semibold">SL</th>
+            <th scope="col" data-wide className="num-end py-1 pr-2 font-semibold">Đơn giá</th>
             <th scope="col" className="num-end py-1 font-semibold">Thành tiền</th>
           </tr>
         </thead>
         <tbody>
           {order.lines.map((line) => (
             <tr key={line.line} className="border-b border-line align-top">
-              <td className="py-1 pr-2">{line.line}</td>
-              <td className="py-1 pr-2">{line.name}</td>
-              <td className="py-1 pr-2">{line.unit}</td>
-              <td className="num-end py-1 pr-2">{formatNumber(line.quantity)}</td>
-              <td className="num-end py-1 pr-2">{formatNumber(line.unitPrice)}</td>
+              <td data-wide className="py-1 pr-2">{line.line}</td>
+              <td className="py-1 pr-2">
+                {line.name}
+                <span data-narrow>
+                  {formatNumber(line.quantity)} {line.unit} × {formatNumber(line.unitPrice)}
+                </span>
+              </td>
+              <td data-wide className="py-1 pr-2">{line.unit}</td>
+              <td data-wide className="num-end py-1 pr-2">{formatNumber(line.quantity)}</td>
+              <td data-wide className="num-end py-1 pr-2">{formatNumber(line.unitPrice)}</td>
               <td className="num-end py-1">{formatNumber(line.amount)}</td>
             </tr>
           ))}
@@ -110,7 +116,9 @@ export function Receipt({ data }: { data: ReceiptData }) {
           {/* SVG do thư viện qrcode sinh từ chuỗi VietQR của chính máy chủ, không có dữ liệu người dùng gõ */}
           <div className="size-32 shrink-0" dangerouslySetInnerHTML={{ __html: qr.svg }} aria-label={`Mã VietQR chuyển khoản ${formatPrice(qr.amount)}`} role="img" />
           <div>
-            <p className="font-semibold">Quét mã để chuyển khoản {formatPrice(qr.amount)}</p>
+            <p className="font-semibold">
+              Quét mã để chuyển khoản <span className="whitespace-nowrap">{formatPrice(qr.amount)}</span>
+            </p>
             <p>
               {qr.bank} · {qr.account}
             </p>

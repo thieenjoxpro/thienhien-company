@@ -46,9 +46,9 @@ export function StockReceiptForm({ products, top, lastCosts, start }: Props) {
         </Alert>
       ) : null}
       <Section id="nhap-nguon" title="1. Hàng từ đâu" card>
-        <div className="grid grid-cols-2 gap-3 sm:flex">
+        <div className="flex flex-wrap gap-3">
           {SOURCES.map((s) => (
-            <ChoiceButton key={s} active={s === source} onClick={() => setSource(s)}>
+            <ChoiceButton key={s} active={s === source} onClick={() => setSource(s)} className="grow sm:grow-0">
               {SOURCE_LABEL[s]}
             </ChoiceButton>
           ))}
@@ -80,7 +80,7 @@ export function StockReceiptForm({ products, top, lastCosts, start }: Props) {
           </p>
         )}
       </Section>
-      <Section id="nhap-them" title={bought ? "4. Nơi nhập và ghi chú (không bắt buộc)" : "4. Ghi chú (không bắt buộc)"} card>
+      <Section id="nhap-them" title="4. Ghi thêm (không bắt buộc)" card>
         <div className="grid gap-6 md:grid-cols-2">
           {bought ? <TextField label="Nhập từ đâu" value={supplier} onChange={setSupplier} error={errors.supplier} autoComplete="off" /> : null}
           <TextField label="Ghi chú" value={note} onChange={setNote} error={errors.note} autoComplete="off" />

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectPageBasics } from "../../../catalogue/tests/e2e/checks";
 
-test("bán món chưa có trong danh sách: thêm nhanh, vào đơn, in phiếu, không lên web", { tag: "@chu-lon" }, async ({ page }, info) => {
+test("bán món chưa có trong danh sách: thêm nhanh, vào đơn, in phiếu, không lên trang khách", { tag: "@chu-lon" }, async ({ page }, info) => {
   const typed = `keo dán ron ${info.project.name}`;
   const name = `Keo dán ron ${info.project.name}`;
   await page.goto("/ban-hang");
@@ -42,14 +42,14 @@ test("bán món chưa có trong danh sách: thêm nhanh, vào đơn, in phiếu,
   await expect(page.getByRole("heading", { name: "Đã lưu đơn" })).toBeVisible();
   await expect(page.locator("[data-receipt]")).toContainText(name);
 
-  // Ở trang Sản phẩm: đang ẩn, muốn lên web phải bổ sung quy cách
+  // Ở trang Sản phẩm: đang ẩn, muốn lên trang khách phải bổ sung quy cách
   await page.goto("/san-pham?web=thieu-quy-cach");
   await page.getByRole("link", { name: `Bổ sung thông tin: ${name}` }).click();
-  await expect(page.getByText(/^Hàng thêm nhanh lúc bán, đang ẩn khỏi trang web\./)).toBeVisible();
-  await expect(page.getByLabel("Hiện trên trang web")).not.toBeChecked();
+  await expect(page.getByText(/^Hàng thêm nhanh lúc bán, đang ẩn khỏi trang khách\./)).toBeVisible();
+  await expect(page.getByLabel("Hiện trên trang khách")).not.toBeChecked();
   await expectPageBasics(page);
   await page.screenshot({ path: `test-results/review/hang-moi-san-pham-${info.project.name}.png` });
-  await page.getByLabel("Hiện trên trang web").check();
+  await page.getByLabel("Hiện trên trang khách").check();
   await page.getByRole("button", { name: "Lưu thay đổi" }).click();
-  await expect(page.getByText("Hiện trên trang web thì cần ít nhất kích thước hoặc độ dày.")).toBeVisible();
+  await expect(page.getByText("Hiện trên trang khách thì cần ít nhất kích thước hoặc độ dày.")).toBeVisible();
 });

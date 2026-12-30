@@ -17,7 +17,7 @@ interface Props {
 export function LedgerTable({ customerId, rows, from }: Props) {
   if (!rows.length) return <Empty icon="wallet">Sổ nợ còn trống.</Empty>;
   return (
-    <List head={["Diễn giải", "Phát sinh", "Số dư"]}>
+    <List head={["Việc", "Mua thêm hoặc trả", "Còn nợ"]}>
       {rows.map((r, i) => (
         <Row
           key={i}

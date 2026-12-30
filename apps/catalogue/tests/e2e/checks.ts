@@ -14,7 +14,8 @@ export async function expectPageBasics(page: Page) {
   const serious = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`)).toEqual([]);
 
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // So với khổ màn hình thật: trên điện thoại Chromium tự nới innerWidth theo phần tràn nên so với nó thì không bao giờ thấy tràn
+  const overflow = (await page.evaluate(() => document.documentElement.scrollWidth)) - (page.viewportSize()?.width ?? 0);
   expect(overflow, "trang cuộn ngang").toBeLessThanOrEqual(0);
 
   const small = await page.$$eval("a, button, input, select, textarea, [role='button']", (elements) =>

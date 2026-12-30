@@ -34,7 +34,7 @@ test("kho: phiếu xưởng làm ra nhiều mặt hàng, đếm lại, đặt m�
   await shot(page, info, "nhap-kho");
   await page.getByRole("button", { name: "Lưu phiếu nhập kho" }).click();
   await expect(page.getByRole("heading", { name: "Đã nhập kho" })).toBeVisible();
-  await expect(page.getByText(/· Xưởng làm ra/)).toBeVisible();
+  await expect(page.getByText(/^Xưởng làm ra, /)).toBeVisible();
   await expect(page.getByRole("table")).not.toContainText("Giá nhập"); // hàng tự làm không có tiền hàng
   await shot(page, info, "phieu-xuong-lam-ra");
 
@@ -114,7 +114,7 @@ test("khách: hồ sơ có nợ cũ, lỗi cạnh ô, thu nợ, ghi hẹn; công
     await form.getByLabel("Loại khách").selectOption(kind);
     await form.getByRole("button", { name: "Lưu khách" }).click();
     await expect(page.getByText("Đã lưu khách.")).toBeVisible();
-    await expect(page.getByText(kind === "le" ? /^Khách lẻ · / : /^Khách sỉ · /)).toBeVisible();
+    await expect(page.getByText(kind === "le" ? /^Khách lẻ, / : /^Khách sỉ, /)).toBeVisible();
   }
   await page.getByRole("button", { name: "Copy tin nhắc nợ" }).click();
   await expect(page.getByText(/xin gửi công nợ tới hôm nay: 3\.500\.000 đ/)).toBeVisible();
@@ -233,7 +233,7 @@ test("sản phẩm: lọc, ẩn khỏi trang khách, đưa lên lại; hàng ẩ
   await expect(page.getByRole("button", { name: "Đưa lên trang khách: Bản lề cối 16 ly" })).toHaveCount(0);
 
   await page.goto("/san-pham/TH-BL03");
-  await expect(page.getByLabel("Hiện trên trang web")).toBeChecked();
+  await expect(page.getByLabel("Hiện trên trang khách")).toBeChecked();
   await expect(page.getByRole("link", { name: "Xem trên trang khách" })).toHaveAttribute("href", "http://localhost:4310/san-pham/ban-le-coi-16-ly");
   await expect(page.getByText(/không xoá được/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Xoá sản phẩm" })).toHaveCount(0);

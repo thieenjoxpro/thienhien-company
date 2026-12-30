@@ -22,8 +22,8 @@ export function QuyCachFields({ values, errors, materials, finishes }: Props) {
   const id = useId();
   const field = (name: string) => ({ name, defaultValue: values[name] ?? "", error: errors[name], autoComplete: "off" });
   return (
-    <FormSection title="Quy cách" note="Hàng tròn ghi đường kính, hàng tấm ghi khổ ngang. Bảng thông số, bộ lọc và dòng ngắn trên thẻ tự lấy từ đây.">
-      <div className="grid grid-cols-2 gap-6">
+    <FormSection title="Quy cách" note="Hàng tròn ghi đường kính, hàng tấm ghi khổ ngang. Bảng thông số và bộ lọc trên trang khách tự lấy từ đây.">
+      <div className="field-pairs gap-x-4 sm:gap-x-6">
         {SIZES.map(({ name, label }) => (
           <Input key={name} label={label} inputMode="decimal" {...field(name)} />
         ))}

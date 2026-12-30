@@ -68,7 +68,7 @@ export function NewProductForm({ initialName, onSaved, onUse, onCancel }: Props)
         <h2 id="hang-moi" className="text-sale-lg font-semibold">
           Hàng mới
         </h2>
-        <p className="text-meta text-ink-muted">Máy tự cấp mã. Hàng chỉ dùng để bán ở xưởng, không hiện trên trang web.</p>
+        <p className="text-meta text-ink-muted">Máy tự cấp mã. Hàng chỉ dùng để bán ở xưởng, không hiện trên trang khách.</p>
       </div>
       <div className="flex flex-wrap items-start gap-4">
         <TextField label="Tên hàng" name="ten-hang" value={name} onChange={edit("name", setName)} error={errors.name} autoComplete="off" className="grow basis-64" />
@@ -76,7 +76,7 @@ export function NewProductForm({ initialName, onSaved, onUse, onCancel }: Props)
       </div>
       {existing ? (
         <div className="sm:w-80">
-          <PickButton title={`Dùng ${existing.name}`} note={[existing.sku, existing.price ? formatPrice(existing.price) : "Chưa có giá"].join(" · ")} onClick={() => onUse(existing)} />
+          <PickButton title={`Dùng ${existing.name}`} note={[existing.sku, existing.price ? formatPrice(existing.price) : "chưa có giá"].join(", ")} onClick={() => onUse(existing)} />
         </div>
       ) : null}
       <div role="radiogroup" aria-label="Đơn vị tính">

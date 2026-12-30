@@ -14,7 +14,7 @@ export const ACTIONS = {
   "kho.nhap": "Nhập kho",
   "kho.huy-nhap": "Huỷ phiếu nhập",
   "kho.dem": "Đếm lại kho",
-  "kho.dau-ky": "Nhập tồn đầu kỳ từ Excel",
+  "kho.dau-ky": "Ghi số hàng đang có từ Excel",
   "hoa-don.luu": "Ghi hoá đơn",
   "hoa-don.bo": "Bỏ hoá đơn ghi nhầm",
   "chi.luu": "Ghi khoản chi",

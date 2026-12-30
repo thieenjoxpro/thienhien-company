@@ -44,7 +44,7 @@ describe("productFromForm", () => {
     expect(result.data.filters).not.toHaveProperty("finish");
   });
 
-  it("ô Hiện trên trang web: tích thì hiện, bỏ tích thì ẩn", () => {
+  it("ô Hiện trên trang khách: tích thì hiện, bỏ tích thì ẩn", () => {
     expect(productFromForm({ ...valid, showOnWeb: "on" }, ctx)).toMatchObject({ ok: true, data: { showOnWeb: true } });
     expect(productFromForm(valid, ctx)).toMatchObject({ ok: true, data: { showOnWeb: false } });
   });
@@ -118,6 +118,8 @@ describe("danh mục, chính sách, thông tin xưởng", () => {
     // tài khoản nhận tiền cho VietQR trên phiếu bán hàng
     expect(siteFromForm({ bankBin: "970436", bankAccount: "0123456789", bankAccountName: "NGUYEN VAN A" }, current)).toMatchObject({ ok: true, data: { bankBin: "970436", bankAccount: "0123456789" } });
     expect(siteFromForm({ bankBin: "97043" }, current)).toMatchObject({ ok: false, errors: { bankBin: expect.any(String) } });
+    expect(siteFromForm({ bank: "", bankBin: "" }, current)).toMatchObject({ ok: true, data: { bankBin: null } });
+    expect(siteFromForm({ bank: "khac", bankBin: "" }, current)).toMatchObject({ ok: false, errors: { bankBin: expect.any(String) } }); // chọn Ngân hàng khác mà quên gõ mã
   });
 
   it("thông tin xưởng: bản đồ nhúng nhận cả thẻ iframe (lấy src), từ chối link không phải Google Maps embed", () => {

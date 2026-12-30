@@ -1,12 +1,13 @@
 "use client";
 
-import { formatPrice } from "@thien-hien/shared";
 import { useState } from "react";
 import { cn } from "catalogue/cn";
 import { addPaymentAction } from "@/actions/sales-admin";
+import { DebtLine } from "@/components/crm/DebtLine";
 import { Button } from "@/components/ui/Button";
 import { ChoiceButton, ChoiceRadio } from "@/components/ui/Choice";
 import { GroupError } from "@/components/ui/Field";
+import { Money } from "@/components/ui/Money";
 import { useFormAction } from "@/components/ui/use-form-action";
 import { moneyText, parseMoney } from "@/lib/sales/money";
 import { PAY_METHOD } from "@/lib/sales/order";
@@ -19,7 +20,7 @@ function AfterPaying({ debt, amount }: { debt: number; amount: number }) {
   return (
     <p aria-live="polite" className={cn("text-sale-lg font-bold tabular-nums", left > 0 ? "text-danger" : left < 0 ? "text-brand-navy" : "text-success")}>
       {left > 0 ? "Trả xong còn nợ " : left < 0 ? "Trả dư " : "Trả xong là hết nợ."}
-      {left ? <span className="whitespace-nowrap">{formatPrice(Math.abs(left))}</span> : null}
+      {left ? <Money value={Math.abs(left)} /> : null}
     </p>
   );
 }
@@ -36,21 +37,11 @@ export function PaymentForm({ customerId, name, debt, from }: { customerId: numb
       <input type="hidden" name="tu" value={from ?? ""} />
       <p>
         <span className="block font-semibold wrap-anywhere">{name}</span>
-        {debt > 0 ? (
-          <>
-            còn nợ <span className="text-sale-lg font-bold whitespace-nowrap text-danger tabular-nums">{formatPrice(debt)}</span>
-          </>
-        ) : debt < 0 ? (
-          <>
-            đang trả dư <span className="font-bold whitespace-nowrap tabular-nums">{formatPrice(-debt)}</span>
-          </>
-        ) : (
-          "không nợ"
-        )}
+        <DebtLine debt={debt} />
       </p>
       <MoneyInput label="Khách trả nợ" name="amount" value={amount} onChange={setAmount} error={state?.errors.amount}>
         {debt > 0 ? (
-          <ChoiceButton active={typed === debt} onClick={() => setAmount(moneyText(debt))}>
+          <ChoiceButton active={typed === debt} size="sm" onClick={() => setAmount(moneyText(debt))}>
             Trả hết
           </ChoiceButton>
         ) : null}
@@ -58,9 +49,9 @@ export function PaymentForm({ customerId, name, debt, from }: { customerId: numb
       {typed > 0 ? <AfterPaying debt={debt} amount={typed} /> : null}
       <fieldset>
         <legend className="mb-2 text-meta font-semibold">Khách trả bằng</legend>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-wrap gap-3">
           {Object.entries(PAY_METHOD).map(([key, label]) => (
-            <ChoiceRadio key={key} name="method" value={key} defaultChecked={key === (state?.values.method ?? "tien-mat")}>
+            <ChoiceRadio key={key} name="method" value={key} defaultChecked={key === (state?.values.method ?? "tien-mat")} className="grow">
               {label}
             </ChoiceRadio>
           ))}

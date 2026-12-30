@@ -52,7 +52,7 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
   const product = result.data;
   const before = products.find((p) => p.sku === originalSku);
   if (before && (product.sku !== before.sku || product.unit !== before.unit) && (await locked(before.sku))) {
-    return failed({ [product.sku === before.sku ? "unit" : "sku"]: "Đã có đơn hoặc phát sinh kho nên không đổi được." }, values);
+    return failed({ [product.sku === before.sku ? "unit" : "sku"]: "Mặt hàng này đã bán hoặc đã nhập kho nên không đổi được." }, values);
   }
   for (const [i, image] of (before?.images ?? []).entries()) {
     const renamed = product.images[i];
@@ -68,7 +68,7 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
   const { sku, name } = last.result.data;
   if (before) await syncShowcase(before.sku, sku);
   await logAction("san-pham.luu", { target: sku, detail: `${before ? "Sửa" : "Hàng mới"}: ${name}` });
-  done(`/san-pham/${sku}?luu=1`);
+  done(`/san-pham/${sku}?${before ? "luu" : "hang-moi"}=1`);
   return null;
 }
 

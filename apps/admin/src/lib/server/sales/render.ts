@@ -65,7 +65,8 @@ export async function renderReceipt(orderId: number, kind: "pdf" | "png"): Promi
     try {
       const page = await context.newPage();
       page.setDefaultTimeout(TIMEOUT_MS);
-      const response = await page.goto(`${origin()}/phieu/${orderId}`, { waitUntil: "networkidle", timeout: TIMEOUT_MS });
+      // "load" đã đủ: phiếu dựng sẵn ở máy chủ, logo và mã QR là SVG nằm trong trang, chỉ còn phông chờ riêng ngay dưới
+      const response = await page.goto(`${origin()}/phieu/${orderId}`, { waitUntil: "load", timeout: TIMEOUT_MS });
       if (!response?.ok()) throw new Error(`Trang phiếu trả ${response?.status() ?? "không phản hồi"}`);
       await page.evaluate(() => document.fonts.ready);
       if (kind === "pdf") return await page.pdf({ preferCSSPageSize: true, printBackground: true });

@@ -39,7 +39,7 @@ export function zodErrors(error: z.ZodError, messages: Record<string, string>): 
   const errors: FieldErrors = {};
   for (const issue of error.issues) {
     const field = String(issue.path[0] ?? "form");
-    errors[field] ??= messages[field] ?? "Giá trị chưa hợp lệ.";
+    errors[field] ??= messages[field] ?? "Ô này ghi chưa đúng, xem lại rồi bấm lưu.";
   }
   return errors;
 }

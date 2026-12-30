@@ -5,7 +5,7 @@ import { dataFileExists } from "@/lib/admin/files";
 import { loadCategories, loadProducts, loadSite } from "@/lib/admin/repo";
 import { serverMode } from "catalogue/server/mode";
 
-/** Tình trạng trang web công khai: bao nhiêu mẫu đang hiện, còn thiếu gì. Chạy được cả khi chưa có database. */
+/** Tình trạng trang khách: bao nhiêu mẫu đang hiện, còn thiếu gì. Chạy được cả khi chưa có database. */
 export async function WebsiteStatus() {
   const [products, categories, site] = await Promise.all([loadProducts(), loadCategories(), loadSite()]);
   const live = products.filter((p) => p.showOnWeb && p.images.length > 0).length;
@@ -18,7 +18,7 @@ export async function WebsiteStatus() {
     !(site.bankBin && site.bankAccount) && "Chưa có tài khoản ngân hàng nên phiếu chưa in mã chuyển khoản (Thông tin xưởng).",
   ].filter((item): item is string => Boolean(item));
   return (
-    <Section id="trang-web" title="Trang web" card>
+    <Section id="trang-web" title="Trang khách" card>
       <p>
         Đang hiện{" "}
         <Link href="/san-pham?web=hien" className="font-semibold underline underline-offset-4">

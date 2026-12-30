@@ -7,8 +7,10 @@ import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
 import { Card, DangerZone } from "@/components/ui/Card";
+import { Money } from "@/components/ui/Money";
 import { PageHead } from "@/components/ui/PageHead";
 import { Alert } from "@/components/ui/Status";
+import { cn } from "catalogue/cn";
 import { formatNumber, formatPrice } from "@thien-hien/shared";
 import { dateTimeVN } from "@/lib/sales/dates";
 import { SOURCE_LABEL, stockReceiptCode } from "@/lib/sales/stock-receipt";
@@ -27,16 +29,17 @@ export default async function StockReceiptPage({ params, searchParams }: Props) 
   if (!receipt) notFound();
   const code = stockReceiptCode(receipt.id);
   const bought = receipt.source === "mua-ve"; // hàng xưởng làm ra không có giá nhập
+  const wide = bought && "hidden sm:table-cell"; // điện thoại: số lượng và giá nhập xuống dưới tên hàng như phiếu bán
   const { moi, lai } = await searchParams;
   const fresh = moi !== undefined;
-  const about = [code, dateTimeVN(receipt.createdAt), `${SOURCE_LABEL[receipt.source]}${receipt.supplier ? ` từ ${receipt.supplier}` : ""}`, receipt.createdBy && `người ghi: ${receipt.createdBy}`].filter(Boolean).join(" · ");
+  const about = [`${SOURCE_LABEL[receipt.source]}${receipt.supplier ? ` từ ${receipt.supplier}` : ""}`, dateTimeVN(receipt.createdAt), receipt.createdBy && `người ghi: ${receipt.createdBy}`].filter(Boolean).join(", ");
   return (
     <>
       <PageHead
         title={fresh ? "Đã nhập kho" : `Phiếu nhập ${code}`}
         back={{ href: "/kho/phieu-nhap", label: "Phiếu nhập kho" }}
         meta={about}
-        notice={fresh ? (lai ? `Phiếu này đã lưu từ ${dateTimeVN(receipt.createdAt)}, lần bấm vừa rồi không cộng thêm vào kho.` : `Đã lưu phiếu ${code}, số tồn đã cộng thêm.`) : null}
+        notice={fresh ? (lai ? `Phiếu ${code} đã lưu từ ${dateTimeVN(receipt.createdAt)}, lần bấm vừa rồi không cộng thêm vào kho.` : `Đã lưu phiếu ${code}, số tồn đã cộng thêm.`) : null}
       >
         <Button variant="primary" icon="plus" asChild>
           <Link href="/kho/nhap">Nhập phiếu khác</Link>
@@ -52,7 +55,7 @@ export default async function StockReceiptPage({ params, searchParams }: Props) 
           <thead>
             <tr className="border-b border-line text-left text-ink-muted">
               <th scope="col" className="pr-3 pb-3 font-semibold">Mặt hàng</th>
-              <th scope="col" className="num-end pr-3 pb-3 font-semibold">Số lượng</th>
+              <th scope="col" className={cn("num-end pb-3 font-semibold sm:pr-3", wide)}>Số lượng</th>
               {bought ? <th scope="col" className="num-end hidden pr-3 pb-3 font-semibold sm:table-cell">Giá nhập</th> : null}
               {bought ? <th scope="col" className="num-end pb-3 font-semibold">Thành tiền</th> : null}
             </tr>
@@ -65,13 +68,25 @@ export default async function StockReceiptPage({ params, searchParams }: Props) 
                     {l.name}
                   </Link>
                   <span className="block text-ink-muted">{l.sku}</span>
-                  {bought ? <span className="block text-ink-muted sm:hidden">{l.unitCost ? `Giá ${formatPrice(l.unitCost)}` : "Không ghi giá"}</span> : null}
+                  {bought ? (
+                    <span className="block text-ink-muted sm:hidden">
+                      {formatNumber(l.quantity)} {l.unit}
+                      {l.unitCost ? (
+                        <>
+                          {" "}
+                          × <Money value={l.unitCost} />
+                        </>
+                      ) : (
+                        ", không ghi giá"
+                      )}
+                    </span>
+                  ) : null}
                 </td>
-                <td className="num-end py-3 pr-3">
+                <td className={cn("num-end py-3 whitespace-nowrap sm:pr-3", wide)}>
                   {formatNumber(l.quantity)} {l.unit}
                 </td>
-                {bought ? <td className="num-end hidden py-3 pr-3 sm:table-cell">{l.unitCost ? formatPrice(l.unitCost) : "Không ghi"}</td> : null}
-                {bought ? <td className="num-end py-3 font-semibold">{l.unitCost ? formatPrice(l.amount) : ""}</td> : null}
+                {bought ? <td className="num-end hidden py-3 pr-3 whitespace-nowrap sm:table-cell">{l.unitCost ? formatPrice(l.unitCost) : "Không ghi"}</td> : null}
+                {bought ? <td className="num-end py-3 font-semibold whitespace-nowrap">{l.unitCost ? formatPrice(l.amount) : ""}</td> : null}
               </tr>
             ))}
           </tbody>
@@ -79,7 +94,7 @@ export default async function StockReceiptPage({ params, searchParams }: Props) 
         {bought ? (
           <p className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-line pt-4 text-heading tabular-nums">
             <span>Tiền hàng</span>
-            <span>{formatPrice(receipt.total)}</span>
+            <Money value={receipt.total} />
           </p>
         ) : null}
         {receipt.note ? <p className="border-t border-line pt-4">Ghi chú: {receipt.note}</p> : null}

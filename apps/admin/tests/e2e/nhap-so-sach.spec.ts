@@ -71,14 +71,15 @@ test("tồn đầu kỳ: file điền sẵn mặt hàng chưa có trong sổ kho
       if (row.getCell(2).value === name) row.getCell(4).value = value;
     });
   await page.goto("/kho");
-  await page.getByRole("link", { name: "Nhập tồn đầu kỳ" }).click();
+  await page.getByRole("link", { name: "Ghi số hàng đang có" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ghi số hàng đang có" })).toBeVisible();
   await fillAndCheck(page, "Tải file để điền", count("nhiều"));
   await expect(page.getByRole("region", { name: /^Dòng cần sửa/ })).toContainText('Tồn đầu kỳ: Không hiểu "nhiều"');
   await fillAndCheck(page, "Tải file để điền", count(320.5));
   await expect(page.getByRole("region", { name: /^Sẽ ghi vào sổ kho/ })).toContainText("Tồn đầu kỳ 320,5 mét");
   await shot(page, info, "ton-dau-ky");
   await page.getByRole("button", { name: "Nhập 1 mặt hàng" }).click();
-  await expect(page.getByText("Đã ghi tồn đầu kỳ cho 1 mặt hàng.")).toBeVisible();
+  await expect(page.getByText("Đã ghi số hàng đang có cho 1 mặt hàng.")).toBeVisible();
   await shot(page, info, "kho-sau-ton-dau-ky");
   const row = page.getByRole("listitem").filter({ hasText: name });
   await expect(row).toContainText("320,5 mét");

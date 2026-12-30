@@ -3,8 +3,8 @@ import { removeInvoiceAction, wantInvoiceAction } from "@/actions/invoices";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { Button } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Card";
+import { Money } from "@/components/ui/Money";
 import { Alert } from "@/components/ui/Status";
-import { formatPrice } from "@thien-hien/shared";
 import { dateVN, todayVN } from "@/lib/sales/dates";
 import type { Invoice } from "@/lib/server/sales/invoices";
 import type { OrderDetail } from "@/lib/server/sales/orders";
@@ -40,7 +40,7 @@ export function InvoiceBox({ order, invoice }: { order: OrderDetail; invoice: In
       {invoice ? (
         <>
           <Alert tone="success">
-            Đã xuất hoá đơn số {invoice.number} ngày {dateVN(invoice.issuedOn)}, {formatPrice(invoice.amount)}.
+            Đã xuất hoá đơn số {invoice.number} ngày {dateVN(invoice.issuedOn)}, <Money value={invoice.amount} />.
           </Alert>
           {order.cancelledAt ? <Alert tone="danger">Đơn đã huỷ: nhớ huỷ hoặc điều chỉnh hoá đơn ở nơi phát hành.</Alert> : null}
           <div className="action-row">

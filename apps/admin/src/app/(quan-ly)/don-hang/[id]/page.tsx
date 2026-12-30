@@ -47,7 +47,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         title={fresh ? "Đã lưu đơn" : `Đơn ${code}`}
         back={{ href: "/don-hang", label: "Đơn hàng" }}
         chip={<OrderChip total={order.total} paid={order.paid} cancelled={cancelled} />}
-        meta={`${order.customer.name} · ${dateTimeVN(order.createdAt)}`}
+        meta={`${order.customer.name}, ${dateTimeVN(order.createdAt)}`}
         notice={
           received && !received.cancelledAt ? (
             <p>
@@ -74,11 +74,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </Alert>
       ) : null}
       {short.length ? <StockPrompt orderId={order.id} lines={short} /> : null}
-      <div className="grid gap-6 lg:grid-cols-3 lg:items-start lg:gap-8 print:block">
-        <div className="lg:order-2 print:hidden">
+      <div className="grid gap-6 xl:grid-cols-3 xl:items-start xl:gap-8 print:block">
+        <div className="xl:order-2 print:hidden">
           <ReceiptActions orderId={order.id} customerId={order.customer.id} fileName={receiptFileName(order, "pdf").replace(/\.pdf$/, "")} />
         </div>
-        <div className="min-w-0 rounded-card bg-ground py-4 lift-card lg:col-span-2 print:py-0">
+        <div className="min-w-0 rounded-card bg-ground py-4 lift-card xl:col-span-2 print:py-0">
           <Receipt data={data} />
         </div>
       </div>

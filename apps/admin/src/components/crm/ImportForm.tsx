@@ -33,7 +33,7 @@ function Group({ status, title, rows }: { status: PlanRow["status"]; title: stri
             meta={
               <>
                 <span className="block tabular-nums">
-                  Dòng {row.line} trong Excel{row.code ? ` · ${row.code}` : ""}
+                  Dòng {row.line} trong Excel{row.code ? `, ${row.code}` : ""}
                 </span>
                 {[...row.errors, ...row.details].map((text) => (
                   <span key={text} className={cn("block tabular-nums", row.errors.length > 0 ? "font-semibold text-danger" : "text-ink")}>

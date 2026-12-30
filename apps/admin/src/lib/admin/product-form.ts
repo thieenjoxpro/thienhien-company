@@ -93,7 +93,7 @@ export function productFromForm(values: Values, { products, categories, original
   const measuredBy = ["Kích thước", "Độ dày"];
   if (q.extra.some((row) => !row.label || !row.value)) errors.specs = "Mỗi dòng thông số cần cả tên và giá trị.";
   // Hàng chỉ bán ở xưởng (thêm nhanh ở màn bán hàng) được để trống quy cách tới khi muốn đưa lên web
-  if (values.showOnWeb === "on" && !hasMeasure(specs) && !Object.keys(errors).length) errors.thicknessMm = "Hiện trên trang web thì cần ít nhất kích thước hoặc độ dày.";
+  if (values.showOnWeb === "on" && !hasMeasure(specs) && !Object.keys(errors).length) errors.thicknessMm = "Hiện trên trang khách thì cần ít nhất kích thước hoặc độ dày.";
   // Quy cách không đổi thì giữ nguyên dòng thông số chính đang hiện trên web
   const same = existing && measuredBy.every((label) => value(existing.specs, label) === value(specs, label));
 
