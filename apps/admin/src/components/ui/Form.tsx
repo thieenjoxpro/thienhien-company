@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "./Button";
 import { Card } from "./Card";
+import type { FormState } from "@/lib/admin/form";
 
 /** Một nhóm ô của form: tên nhóm và lời giải thích bên trái, các ô trong thẻ bên phải; điện thoại thì xếp dọc. */
 export function FormSection({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
@@ -26,12 +27,12 @@ interface FormBarProps {
   pending: boolean;
   /** Bấm Bỏ qua thì về trang này, không lưu. */
   back: string;
-  /** Lần gửi vừa rồi có ô sai: nhắc ngay trên thanh và đưa tới ô sai đầu tiên. */
-  failed?: boolean;
+  /** Trạng thái form sau lần gửi lỗi: nhắc ngay trên thanh và đưa tới ô sai đầu tiên. */
+  failed?: FormState;
 }
 
 /** Thanh lưu dính đáy: form dài tới đâu cũng thấy nút lưu. */
-export function FormBar({ label, pending, back, failed = false }: FormBarProps) {
+export function FormBar({ label, pending, back, failed = null }: FormBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   // form gắn key theo lần gửi nên thanh này được dựng lại sau mỗi lần báo lỗi
   useEffect(() => {
@@ -41,7 +42,7 @@ export function FormBar({ label, pending, back, failed = false }: FormBarProps) 
     <div ref={bar} className="bar-save -mx-4 flex flex-col gap-3 bg-ground px-4 py-3 lift-footer lg:mx-0 lg:flex-row lg:items-center lg:justify-end lg:rounded-card lg:px-6">
       {failed ? (
         <p role="alert" className="font-semibold text-danger lg:mr-auto">
-          Chưa lưu: sửa các ô báo đỏ rồi bấm lưu lại.
+          {failed.errors.form ?? "Chưa lưu: sửa các ô báo đỏ rồi bấm lưu lại."}
         </p>
       ) : null}
       <div className="action-row">

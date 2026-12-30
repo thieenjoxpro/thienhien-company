@@ -4,6 +4,8 @@ import type { PayMethod } from "@/lib/sales/order";
 import { getDb } from "../db";
 import { iso, LIVE_PAYMENTS, vnMidnight } from "./sql";
 
+const DAY = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`;
+
 interface DayPayment {
   id: number;
   at: string;
@@ -28,6 +30,29 @@ export async function dayPayments(day: string): Promise<DayPayment[]> {
   return rows.map((r) => ({ ...r, at: iso(r.at) ?? "" }));
 }
 
+export interface CancelledOrder {
+  orderId: number;
+  customer: string;
+  amount: number;
+  method: PayMethod | null;
+  /** Ngày bán, yyyy-mm-dd. */
+  soldOn: string;
+}
+
+/**
+ * Đơn của những ngày trước, đã ghi thu tiền, bị huỷ trong ngày này: khoản thu biến khỏi ngày cũ nên két hôm nay có thể
+ * lệch. Chỉ để nhắc, vì máy không biết đã trả lại tiền thật hay đơn đó ghi nhầm. Bán và huỷ cùng ngày thì không lệch.
+ */
+export async function cancelledPaid(day: string): Promise<CancelledOrder[]> {
+  return (await getDb()).query<CancelledOrder & Record<string, unknown>>(
+    `SELECT o.id AS "orderId", c.name AS customer, p.amount::float8 AS amount, p.method, ${DAY("o.created_at")} AS "soldOn"
+     FROM orders o JOIN payments p ON p.order_id = o.id JOIN customers c ON c.id = o.customer_id
+     WHERE o.cancelled_at >= ${vnMidnight("$1")} AND o.cancelled_at < ${vnMidnight("($1::date + 1)")} AND o.created_at < ${vnMidnight("$1")}
+     ORDER BY o.cancelled_at DESC, o.id DESC`,
+    [day],
+  );
+}
+
 export interface DayTotal {
   /** yyyy-mm-dd */
   day: string;
@@ -39,8 +64,6 @@ export interface DayTotal {
   unknown: number;
   spent: number;
 }
-
-const DAY = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`;
 
 /** Cộng theo từng ngày từ `from` tới trước `to`; chỉ những ngày có bán, thu hoặc chi, ngày cũ trước. */
 export async function dailyTotals(from: string, to: string): Promise<DayTotal[]> {

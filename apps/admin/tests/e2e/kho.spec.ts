@@ -7,7 +7,8 @@ test("phiếu mua về: chọn hàng, nhập số lẻ và giá, lưu cộng t�
 
   // chưa chọn hàng mà bấm lưu: báo ngay, không gửi
   await page.getByRole("button", { name: "Lưu phiếu nhập kho" }).click();
-  await expect(page.getByText("Chọn ít nhất một mặt hàng để nhập.")).toBeVisible();
+  await expect(page.getByText("Chọn ít nhất một mặt hàng để nhập.")).toBeInViewport();
+  await expect(page.getByText(/^Chưa lưu: sửa các ô báo đỏ/)).toBeVisible();
 
   const tile = page.getByRole("list", { name: "Mặt hàng hay bán" }).getByRole("button").first();
   const name = (await tile.locator("span").first().textContent()) ?? "";

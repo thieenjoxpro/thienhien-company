@@ -5,7 +5,7 @@ import { dateTimeVN } from "@/lib/sales/dates";
 import { receiptCode } from "@/lib/sales/order";
 import type { OrderRow } from "@/lib/server/sales/order-list";
 
-/** Trạng thái tiền của một đơn: đã huỷ, còn nợ, hay trả đủ. */
+/** Trạng thái tiền của một đơn lúc bán: đã huỷ, mua thiếu, hay trả đủ. Tiền trả nợ sau này trừ vào nợ chung, không trừ vào từng đơn. */
 export function OrderChip({ total, paid, cancelled }: Pick<OrderRow, "total" | "paid" | "cancelled">) {
   if (cancelled)
     return (
@@ -13,7 +13,7 @@ export function OrderChip({ total, paid, cancelled }: Pick<OrderRow, "total" | "
         Đã huỷ
       </Chip>
     );
-  return total > paid ? <Chip tone="warning">Nợ {formatPrice(total - paid)}</Chip> : <Chip tone="success">Trả đủ</Chip>;
+  return total > paid ? <Chip tone="warning">Mua thiếu {formatPrice(total - paid)}</Chip> : <Chip tone="success">Trả đủ</Chip>;
 }
 
 /** Các dòng đơn: dùng ở danh sách đơn, Tổng quan và trang khách (ẩn tên vì đang ở trang của khách đó). */

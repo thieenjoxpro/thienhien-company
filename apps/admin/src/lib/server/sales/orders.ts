@@ -1,70 +1,8 @@
-// Lưu, đọc, huỷ đơn. Tiền là số nguyên đồng; nợ cũ của đơn tính theo created_at < created_at của đơn.
-import type { Product } from "catalogue/schema";
-import { orderTotals, validateOrder, type OrderErrors, type OrderInput, type PayMethod } from "@/lib/sales/order";
+// Đọc, huỷ đơn; lưu đơn ở order-save.ts. Tiền là số nguyên đồng; nợ cũ của đơn tính theo created_at < created_at của đơn.
+import type { PayMethod } from "@/lib/sales/order";
 import { getDb } from "../db";
 import { debtOf, getCustomer, type Customer } from "./customers";
 import { iso } from "./sql";
-import { stockMap } from "./stock";
-import { addMove } from "./stock-moves";
-
-export type CreateResult = { ok: true; id: number; warnings: string[] } | { ok: false; errors: OrderErrors };
-
-/**
- * Lưu đơn trong một transaction: đơn, các dòng, trừ tồn, khoản trả ngay (cùng created_at với đơn).
- * Tổng tiền máy chủ tự tính; tên, đơn vị lấy từ catalogue. Bán vượt tồn vẫn lưu, trả cảnh báo.
- */
-export async function createOrder(input: OrderInput, products: Product[], user: string | null, now = new Date()): Promise<CreateResult> {
-  const errors = validateOrder(input);
-  const bySku = new Map(products.map((p) => [p.sku, p]));
-  const lines = input.lines.flatMap((line, i) => {
-    const product = bySku.get(line.sku);
-    if (!product) errors[`line-${i}-quantity`] ??= "Mặt hàng này không còn trong danh sách.";
-    return product ? [{ ...line, product }] : [];
-  });
-  const db = await getDb();
-  const customer = input.customerId ? await getCustomer(input.customerId) : null;
-  if (input.customerId && !customer) errors.customer = "Không tìm thấy khách này.";
-  if (customer?.walkIn) Object.assign(errors, { ...validateOrder(input, true), ...errors });
-  if (!customer || Object.keys(errors).length) return { ok: false, errors };
-
-  const { subtotal, total } = orderTotals(input.lines, input.discount, input.paid);
-  const createdAt = now.toISOString();
-  const stock = await stockMap();
-  const warnings = lines.flatMap((line) => {
-    const have = stock[line.sku] ?? 0;
-    return line.quantity > have ? [`${line.product.name}: bán ${line.quantity}, kho chỉ còn ${have}.`] : [];
-  });
-
-  const id = await db.transaction(async (tx) => {
-    const [order] = await tx.query<{ id: number }>(
-      `INSERT INTO orders (customer_id, created_at, subtotal, discount, total, paid, note, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-      [customer.id, createdAt, subtotal, input.discount, total, input.paid, input.note?.trim() || null, user],
-    );
-    if (!order) throw new Error("Không tạo được đơn");
-    const orderId = order.id;
-    for (const [i, { product, ...line }] of lines.entries()) {
-      await tx.query(
-        "INSERT INTO order_items (order_id, line, sku, name, unit, quantity, unit_price, amount) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-        [orderId, i + 1, line.sku, product.name, product.unit, line.quantity, line.unitPrice, Math.round(line.quantity * line.unitPrice)],
-      );
-      await addMove(tx, { sku: line.sku, quantity: -line.quantity, kind: "ban", orderId, user, at: createdAt });
-    }
-    if (input.paid > 0) {
-      await tx.query("INSERT INTO payments (customer_id, order_id, amount, note, created_at, created_by, method) VALUES ($1, $2, $3, $4, $5, $6, $7)", [
-        customer.id,
-        orderId,
-        input.paid,
-        "Trả khi mua",
-        createdAt,
-        user,
-        input.method ?? null,
-      ]);
-    }
-    return orderId;
-  });
-  return { ok: true, id, warnings };
-}
 
 interface OrderLine {
   line: number;

@@ -1,13 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch } from "react";
 import { submitOrder } from "@/actions/sales";
+import { scrollToError } from "@/components/ui/scroll-to-error";
+import { newKey } from "@/lib/sales/client-key";
 import { validateOrder, type OrderErrors } from "@/lib/sales/order";
-import { toOrderInput, type SaleState } from "@/lib/sales/sale-state";
+import { toOrderInput, type SaleAction, type SaleState } from "@/lib/sales/sale-state";
 
-/** Chốt đơn: kiểm trước ở trình duyệt, gửi máy chủ, lỗi hiện cạnh ô từ lần bấm đầu tiên cho tới khi sửa. */
-export function useSubmit(state: SaleState, walkIn: boolean, finish: () => void) {
+/**
+ * Chốt đơn: kiểm trước ở trình duyệt, gửi máy chủ, lỗi hiện cạnh ô từ lần bấm đầu tiên cho tới khi sửa.
+ * Mỗi đơn gửi kèm một khoá, bấm lại sau lỗi mạng thì khoá không đổi: máy chủ nhận ra đơn đã lưu và không ghi lần hai.
+ */
+export function useSubmit(state: SaleState, walkIn: boolean, dispatch: Dispatch<SaleAction>, finish: () => void) {
   const router = useRouter();
   const [tried, setTried] = useState(false);
   const [serverErrors, setServerErrors] = useState<OrderErrors>({});
@@ -23,10 +28,16 @@ export function useSubmit(state: SaleState, walkIn: boolean, finish: () => void)
     if (Object.keys(validateOrder(input, walkIn)).length) return scrollToError();
     setSaving(true);
     setFailure(null);
+    const key = state.key ?? newKey();
+    dispatch({ type: "key", key });
     try {
-      const result = await submitOrder(input);
+      const result = await submitOrder(input, key);
       if (!result.ok) {
         setSaving(false);
+        if (result.errors.saved) {
+          dispatch({ type: "key" }); // người bán đã biết đơn cũ có rồi: bấm nữa là cố ý lưu thêm
+          return setFailure(result.errors.saved);
+        }
         setServerErrors(result.errors);
         return scrollToError();
       }
@@ -35,7 +46,7 @@ export function useSubmit(state: SaleState, walkIn: boolean, finish: () => void)
       router.push(`/don-hang/${result.id}?moi=1`);
     } catch {
       setSaving(false);
-      setFailure("Chưa lưu được đơn. Kiểm tra mạng hoặc đăng nhập lại, rồi bấm lại. Đơn vẫn còn trên màn hình.");
+      setFailure("Chưa rõ đơn đã lưu chưa. Kiểm tra mạng rồi bấm lại, máy không ghi hai lần.");
     }
   };
   /** Sang đơn khác: lỗi của đơn trước không đi theo. */
@@ -45,13 +56,4 @@ export function useSubmit(state: SaleState, walkIn: boolean, finish: () => void)
     setFailure(null);
   };
   return { errors, saving, failure, submit, reset };
-}
-
-/** Cuộn tới lỗi đầu tiên và đặt con trỏ vào ô đó. */
-function scrollToError() {
-  window.requestAnimationFrame(() => {
-    const first = document.querySelector<HTMLElement>("[data-error]");
-    first?.scrollIntoView({ block: "center" });
-    first?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
-  });
 }

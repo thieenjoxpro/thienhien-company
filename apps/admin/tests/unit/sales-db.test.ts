@@ -6,9 +6,10 @@ import { createCustomer } from "../../src/lib/server/sales/customer-save";
 import { debtOf, frequentCustomerIds, listCustomers } from "../../src/lib/server/sales/customers";
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
 import { listOrders, orderFilterFrom, orderPage } from "../../src/lib/server/sales/order-list";
-import { cancelOrder, createOrder, getOrder } from "../../src/lib/server/sales/orders";
+import { createOrder } from "../../src/lib/server/sales/order-save";
+import { cancelOrder, getOrder } from "../../src/lib/server/sales/orders";
 import { customerContext, stockMap, topSkus } from "../../src/lib/server/sales/stock";
-import { createStockReceipt } from "../../src/lib/server/sales/stock-receipts";
+import { createStockReceipt } from "../../src/lib/server/sales/stock-receipt-save";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";
 
 const products = z.array(ProductSchema).parse(fixtureProducts);

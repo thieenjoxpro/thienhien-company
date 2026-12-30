@@ -1,19 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { submitStockReceipt } from "@/actions/stock";
-import { Button } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Card";
 import { ChoiceButton } from "@/components/ui/Choice";
+import { scrollToError } from "@/components/ui/scroll-to-error";
 import { cn } from "catalogue/cn";
-import { formatPrice } from "@thien-hien/shared";
+import { newKey } from "@/lib/sales/client-key";
 import { moneyText, parseMoney, parseQuantity, quantityText } from "@/lib/sales/money";
 import type { SaleLine } from "@/lib/sales/sale-state";
 import { cleanReceipt, receiptTotal, SOURCE_LABEL, validateReceipt, type ReceiptErrors, type ReceiptSource, type StockReceiptInput } from "@/lib/sales/stock-receipt";
 import type { SaleProduct } from "@/lib/sales/types";
 import { ProductPicker } from "./ProductPicker";
 import { ReceiptLineRow } from "./ReceiptLineRow";
+import { ReceiptSaveBar } from "./ReceiptSaveBar";
 import { TextField } from "./TextField";
 
 /** Phiếu điền sẵn. `quantity` null: để trống cho người dùng gõ. */
@@ -47,6 +48,7 @@ export function StockReceiptForm({ products, top, lastCosts, start }: Props) {
   const [errors, setErrors] = useState<ReceiptErrors>({});
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const key = useRef<string | null>(null); // khoá của phiếu: bấm lại sau lỗi mạng thì máy chủ không cộng kho lần hai
   const bySku = new Map(products.map((p) => [p.sku, p]));
   const bought = source === "mua-ve";
   const input: StockReceiptInput = cleanReceipt({
@@ -79,21 +81,30 @@ export function StockReceiptForm({ products, top, lastCosts, start }: Props) {
     const found = validateReceipt(input);
     setErrors(found);
     setFailure(null);
-    if (Object.keys(found).length) return;
+    if (Object.keys(found).length) return scrollToError();
     setSaving(true);
+    key.current ??= newKey();
     try {
-      const result = await submitStockReceipt(input);
+      const result = await submitStockReceipt(input, key.current);
       if (result.ok) {
         router.push(`/kho/phieu-nhap/${result.id}?moi=1`); // giữ "Đang lưu" tới khi sang trang phiếu
         return;
       }
-      setErrors(result.errors);
+      if (result.errors.saved) {
+        key.current = null; // đã biết phiếu cũ có rồi: bấm nữa là cố ý lưu thêm
+        setFailure(result.errors.saved);
+      } else {
+        setErrors(result.errors);
+        scrollToError();
+      }
     } catch {
-      setFailure("Chưa lưu được, kiểm tra mạng rồi bấm lưu lại. Phiếu vẫn còn nguyên.");
+      setFailure("Chưa rõ phiếu đã lưu chưa. Kiểm tra mạng rồi bấm lại, máy không ghi hai lần.");
     }
     setSaving(false);
   };
 
+  const alert = failure ?? (Object.keys(errors).length ? "Chưa lưu: sửa các ô báo đỏ rồi bấm lưu lại." : null);
+  const summary = lines.map((l) => `${bySku.get(l.sku)?.name ?? l.sku}: ${l.quantity || "chưa ghi số lượng"} ${l.quantity ? (bySku.get(l.sku)?.unit ?? "") : ""}`.trim()).join(", ");
   return (
     <>
       <Section id="nhap-nguon" title="1. Hàng từ đâu" card>
@@ -137,17 +148,7 @@ export function StockReceiptForm({ products, top, lastCosts, start }: Props) {
           <TextField label="Ghi chú" value={note} onChange={setNote} error={errors.note} autoComplete="off" />
         </div>
       </Section>
-      <div className="bar-save -mx-4 flex flex-col gap-3 bg-ground px-4 py-3 lift-footer sm:flex-row sm:items-center sm:justify-between lg:mx-0 lg:rounded-card lg:px-6">
-        <p className="text-heading tabular-nums">{bought ? `Tiền hàng: ${formatPrice(receiptTotal(input.lines))}` : `${lines.length} mặt hàng`}</p>
-        {failure ? (
-          <p role="alert" className="font-semibold text-danger">
-            {failure}
-          </p>
-        ) : null}
-        <Button variant="primary" size="lg" onClick={save} disabled={saving}>
-          {saving ? "Đang lưu" : "Lưu phiếu nhập kho"}
-        </Button>
-      </div>
+      <ReceiptSaveBar count={lines.length} summary={summary} total={bought ? receiptTotal(input.lines) : null} alert={alert} saving={saving} onSave={save} />
     </>
   );
 }

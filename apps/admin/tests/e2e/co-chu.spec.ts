@@ -34,6 +34,7 @@ test("cỡ chữ: mặc định theo design gốc, đổi sang chữ lớn thì 
 });
 
 test("chữ lớn: trang chủ là các ô việc hay làm, menu gọn, trang nào cũng vừa màn hình", async ({ page, baseURL }, info) => {
+  test.slow(); // 17 trang, trang nào cũng quét axe: máy bận là quá 30 giây
   await useLargeType(page, baseURL);
   await page.goto("/");
   const tasks = page.getByRole("navigation", { name: "Việc hay làm" }).getByRole("link");

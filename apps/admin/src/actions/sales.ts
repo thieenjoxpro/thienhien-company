@@ -5,11 +5,12 @@ import { revalidatePath } from "next/cache";
 import { formatPrice } from "@thien-hien/shared";
 import type { QuickInput } from "@/lib/admin/quick-product";
 import { loadProducts } from "@/lib/admin/repo";
+import { cleanKey } from "@/lib/sales/client-key";
 import { orderTotals, receiptCode, type OrderErrors, type OrderInput } from "@/lib/sales/order";
 import type { CustomerContext, CustomerKind, SaleCustomer, SaleProduct } from "@/lib/sales/types";
 import { logAction } from "@/lib/server/audit";
 import { checkCustomer, createCustomer } from "@/lib/server/sales/customer-save";
-import { createOrder } from "@/lib/server/sales/orders";
+import { createOrder } from "@/lib/server/sales/order-save";
 import { saveQuickProduct } from "@/lib/server/sales/quick-save";
 import { customerContext } from "@/lib/server/sales/stock";
 import { assertSales } from "@/lib/server/sales/user";
@@ -21,7 +22,8 @@ export async function loadCustomerContext(customerId: number): Promise<CustomerC
 
 export type SubmitResult = { ok: true; id: number; warnings: string[] } | { ok: false; errors: OrderErrors };
 
-export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
+/** `key`: khoá của lần chốt, gửi lại y nguyên khi bấm lại sau lỗi mạng. */
+export async function submitOrder(input: OrderInput, key?: string): Promise<SubmitResult> {
   const user = await assertSales();
   // chỉ nhận đúng các trường cần, kiểu số; tổng tiền không nhận từ client
   const clean: OrderInput = {
@@ -32,8 +34,8 @@ export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
     method: input.method === "chuyen-khoan" ? "chuyen-khoan" : "tien-mat",
     note: typeof input.note === "string" ? input.note.slice(0, 200) : "",
   };
-  const result = await createOrder(clean, await loadProducts(), user);
-  if (result.ok) {
+  const result = await createOrder(clean, await loadProducts(), user, new Date(), cleanKey(key));
+  if (result.ok && !result.again) {
     await logAction("don.tao", { target: receiptCode(result.id), detail: formatPrice(orderTotals(clean.lines, clean.discount, clean.paid).total), user });
     revalidatePath("/", "layout");
   }

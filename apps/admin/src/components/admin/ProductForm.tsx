@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { saveProduct } from "@/actions/products";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
 import { FormBar, FormSection } from "@/components/ui/Form";
-import type { FormState, Values } from "@/lib/admin/form";
+import { useFormAction } from "@/components/ui/use-form-action";
+import type { Values } from "@/lib/admin/form";
 import { valuesOf } from "@/lib/admin/product-form";
 import { UNITS } from "@/lib/admin/units";
 import type { Category, Product } from "catalogue/schema";
@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function ProductForm({ product, categories, materials, finishes }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveProduct, null);
+  const [state, action, pending] = useFormAction(saveProduct);
   const errors = state?.errors ?? {};
   // Gửi lỗi thì điền lại đúng chữ vừa gõ, không thì giá trị đang lưu
   const values = state?.values ?? (product ? valuesOf(product) : NEW);
@@ -72,7 +72,7 @@ export function ProductForm({ product, categories, materials, finishes }: Props)
         <Textarea label="Mô tả ngắn" hint={written} rows={3} {...field("summary")} />
         <Input label="Đường dẫn" hint="Để trống thì tạo từ tên." {...field("slug")} />
       </FormSection>
-      <FormBar label={product ? "Lưu thay đổi" : "Lưu sản phẩm"} pending={pending} back="/san-pham" failed={state !== null} />
+      <FormBar label={product ? "Lưu thay đổi" : "Lưu sản phẩm"} pending={pending} back="/san-pham" failed={state} />
     </form>
   );
 }

@@ -44,7 +44,7 @@ export function SaleScreen({ large, products: listed, customers: initialCustomer
   const picked = useRef<number | null>(null); // khách vừa chọn, đang chờ tải giá đã bán cho họ
   const context = useCustomerContext(state.customerId);
   const customer = customers.find((c) => c.id === state.customerId) ?? null;
-  const { errors, saving, failure, submit, reset } = useSubmit(state, customer?.walkIn ?? false, finish);
+  const { errors, saving, failure, submit, reset } = useSubmit(state, customer?.walkIn ?? false, dispatch, finish);
   const priceOf = (p: SaleProduct) => suggestPrice(p, customer?.kind ?? null, context?.lastPrices ?? {});
   const add = (p: SaleProduct) => {
     setCurrent(p.sku);

@@ -7,6 +7,7 @@ import { KHOI_TAO } from "./001-khoi-tao";
 import { CRM } from "./002-crm";
 import { TAI_KHOAN_CHI_TIEU } from "./003-tai-khoan-chi-tieu";
 import { CACH_TRA } from "./004-cach-tra";
+import { KHOA_GUI } from "./005-khoa-gui";
 
 export interface Migration {
   id: string;
@@ -18,6 +19,7 @@ const MIGRATIONS: Migration[] = [
   { id: "002-crm", sql: CRM },
   { id: "003-tai-khoan-chi-tieu", sql: TAI_KHOAN_CHI_TIEU },
   { id: "004-cach-tra", sql: CACH_TRA },
+  { id: "005-khoa-gui", sql: KHOA_GUI },
 ];
 
 export async function runMigrations(tx: Query, migrations: Migration[] = MIGRATIONS): Promise<void> {

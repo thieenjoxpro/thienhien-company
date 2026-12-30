@@ -150,7 +150,7 @@ describe("màn bán hàng", () => {
     press("Xong, in phiếu");
     await flush();
     await act(async () => vi.advanceTimersByTime(600));
-    expect(server.submit).toHaveBeenCalledWith(expect.objectContaining({ lines: [{ sku: "TH-BL03", quantity: 1, unitPrice: 18_000 }] }));
+    expect(server.submit).toHaveBeenCalledWith(expect.objectContaining({ lines: [{ sku: "TH-BL03", quantity: 1, unitPrice: 18_000 }] }), expect.any(String));
     const draft = window.localStorage.getItem(KEY);
     expect(draft).toContain("TH-TN02");
     expect(draft).not.toContain("TH-BL03");
@@ -186,7 +186,7 @@ describe("màn bán hàng", () => {
     expect(screen.queryByRole("button", { name: "Trừ vào nợ" })).toBeNull(); // khách vãng lai không có sổ nợ
     press("Xong, in phiếu");
     await flush();
-    expect(server.submit).toHaveBeenLastCalledWith(expect.objectContaining({ paid: 18_000, method: "tien-mat" }));
+    expect(server.submit).toHaveBeenLastCalledWith(expect.objectContaining({ paid: 18_000, method: "tien-mat" }), expect.any(String));
     press("Đổi khách");
     fireEvent.click(screen.getByText("Anh Hùng"));
     await flush();
@@ -197,7 +197,7 @@ describe("màn bán hàng", () => {
     expect(screen.queryByRole("button", { name: "50.000" })).toBeNull();
     press("Xong, in phiếu");
     await flush();
-    expect(server.submit).toHaveBeenLastCalledWith(expect.objectContaining({ paid: 50_000, method: "chuyen-khoan" }));
+    expect(server.submit).toHaveBeenLastCalledWith(expect.objectContaining({ paid: 50_000, method: "chuyen-khoan" }), expect.any(String));
   });
 
   it("ô Tìm hàng: Enter thêm kết quả trên cùng, gõ đúng mã thì ra đúng mặt hàng đó", () => {
@@ -300,9 +300,43 @@ describe("màn bán hàng", () => {
     fireEvent.click(screen.getByText("Bản lề cối 16 ly"));
     fireEvent.click(screen.getByRole("button", { name: "Xong, in phiếu" }));
     await flush();
-    expect(screen.getByRole("alert").textContent).toContain("Chưa lưu được đơn");
+    expect(screen.getByRole("alert").textContent).toContain("Chưa rõ đơn đã lưu chưa");
     expect(screen.getByRole("button", { name: "Xong, in phiếu" })).toHaveProperty("disabled", false);
     expect(within(screen.getByRole("list", { name: "Hàng trong đơn" })).getByText(/Bản lề cối 16 ly/)).toBeTruthy();
+  });
+
+  it("mất trả lời của máy chủ: bấm lại, kể cả sau khi tải lại trang, vẫn gửi đúng khoá cũ", async () => {
+    server.submit.mockRejectedValue(new Error("mất mạng"));
+    renderScreen();
+    tile("Bản lề cối 16 ly");
+    fireEvent.click(screen.getByText("Khách lẻ"));
+    press("Xong, in phiếu");
+    await flush();
+    press("Xong, in phiếu");
+    await flush();
+    await act(async () => vi.advanceTimersByTime(600));
+    cleanup();
+    renderScreen();
+    await flush();
+    press("Xong, in phiếu");
+    await flush();
+    const keys = server.submit.mock.calls.map((call) => call[1] as string);
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it("máy chủ báo lần trước đã lưu nhưng nội dung khác: nói rõ số phiếu, bấm nữa là khoá mới", async () => {
+    server.submit.mockResolvedValue({ ok: false, errors: { saved: "Lần bấm trước đã lưu thành phiếu PH000009, chưa có phần sửa sau đó." } });
+    renderScreen();
+    tile("Bản lề cối 16 ly");
+    fireEvent.click(screen.getByText("Khách lẻ"));
+    press("Xong, in phiếu");
+    await flush();
+    expect(screen.getByRole("alert").textContent).toContain("PH000009");
+    press("Xong, in phiếu");
+    await flush();
+    const [first, second] = server.submit.mock.calls.map((call) => call[1] as string);
+    expect(first).not.toBe(second);
   });
 
   it("khách vãng lai trả thiếu thì báo cạnh ô Khách trả, không gửi", async () => {
@@ -324,7 +358,7 @@ describe("màn bán hàng", () => {
     await act(async () => vi.advanceTimersByTime(600));
     fireEvent.click(screen.getByRole("button", { name: "Xong, in phiếu" }));
     await flush();
-    expect(server.submit).toHaveBeenCalledWith({ customerId: 1, lines: [{ sku: "TH-BL03", quantity: 1, unitPrice: 18_000 }], discount: 0, paid: 18_000, method: "tien-mat", note: "" });
+    expect(server.submit).toHaveBeenCalledWith({ customerId: 1, lines: [{ sku: "TH-BL03", quantity: 1, unitPrice: 18_000 }], discount: 0, paid: 18_000, method: "tien-mat", note: "" }, expect.stringMatching(/^[0-9a-f]{32}$/));
     expect(server.push).toHaveBeenCalledWith("/don-hang/42?moi=1");
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });

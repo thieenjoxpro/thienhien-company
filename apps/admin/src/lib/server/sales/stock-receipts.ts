@@ -1,46 +1,7 @@
-// Phiếu nhập kho (xưởng làm ra hoặc mua về): lưu, đọc, huỷ; mặt hàng và giá nhập gần đây cho form nhập.
-import type { Product } from "catalogue/schema";
-import { lineAmount } from "@/lib/sales/order";
-import { cleanReceipt, receiptTotal, validateReceipt, type ReceiptErrors, type ReceiptSource, type StockReceiptInput } from "@/lib/sales/stock-receipt";
+// Phiếu nhập kho: đọc, huỷ; mặt hàng và giá nhập gần đây cho form nhập. Lưu phiếu ở stock-receipt-save.ts.
+import type { ReceiptSource } from "@/lib/sales/stock-receipt";
 import { getDb } from "../db";
-import { iso, type Query } from "./sql";
-import { addMove } from "./stock-moves";
-
-export type CreateReceiptResult = { ok: true; id: number } | { ok: false; errors: ReceiptErrors };
-
-/**
- * Lưu phiếu nhập trong một transaction: phiếu, các dòng, phát sinh trong sổ kho. Tên, đơn vị lấy từ catalogue lúc nhập
- * để đổi tên sản phẩm sau này không sửa phiếu cũ. Tổng tiền máy chủ tự tính. `outer`: ghi trong transaction đang mở.
- */
-export async function createStockReceipt(raw: StockReceiptInput, products: Product[], user: string | null, now = new Date(), outer: Query | null = null): Promise<CreateReceiptResult> {
-  const input = cleanReceipt(raw);
-  const errors = validateReceipt(input);
-  const bySku = new Map(products.map((p) => [p.sku, p]));
-  const lines = input.lines.flatMap((line, i) => {
-    const product = bySku.get(line.sku);
-    if (!product) errors[`line-${i}-quantity`] ??= "Mặt hàng này không còn trong danh sách.";
-    return product ? [{ ...line, product }] : [];
-  });
-  if (Object.keys(errors).length) return { ok: false, errors };
-
-  const createdAt = now.toISOString();
-  const write = async (tx: Query) => {
-    const [receipt] = await tx.query<{ id: number }>(
-      "INSERT INTO stock_receipts (created_at, source, supplier, note, total, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
-      [createdAt, input.source, input.supplier.trim() || null, input.note.trim() || null, receiptTotal(input.lines), user],
-    );
-    if (!receipt) throw new Error("Không tạo được phiếu nhập");
-    for (const [i, { product, ...line }] of lines.entries()) {
-      await tx.query(
-        "INSERT INTO stock_receipt_items (receipt_id, line, sku, name, unit, quantity, unit_cost, amount) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-        [receipt.id, i + 1, line.sku, product.name, product.unit, line.quantity, line.unitCost, lineAmount(line.quantity, line.unitCost)],
-      );
-      await addMove(tx, { sku: line.sku, quantity: line.quantity, kind: input.source, receiptId: receipt.id, user, at: createdAt });
-    }
-    return receipt.id;
-  };
-  return { ok: true, id: await (outer ? write(outer) : (await getDb()).transaction(write)) };
-}
+import { iso } from "./sql";
 
 interface ReceiptLine {
   line: number;

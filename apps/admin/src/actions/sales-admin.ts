@@ -1,14 +1,15 @@
 "use server";
 
-// Server action của trang đơn và sổ nợ: huỷ đơn, thu nợ.
+// Server action của trang đơn và sổ nợ: huỷ đơn, thu nợ, huỷ khoản thu ghi nhầm.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { formatPrice } from "@thien-hien/shared";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
+import { cleanKey } from "@/lib/sales/client-key";
 import { parseMoney } from "@/lib/sales/money";
 import { PAY_METHOD, receiptCode } from "@/lib/sales/order";
 import { logAction } from "@/lib/server/audit";
-import { addPayment } from "@/lib/server/sales/ledger";
+import { addPayment, cancelPayment } from "@/lib/server/sales/ledger";
 import { getCustomer } from "@/lib/server/sales/customers";
 import { cancelOrder } from "@/lib/server/sales/orders";
 import { assertSales } from "@/lib/server/sales/user";
@@ -28,8 +29,19 @@ export async function addPaymentAction(_prev: FormState, formData: FormData): Pr
   if (amount <= 0) return failed({ amount: "Nhập số tiền khách trả, lớn hơn 0." }, values);
   const id = Number(values.customerId);
   const method = values.method === "chuyen-khoan" ? "chuyen-khoan" : "tien-mat";
-  await addPayment(id, amount, values.note?.trim() || "Trả nợ", new Date(), user, method);
-  await logAction("no.thu", { target: (await getCustomer(id))?.name, detail: `${formatPrice(amount)}, ${PAY_METHOD[method].toLowerCase()}`, user });
+  const written = await addPayment(id, amount, values.note?.trim() || "Trả nợ", new Date(), user, method, cleanKey(values.khoa));
+  if (written === "khac")
+    return failed({ form: "Lần bấm trước đã ghi một khoản trả rồi, chưa có phần sửa sau đó. Khoản đó nằm ở cuối sổ nợ, sai thì huỷ ở đó. Bấm lưu lần nữa là ghi thêm một khoản." }, { ...values, khoa: "" });
+  if (written === "moi") await logAction("no.thu", { target: (await getCustomer(id))?.name, detail: `${formatPrice(amount)}, ${PAY_METHOD[method].toLowerCase()}`, user });
   revalidatePath("/", "layout");
   redirect(`/khach-hang/${id}?thu=1`);
+}
+
+export async function cancelPaymentAction(formData: FormData): Promise<void> {
+  const user = await assertSales();
+  const id = Number(formData.get("id"));
+  const payment = Number.isInteger(id) ? await cancelPayment(id, user) : null;
+  if (payment) await logAction("no.huy", { target: (await getCustomer(payment.customerId))?.name, detail: formatPrice(payment.amount), user });
+  revalidatePath("/", "layout");
+  redirect(`/khach-hang/${Number(formData.get("customerId"))}?${payment ? "huy" : "xem"}=1#so-no`);
 }

@@ -23,10 +23,13 @@ export const activeState = (book: SaleBook): SaleState => book.tabs.find((t) => 
 
 const setActive = (book: SaleBook, state: SaleState): SaleBook => ({ ...book, tabs: book.tabs.map((t) => (t.id === book.active ? { ...t, state } : t)) });
 
+/** Nội dung của đơn, không tính khoá của lần chốt. */
+const content = (state: SaleState) => JSON.stringify({ ...state, key: undefined });
+
 /** Mở thêm đơn, lấy số nhỏ nhất chưa dùng. Đơn có sẵn nội dung thì dùng luôn đơn đang trống, và không mở lại đơn y hệt. */
 function open(book: SaleBook, state?: SaleState): SaleBook {
   if (state) {
-    const same = book.tabs.find((t) => JSON.stringify(t.state) === JSON.stringify(state));
+    const same = book.tabs.find((t) => content(t.state) === content(state));
     if (same) return { ...book, active: same.id };
     if (!hasContent(activeState(book))) return setActive(book, state);
   }

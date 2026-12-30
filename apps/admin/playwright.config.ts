@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4320;
+const port = Number(process.env.E2E_PORT ?? 4320); // đổi cổng để chạy hai nửa (điện thoại, máy tính) cùng lúc ở hai bản sao mã
 const PHONE = { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const LAPTOP = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } };
 

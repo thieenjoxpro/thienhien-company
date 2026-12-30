@@ -8,7 +8,8 @@ import { connect, readContent, writeContent, type Db } from "../../src/lib/serve
 import { readTable } from "../../src/lib/server/import-sheet";
 import { productSheet } from "../../src/lib/server/product-sheet";
 import { createCustomer } from "../../src/lib/server/sales/customer-save";
-import { createOrder, getOrder } from "../../src/lib/server/sales/orders";
+import { createOrder } from "../../src/lib/server/sales/order-save";
+import { getOrder } from "../../src/lib/server/sales/orders";
 import { saveQuickProduct } from "../../src/lib/server/sales/quick-save";
 import fixtureCategories from "../../../catalogue/tests/fixtures/categories.json";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";

@@ -1,16 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { saveInvoiceAction } from "@/actions/invoices";
 import { MoneyInput } from "@/components/sales/MoneyInput";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Field";
-import type { FormState } from "@/lib/admin/form";
+import { GroupError, Input } from "@/components/ui/Field";
+import { useFormAction } from "@/components/ui/use-form-action";
 import { moneyText } from "@/lib/sales/money";
 
 /** Ghi số, ngày, số tiền và đính kèm PDF của hoá đơn điện tử đã phát hành. */
 export function InvoiceForm({ orderId, total, today }: { orderId: number; total: number; today: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveInvoiceAction, null);
+  const [state, action, pending] = useFormAction(saveInvoiceAction);
   const [amount, setAmount] = useState(moneyText(total));
   return (
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-6">
@@ -21,6 +21,7 @@ export function InvoiceForm({ orderId, total, today }: { orderId: number; total:
         <MoneyInput label="Số tiền trên hoá đơn" name="amount" value={amount} onChange={setAmount} error={state?.errors.amount} words={false} hint="Gồm cả thuế, nếu khác tiền đơn thì sửa lại." />
         <Input label="File PDF hoá đơn" name="file" type="file" accept="application/pdf" error={state?.errors.file} hint="Có thể bỏ trống. Tối đa 8 MB." />
       </div>
+      <GroupError message={state?.errors.form} />
       <div className="action-row">
         <Button variant="primary" size="lg" type="submit" disabled={pending}>
           Lưu hoá đơn

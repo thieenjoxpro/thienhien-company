@@ -1,14 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
 import { savePolicy } from "@/actions/content";
 import { Input, Textarea } from "@/components/ui/Field";
 import { FormBar, FormSection } from "@/components/ui/Form";
-import type { FormState } from "@/lib/admin/form";
+import { useFormAction } from "@/components/ui/use-form-action";
 import type { Policy } from "catalogue/policy-schema";
 
 export function PolicyForm({ policy }: { policy: Policy | null }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(savePolicy, null);
+  const [state, action, pending] = useFormAction(savePolicy);
   const field = (name: string, saved: string | undefined) => ({ name, defaultValue: state?.values[name] ?? saved ?? "", error: state?.errors[name] });
   return (
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-8">
@@ -24,7 +23,7 @@ export function PolicyForm({ policy }: { policy: Policy | null }) {
           {...field("body", policy?.body)}
         />
       </FormSection>
-      <FormBar label="Lưu chính sách" pending={pending} back="/chinh-sach" failed={state !== null} />
+      <FormBar label="Lưu chính sách" pending={pending} back="/chinh-sach" failed={state} />
     </form>
   );
 }

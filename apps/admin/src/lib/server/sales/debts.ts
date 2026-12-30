@@ -19,7 +19,7 @@ export async function listDebtors(now = new Date()): Promise<Debtor[]> {
     db.query<{ customerId: number; at: unknown; amount: number }>(
       `SELECT customer_id AS "customerId", created_at AS at, (total - paid)::float8 AS amount FROM orders WHERE cancelled_at IS NULL AND total <> paid`,
     ),
-    db.query<{ customerId: number; amount: number }>(`SELECT customer_id AS "customerId", sum(amount)::float8 AS amount FROM payments WHERE order_id IS NULL GROUP BY customer_id`),
+    db.query<{ customerId: number; amount: number }>(`SELECT customer_id AS "customerId", sum(amount)::float8 AS amount FROM payments WHERE order_id IS NULL AND cancelled_at IS NULL GROUP BY customer_id`),
     db.query<{ customerId: number; at: unknown }>(`SELECT p.customer_id AS "customerId", max(p.created_at) AS at FROM ${LIVE_PAYMENTS} GROUP BY p.customer_id`),
     db.query<{ customerId: number; on: string }>(
       `SELECT customer_id AS "customerId", to_char(min(remind_on), 'YYYY-MM-DD') AS "on" FROM customer_notes WHERE done_at IS NULL AND remind_on IS NOT NULL GROUP BY customer_id`,
