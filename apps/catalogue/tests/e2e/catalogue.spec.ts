@@ -126,6 +126,27 @@ test.describe("trang chi tiết", () => {
     await expect(main.getByRole("link", { name: /^Gọi xưởng/ })).toHaveAttribute("href", "tel:0900000000");
   });
 
+  test("bảng số đo: mỗi giá trị nằm trên một dòng, không chạm vạch ngăn, kể cả tên vật liệu và bề mặt dài", async ({ page, isMobile }) => {
+    test.skip(isMobile, "tự đổi khổ màn hình");
+    test.setTimeout(60_000);
+    for (const slug of ["ton-song-ngoi-ma-mau", "pano-dap-la-cay", "ton-phang-1-ly"]) {
+      await page.goto(`/san-pham/${slug}`);
+      for (const width of [360, 768, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        const cells = await page.locator("main dl dd").evaluateAll((list) =>
+          list.map((dd) => {
+            const range = document.createRange();
+            range.selectNodeContents(dd);
+            const room = (dd.parentElement?.getBoundingClientRect().right ?? 0) - range.getBoundingClientRect().right;
+            return { lines: Math.round(dd.getBoundingClientRect().height / parseFloat(getComputedStyle(dd).lineHeight)), room };
+          }),
+        );
+        expect(cells.map((cell) => cell.lines), `${slug} khổ ${width}`).toEqual([1, 1, 1, 1]);
+        expect(Math.min(...cells.map((cell) => cell.room)), `${slug} khổ ${width}`).toBeGreaterThan(6);
+      }
+    }
+  });
+
   test("nút nổi không che khối mua ở bất kỳ vị trí cuộn nào, nút Gọi luôn còn", async ({ page, isMobile }) => {
     test.skip(isMobile, "nút nổi có từ 640px");
     test.setTimeout(90_000);

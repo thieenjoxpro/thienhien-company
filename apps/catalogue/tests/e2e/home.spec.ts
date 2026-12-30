@@ -309,6 +309,17 @@ test("tab nhóm hàng trên điện thoại nằm một hàng cuộn ngang; bấ
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("nhiều nhóm hàng: từ 768px hàng tab xuống dòng, trang không cuộn ngang", async ({ page, isMobile }) => {
+  test.skip(isMobile, "dưới 768px hàng tab cuộn ngang");
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  // Fixture có bốn nhóm, còn một hàng; chủ xưởng thêm được nhóm mới ở trang quản lý
+  await page.locator("#mau button[aria-controls]").last().evaluate((tab) => {
+    for (let i = 0; i < 6; i++) tab.after(tab.cloneNode(true));
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("in trang danh sách mẫu thì ảnh nào cũng rõ, kể cả ảnh chưa cuộn tới", async ({ page }) => {
   await page.goto("/san-pham");
   await expect(page.locator("main article").nth(8)).toBeAttached();

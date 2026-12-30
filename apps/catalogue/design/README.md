@@ -14,13 +14,13 @@ Trang bán sỉ vật liệu: nền trắng, chữ xanh than, tiêu đề Barlow
 - Header trắng: logo (ô vàng TH + THIỆN HIỀN + dòng nhóm hàng), ô tìm viền ink nút đen, gọi xưởng, Danh sách hỏi giá có số đếm vàng.
 - Thanh danh mục nền surface (từ 1024px): ô tối "Danh mục sản phẩm" mở menu, các nhóm hàng, Hàng mới về, Giới thiệu xưởng, bên phải link Cách hỏi giá sỉ.
 - Footer nền ink bốn cột: xưởng, sản phẩm, hỗ trợ khách, liên hệ; hàng bản quyền.
-- Từ 640px: hai nút tròn nổi góc phải dưới, nút Gọi xưởng luôn có, nút Zalo chỉ hiện khi không còn nút Zalo nào khác trong màn hình. Dưới 1408px nút 48px nép sát mép; khối có nút mua chừa 40px bên phải để không bị đè. Dưới 640px: thanh Zalo + Gọi xưởng dính đáy.
+- Từ 640px: hai nút tròn nổi góc phải dưới, nút Gọi xưởng luôn có, nút Zalo chỉ hiện khi không còn nút Zalo nào khác trong màn hình. Dưới 1408px nút 48px nép sát mép; khối có nút mua chừa 40px bên phải (48px dưới 1024px) để không bị đè. Dưới 640px: thanh Zalo + Gọi xưởng dính đáy.
 
 ## Thành phần
 
 - **Tiêu đề khối**: h2 `font-display text-h2 uppercase` + vạch `accent` 56×4, kẻ `line` dưới cả hàng, link "Xem tất cả … ›" màu `link` bên phải.
-- **Thẻ sản phẩm**: viền `line`, bo `card`, hover viền `ink`. Ô ảnh vuông nền `photo`, ảnh `contain` 90%. Nhãn "Mới" nền accent góc trái trên. "Mã TH-…" `tag` muted, tên `base` 600, số đo `font-display text-lead` màu ink (tối đa hai dòng), giá `font-display text-price` với "từ" và "/đơn vị" nhỏ; không giá thì "Liên hệ báo giá" màu link. Nút viền ink "Thêm vào hỏi giá", đã thêm thì nền ink chữ trắng "Đã thêm", luôn một dòng. Thẻ cùng hàng dùng chung vạch hàng của lưới (subgrid). Kệ ngang 4 thẻ, điện thoại 2 cột.
-- **Bảng số đo** (trang chi tiết): `<dl>` kẻ ink 2px trên dưới, ngăn ô bằng kẻ `line`, không nền. Nhãn `label` muted, giá trị `font-display text-h2`, đơn vị nhỏ hơn màu muted. Hai cột, từ 1280px một hàng bốn ô; thiếu dữ liệu thì bỏ ô.
+- **Thẻ sản phẩm**: viền `line`, bo `card`, hover viền `ink`. Ô ảnh vuông nền `photo`, ảnh `contain` 90%. Nhãn "Mới" nền accent góc trái trên. "Mã TH-…" `tag` muted, tên `base` 600, số đo `font-display text-lead` màu ink (dài thì xuống dòng, không cắt chữ), giá `font-display text-price` với "từ" và "/đơn vị" nhỏ; không giá thì "Liên hệ báo giá" màu link. Nút viền ink "Thêm vào hỏi giá", đã thêm thì nền ink chữ trắng "Đã thêm", luôn một dòng. Thẻ cùng hàng dùng chung vạch hàng của lưới (subgrid). Kệ ngang 4 thẻ, điện thoại 2 cột.
+- **Bảng số đo** (trang chi tiết): `<dl>` kẻ ink 2px trên dưới, ngăn ô bằng kẻ `line`, không nền. Nhãn `label` muted, giá trị `font-display text-h2`, đơn vị nhỏ hơn màu muted. Hai cột, từ 1280px một hàng bốn ô nếu chữ đủ ngắn; thiếu dữ liệu thì bỏ ô.
 - **Nút**: cao 48 hoặc 52px, bo `btn`, chữ 600 đến 700. `zalo` (nền zalo), `dark` (nền ink), `outline` (viền ink 1.5px), `outline-light` (viền trắng trên nền tối).
 - **Hộp**: viền `line` bo `card`; hộp tối dùng `bg-pattern` (hoa văn pano trên ink).
 
