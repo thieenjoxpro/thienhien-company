@@ -1,15 +1,16 @@
 "use server";
 
-// Server action của hồ sơ khách: lưu thông tin, ghi chú chăm sóc, đánh dấu việc hẹn đã xong.
+// Server action của hồ sơ khách: lưu thông tin, ghi chú chăm sóc, đánh dấu việc hẹn đã xong hoặc lấy lại.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { formatPrice } from "@thien-hien/shared";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
+import { debtsBack, withFilter } from "@/lib/sales/list-filter";
 import { parseMoney } from "@/lib/sales/money";
 import { logAction } from "@/lib/server/audit";
 import { checkCustomer, createCustomer, updateCustomer, type NewCustomer } from "@/lib/server/sales/customer-save";
 import { getCustomer } from "@/lib/server/sales/customers";
-import { addNote, finishNote } from "@/lib/server/sales/notes";
+import { addNote, setNoteDone } from "@/lib/server/sales/notes";
 import { isDay } from "@/lib/server/sales/sql";
 import { assertSales } from "@/lib/server/sales/user";
 
@@ -54,13 +55,14 @@ export async function addNoteAction(_prev: FormState, formData: FormData): Promi
   if (Object.keys(errors).length) return failed(errors, values);
   await addNote(id, body, values.remindOn || null, user);
   revalidatePath("/", "layout");
-  redirect(`/khach-hang/${id}?ghi=1#ghi-chu`);
+  redirect(`${withFilter(`/khach-hang/${id}`, { ghi: "1", tu: debtsBack(values.tu) ?? "" })}#ghi-chu`);
 }
 
-/** Dùng ở cả Tổng quan và trang khách: ở lại trang đang xem. */
-export async function finishNoteAction(formData: FormData): Promise<void> {
+/** Dùng ở cả Tổng quan và trang khách: ở lại trang đang xem. Trường `done` trống là lấy lại việc đã đánh dấu xong. */
+export async function setNoteDoneAction(_prev: FormState, formData: FormData): Promise<FormState> {
   await assertSales();
   const id = Number(formData.get("id"));
-  if (Number.isInteger(id)) await finishNote(id);
+  if (Number.isInteger(id)) await setNoteDone(id, formData.get("done") === "1");
   revalidatePath("/", "layout");
+  return null;
 }

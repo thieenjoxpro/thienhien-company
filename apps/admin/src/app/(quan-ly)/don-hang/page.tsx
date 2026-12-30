@@ -36,23 +36,30 @@ export default async function OrdersPage({ searchParams }: Props) {
           <a href={`/api/export/don-hang.xlsx${query ? `?${query}` : ""}`}>Tải file Excel</a>
         </Button>
       </PageHead>
-      <FilterForm reset={query ? "/don-hang" : false}>
+      <FilterForm
+        reset={query ? "/don-hang" : false}
+        moreOpen={Boolean(filter.from || filter.to || filter.status)}
+        more={
+          <>
+            <FilterField id="loc-tu" label="Từ ngày">
+              <input id="loc-tu" name="from" type="date" defaultValue={filter.from} className={filterBox} />
+            </FilterField>
+            <FilterField id="loc-den" label="Đến ngày">
+              <input id="loc-den" name="to" type="date" defaultValue={filter.to} className={filterBox} />
+            </FilterField>
+            <FilterField id="loc-tt" label="Trạng thái">
+              <select id="loc-tt" name="status" defaultValue={filter.status} className={filterBox}>
+                <option value="">Tất cả</option>
+                <option value="ok">Còn hiệu lực</option>
+                <option value="huy">Đã huỷ</option>
+              </select>
+            </FilterField>
+          </>
+        }
+      >
         {customerId ? <input type="hidden" name="khach" value={customerId} /> : null}
         <FilterField id="loc-q" label="Tên khách, số điện thoại hoặc số phiếu" wide>
           <input id="loc-q" name="q" type="search" defaultValue={filter.q} className={filterBox} />
-        </FilterField>
-        <FilterField id="loc-tu" label="Từ ngày">
-          <input id="loc-tu" name="from" type="date" defaultValue={filter.from} className={filterBox} />
-        </FilterField>
-        <FilterField id="loc-den" label="Đến ngày">
-          <input id="loc-den" name="to" type="date" defaultValue={filter.to} className={filterBox} />
-        </FilterField>
-        <FilterField id="loc-tt" label="Trạng thái">
-          <select id="loc-tt" name="status" defaultValue={filter.status} className={filterBox}>
-            <option value="">Tất cả</option>
-            <option value="ok">Còn hiệu lực</option>
-            <option value="huy">Đã huỷ</option>
-          </select>
         </FilterField>
       </FilterForm>
       {orders.length ? (

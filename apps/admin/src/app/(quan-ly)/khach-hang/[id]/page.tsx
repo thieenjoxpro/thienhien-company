@@ -20,6 +20,7 @@ import { loadSite } from "@/lib/admin/repo";
 import { debtMessage } from "@/lib/sales/aging";
 import { bankName } from "@/lib/sales/banks";
 import { dateVN } from "@/lib/sales/dates";
+import { debtsBack } from "@/lib/sales/list-filter";
 import { listCustomers, salesEnabled } from "@/lib/server/sales/customers";
 import { ledger } from "@/lib/server/sales/ledger";
 import { notesOf } from "@/lib/server/sales/notes";
@@ -46,11 +47,12 @@ export default async function CustomerPage({ params, searchParams }: Props) {
   const [rows, notes, orders, site] = await Promise.all([plain ? [] : ledger(id), notesOf(id), listOrders({ customerId: id }, RECENT), loadSite()]);
   const sp = await searchParams;
   const { debt, walkIn } = customer;
+  const debts = debtsBack(sp.tu);
   const book = rows.slice(-rowsFrom(sp.dong)); // sổ xếp cũ trước mới sau: giữ phần mới nhất, số dư đã cộng từ đầu sổ
   const about = [walkIn ? "Khách vãng lai, trả đủ khi mua" : customer.kind === "si" ? "Khách sỉ" : "Khách lẻ", customer.area, customer.company, customer.address].filter(Boolean).join(" · ");
   return (
     <>
-      <PageHead title={customer.name} back={{ href: "/khach-hang", label: "Khách hàng" }} meta={about} notice={NOTICE[Object.keys(NOTICE).find((k) => sp[k] !== undefined) ?? ""]}>
+      <PageHead title={customer.name} back={debts ? { href: debts, label: "Công nợ" } : { href: "/khach-hang", label: "Khách hàng" }} meta={about} notice={NOTICE[Object.keys(NOTICE).find((k) => sp[k] !== undefined) ?? ""]}>
         <Button variant="primary" icon="shopping-cart" asChild>
           <Link href={`/ban-hang?khach=${id}`}>Bán cho khách này</Link>
         </Button>
@@ -82,7 +84,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
       {walkIn ? null : (
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <Section id="thu-no" title="Thu nợ" card>
-            <PaymentForm key={rows.length} customerId={id} name={customer.name} debt={debt} />
+            <PaymentForm key={rows.length} customerId={id} name={customer.name} debt={debt} from={debts} />
             {debt > 0 ? (
               <CopyText
                 text={debtMessage({
@@ -97,7 +99,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
             ) : null}
           </Section>
           <Section id="ghi-chu" title="Ghi chú và ngày hẹn" card>
-            <NoteForm customerId={id} />
+            <NoteForm customerId={id} from={debts} />
             <NoteList notes={notes} />
           </Section>
         </div>
@@ -125,7 +127,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
             </Button>
           }
         >
-          <MoreRows path={`/khach-hang/${id}`} shown={book.length} total={rows.length} unit="dòng" />
+          <MoreRows path={`/khach-hang/${id}`} filter={debts ? { tu: debts } : {}} shown={book.length} total={rows.length} unit="dòng" />
           <LedgerTable customerId={id} rows={book} />
         </Section>
       )}

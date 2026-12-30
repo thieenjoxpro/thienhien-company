@@ -21,10 +21,10 @@ export function OrderRows({ orders, hideCustomer = false }: { orders: OrderRow[]
   return (
     <List head={["Đơn", "Số món", "Tổng tiền", "Tình trạng"]}>
       {orders.map((o) => {
-        const code = `${receiptCode(o.id)} · ${dateTimeVN(o.createdAt)}`;
+        const code = `${receiptCode(o.id)}, ${dateTimeVN(o.createdAt)}`;
         return (
           <Row key={o.id} href={`/don-hang/${o.id}`} title={hideCustomer ? code : o.customerName} meta={hideCustomer ? undefined : code}>
-            <Cell>{o.lineCount} món</Cell>
+            <Cell wideOnly>{o.lineCount} món</Cell>
             <Cell strong>{formatPrice(o.total)}</Cell>
             <Cell>
               <OrderChip total={o.total} paid={o.paid} cancelled={o.cancelled} />

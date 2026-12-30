@@ -26,11 +26,11 @@ export default async function AdminCategories({ searchParams }: Props) {
         </Button>
       </PageHead>
       {rows.length ? (
-        <List head={["Danh mục", "Mặt hàng", "Trên web"]}>
+        <List head={["Danh mục", "Mặt hàng", "Trên trang khách"]}>
           {rows.map((c) => (
             <Row key={c.slug} href={`/danh-muc/${c.slug}`} title={c.name} indent={Boolean(c.parentSlug)}>
               <Cell>{count(products, c.slug)} mặt hàng</Cell>
-              <Cell>{count(live, c.slug) ? `${count(live, c.slug)} mẫu trên web` : "Chưa hiện trên web"}</Cell>
+              <Cell>{count(live, c.slug) ? `${count(live, c.slug)} mẫu đang hiện` : "Chưa hiện mẫu nào"}</Cell>
             </Row>
           ))}
         </List>

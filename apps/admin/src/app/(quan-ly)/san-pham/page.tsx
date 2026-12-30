@@ -19,7 +19,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const STATES: Record<string, WebState> = { hien: "hien", an: "an", "thieu-anh": "thieu-anh" };
 
-/** Một danh sách cho cả bán hàng và trang web: giá, tồn, và nút đưa lên hoặc ẩn khỏi web. */
+/** Một danh sách cho cả bán hàng và trang khách: giá, tồn, và nút đưa lên hoặc ẩn khỏi trang khách. */
 export default async function AdminProducts({ searchParams }: Props) {
   await requireAdmin();
   const params = await searchParams;
@@ -33,7 +33,7 @@ export default async function AdminProducts({ searchParams }: Props) {
     (p) => normalizeVietnamese(`${p.sku} ${p.name}`).includes(needle) && (!category || inside.has(p.categorySlug)) && (!STATES[web] || webState(p) === STATES[web]) && (web !== "thieu-quy-cach" || !hasMeasure(p.specs)),
   );
   const imported = Number(get("excel"));
-  const notice = imported > 0 ? `Đã nhập ${imported} mặt hàng từ Excel. Mẫu mới cần thêm ảnh thì mới hiện trên web.` : await noticeFrom(searchParams);
+  const notice = imported > 0 ? `Đã nhập ${imported} mặt hàng từ Excel. Mẫu mới cần thêm ảnh thì mới hiện trên trang khách.` : await noticeFrom(searchParams);
   return (
     <>
       <PageHead title="Sản phẩm" notice={notice}>
@@ -44,31 +44,38 @@ export default async function AdminProducts({ searchParams }: Props) {
           <Link href="/san-pham/nhap">Nhập từ Excel</Link>
         </Button>
       </PageHead>
-      <FilterForm reset={q || category || web ? "/san-pham" : false}>
+      <FilterForm
+        reset={q || category || web ? "/san-pham" : false}
+        moreOpen={Boolean(category || web)}
+        more={
+          <>
+            <FilterField id="loc-nhom" label="Danh mục">
+              <select id="loc-nhom" name="nhom" defaultValue={category} className={filterBox}>
+                <option value="">Tất cả</option>
+                {ordered
+                  .filter((c) => !c.parentSlug)
+                  .flatMap((top) => [top, ...ordered.filter((c) => c.parentSlug === top.slug)])
+                  .map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.parentSlug ? `${categories.find((t) => t.slug === c.parentSlug)?.name} / ${c.name}` : c.name}
+                    </option>
+                  ))}
+              </select>
+            </FilterField>
+            <FilterField id="loc-web" label="Trên trang khách">
+              <select id="loc-web" name="web" defaultValue={web} className={filterBox}>
+                <option value="">Tất cả</option>
+                <option value="hien">Đang hiện</option>
+                <option value="an">Đang ẩn</option>
+                <option value="thieu-anh">Chưa có ảnh</option>
+                <option value="thieu-quy-cach">Thêm nhanh, chưa đủ thông tin</option>
+              </select>
+            </FilterField>
+          </>
+        }
+      >
         <FilterField id="tim-sp" label="Tìm theo mã hoặc tên" wide>
           <input id="tim-sp" name="q" type="search" defaultValue={q} className={filterBox} />
-        </FilterField>
-        <FilterField id="loc-nhom" label="Danh mục">
-          <select id="loc-nhom" name="nhom" defaultValue={category} className={filterBox}>
-            <option value="">Tất cả</option>
-            {ordered
-              .filter((c) => !c.parentSlug)
-              .flatMap((top) => [top, ...ordered.filter((c) => c.parentSlug === top.slug)])
-              .map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.parentSlug ? `${categories.find((t) => t.slug === c.parentSlug)?.name} / ${c.name}` : c.name}
-                </option>
-              ))}
-          </select>
-        </FilterField>
-        <FilterField id="loc-web" label="Trên web">
-          <select id="loc-web" name="web" defaultValue={web} className={filterBox}>
-            <option value="">Tất cả</option>
-            <option value="hien">Đang hiện</option>
-            <option value="an">Đang ẩn</option>
-            <option value="thieu-anh">Chưa có ảnh</option>
-            <option value="thieu-quy-cach">Thêm nhanh, chưa đủ thông tin</option>
-          </select>
         </FilterField>
       </FilterForm>
       {shown.length ? (

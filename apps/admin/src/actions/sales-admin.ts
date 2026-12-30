@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { formatPrice } from "@thien-hien/shared";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { cleanKey } from "@/lib/sales/client-key";
+import { debtsBack, withFilter } from "@/lib/sales/list-filter";
 import { parseMoney } from "@/lib/sales/money";
 import { PAY_METHOD, receiptCode } from "@/lib/sales/order";
 import { logAction } from "@/lib/server/audit";
@@ -34,7 +35,7 @@ export async function addPaymentAction(_prev: FormState, formData: FormData): Pr
     return failed({ form: "Lần bấm trước đã ghi một khoản trả rồi, chưa có phần sửa sau đó. Khoản đó nằm ở cuối sổ nợ, sai thì huỷ ở đó. Bấm lưu lần nữa là ghi thêm một khoản." }, { ...values, khoa: "" });
   if (written === "moi") await logAction("no.thu", { target: (await getCustomer(id))?.name, detail: `${formatPrice(amount)}, ${PAY_METHOD[method].toLowerCase()}`, user });
   revalidatePath("/", "layout");
-  redirect(`/khach-hang/${id}?thu=1`);
+  redirect(withFilter(`/khach-hang/${id}`, { thu: "1", tu: debtsBack(values.tu) ?? "" }));
 }
 
 export async function cancelPaymentAction(formData: FormData): Promise<void> {

@@ -44,14 +44,18 @@ Mỗi máy nhớ một cỡ (cookie `th_co_chu`, đọc ở máy chủ). Nút đ
 
 - Trang và component chỉ dùng các tên trên, không viết cỡ riêng cho từng chế độ. Lớp `large-type` ở khung ngoài đặt lại giá trị.
 - Phiếu in dùng `text-body`, `text-h2`, `text-h3` nên giữ nguyên ở cả hai chế độ. Không đưa các cỡ ở bảng trên vào `Receipt`.
-- Chữ lớn còn đổi bố cục: trang chủ mở đầu bằng sáu ô việc hay làm (`BigTasks`), menu chỉ hiện sáu mục, các mục còn lại nằm trong "Mục khác".
+- Chữ lớn còn đổi bố cục: trang chủ mở đầu bằng sáu ô việc hay làm (`BigTasks`) và không hiện khối nhắc việc dựng trang web.
 
 ## Ghép trang
 
 Component nằm ở `src/components/ui/`.
 
-- **Khung:** page trả về fragment, layout đặt khoảng cách giữa các khối.
+- **Khung:** page trả về fragment, layout đặt khoảng cách giữa các khối. Đầu trang 64px dính trên ở mọi bề rộng. Menu: sáu việc hay làm luôn hiện, các mục khác nằm trong ba nhóm đóng mở, mỗi lúc một nhóm, để menu trái vừa màn hình cao 800px; thêm mục thì đo lại. Dưới 1024px menu là lớp phủ (`phone-menu`), đóng bằng Esc, bằng chọn mục hoặc sang trang.
 - **Danh sách:** `PageHead` (tên, một nút chính) → `FilterForm` → `List` + `Row` + `Cell`, hoặc `Empty`. Đủ rộng thì các dòng thẳng cột như bảng, hẹp thì xếp dòng; tính theo bề ngang của chính danh sách. Danh sách có thể dài quá 50 dòng thì đọc `rowsFrom`, lấy đúng số dòng đó và đặt `MoreRows` bên dưới; đừng cắt bớt mà không nói.
+- **Dòng trên màn hẹp:** từ hai `Cell` trở lên thì các ô xuống một hàng dưới tên, một `Cell` thì đứng sát lề phải. Số phụ có sẵn ở trang chi tiết đặt `wideOnly` (chỉ hiện khi thành bảng). Nút trong dòng luôn là `<Button fit>`, chữ ngắn, `aria-label` nói đủ việc và tên. Hình nhỏ đầu dòng đưa vào `media`.
+- **Bộ lọc:** ô tìm để `wide`; ô ít dùng đưa vào `more` (điện thoại giấu sau nút "Lọc thêm"), kèm `moreOpen` khi đang lọc bằng một ô trong đó. Trang chọn ngày, chọn tháng đặt `submitLabel`, `resetLabel` nói đúng việc: "Xem tháng", "Về tháng này".
+- **Số liệu đầu trang:** `Stats`. Điện thoại là một thẻ có đường kẻ, số thẳng lề phải; từ 640px mỗi số một thẻ.
+- **Nối thông tin** trong một dòng bằng dấu phẩy, không dùng dấu chấm giữa.
 - **Xem:** `PageHead` có `back` và chip trạng thái → `Card`, `Section`.
 - **Thêm, sửa:** trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`) → các `FormSection` (tên nhóm bên trái, ô bên phải) → `FormBar` dính đáy với nút lưu.
 - **Quầy bán hàng:** trang duy nhất có khung riêng (`CounterBar`, không menu trái). Trái là danh sách dòng, phải là một thẻ gồm các `CounterPart` và chân thẻ có nút đỏ. Trên nền navy, đơn đang mở là ô trắng, các đơn khác là ô viền trắng.

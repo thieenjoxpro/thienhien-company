@@ -70,7 +70,7 @@ export default async function DaybookPage({ searchParams }: Props) {
                   key={p.id}
                   href={p.orderId ? `/don-hang/${p.orderId}` : `/khach-hang/${p.customerId}`}
                   title={p.customer}
-                  meta={[timeVN(p.at), p.orderId ? `Phiếu ${receiptCode(p.orderId)}` : (p.note ?? "Trả nợ"), p.user].filter(Boolean).join(" · ")}
+                  meta={[timeVN(p.at), p.orderId ? `Phiếu ${receiptCode(p.orderId)}` : (p.note ?? "Trả nợ"), p.user].filter(Boolean).join(", ")}
                 >
                   <Cell strong note={p.method ? PAY_METHOD[p.method] : "Chưa ghi cách trả"}>
                     {formatPrice(p.amount)}
@@ -86,7 +86,7 @@ export default async function DaybookPage({ searchParams }: Props) {
           {live.length ? (
             <List>
               {live.map((e) => (
-                <Row key={e.id} title={EXPENSE_CATEGORIES[e.category]} meta={[e.note, e.user].filter(Boolean).join(" · ")}>
+                <Row key={e.id} title={EXPENSE_CATEGORIES[e.category]} meta={[e.note, e.user].filter(Boolean).join(", ")}>
                   <Cell strong>{formatPrice(e.amount)}</Cell>
                 </Row>
               ))}
@@ -96,8 +96,8 @@ export default async function DaybookPage({ searchParams }: Props) {
           )}
         </Section>
       </div>
-      <FilterForm reset={day === today ? false : "/so-tien"}>
-        <FilterField id="loc-ngay" label="Xem ngày khác" wide>
+      <FilterForm reset={day === today ? false : "/so-tien"} submitLabel="Xem ngày" resetLabel="Về hôm nay">
+        <FilterField id="loc-ngay" label="Xem ngày khác">
           <input id="loc-ngay" name="ngay" type="date" defaultValue={day} max={today} className={filterBox} />
         </FilterField>
       </FilterForm>

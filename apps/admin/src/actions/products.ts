@@ -29,7 +29,7 @@ async function syncShowcase(from: string, to: string | null) {
   if (next !== sets) await writeData("showcase.json", next);
 }
 
-/** Nút "Đưa lên web", "Ẩn khỏi web" ở danh sách sản phẩm: ở lại danh sách đang lọc. Hàng chưa ghi quy cách thì mở trang của nó để điền. */
+/** Nút "Đưa lên trang khách", "Ẩn khỏi trang khách" ở danh sách sản phẩm: ở lại danh sách đang lọc. Hàng chưa ghi quy cách thì mở trang của nó để điền. */
 export async function toggleProductWeb(formData: FormData): Promise<void> {
   await assertAdmin();
   const sku = String(formData.get("sku"));
@@ -38,7 +38,7 @@ export async function toggleProductWeb(formData: FormData): Promise<void> {
   if (!product) return;
   if (showOnWeb && !hasMeasure(product.specs)) redirect(`/san-pham/${sku}`);
   await changeProducts((products) => products.map((p) => (p.sku === sku ? { ...p, showOnWeb } : p)));
-  await logAction("san-pham.luu", { target: sku, detail: showOnWeb ? "Đưa lên web" : "Ẩn khỏi web" });
+  await logAction("san-pham.luu", { target: sku, detail: showOnWeb ? "Đưa lên trang khách" : "Ẩn khỏi trang khách" });
   revalidatePath("/", "layout");
 }
 

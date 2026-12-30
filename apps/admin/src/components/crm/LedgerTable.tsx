@@ -21,8 +21,8 @@ export function LedgerTable({ customerId, rows }: { customerId: number; rows: Le
             r.paymentId ? (
               <form action={cancelPaymentAction}>
                 <input type="hidden" name="customerId" value={customerId} />
-                <ConfirmButton icon="ban" name="id" value={String(r.paymentId)} question={`Huỷ khoản trả ${formatPrice(r.credit)} ngày ${dateVN(r.date)}? Nợ của khách tăng lại đúng số đó.`}>
-                  Huỷ khoản này
+                <ConfirmButton icon="ban" label="Huỷ khoản này" name="id" value={String(r.paymentId)} question={`Huỷ khoản trả ${formatPrice(r.credit)} ngày ${dateVN(r.date)}? Nợ của khách tăng lại đúng số đó.`}>
+                  Huỷ
                 </ConfirmButton>
               </form>
             ) : undefined

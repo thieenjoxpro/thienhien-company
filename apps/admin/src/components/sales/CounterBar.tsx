@@ -44,7 +44,7 @@ export function CounterBar({ large, search, tabs, links }: Props) {
       </header>
       <div id="menu-quan-ly" className={cn("border-line bg-ground px-3 py-4 lg:w-64 lg:border-r lg:counter-menu", !open && "hidden")}>
         <TypeSwitch large={large} className="mb-4 border-b border-line px-3 pb-4" />
-        <AdminNav large={large} />
+        <AdminNav />
         <div className="mt-4 border-t border-line px-3 pt-2">{links}</div>
       </div>
     </>
