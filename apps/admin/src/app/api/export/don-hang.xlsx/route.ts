@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // Danh sách đơn theo đúng bộ lọc đang chọn ở /don-hang (?q=&from=&to=&status=)
 export function GET(request: NextRequest) {
   return xlsxResponse("don-hang", async () => {
-    const orders = await listOrders(orderFilterFrom(request.nextUrl.searchParams), 5000);
+    const orders = await listOrders(orderFilterFrom(request.nextUrl.searchParams));
     return workbook(
       "Đơn hàng",
       [

@@ -1,7 +1,7 @@
 // Danh sách đơn có lọc theo ngày (giờ Việt Nam), trạng thái, khách, chữ tìm.
 import { matchCustomer } from "@/lib/sales/search";
 import { getDb } from "../db";
-import { iso } from "./sql";
+import { iso, vnMidnight } from "./sql";
 
 export interface OrderFilter {
   q?: string;
@@ -23,6 +23,7 @@ export interface OrderRow {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_ID = 2_147_483_647;
 
 type Params = Record<string, string | string[] | undefined> | URLSearchParams;
 
@@ -41,42 +42,68 @@ export function orderFilterFrom(params: Params): Required<Pick<OrderFilter, "q" 
   };
 }
 
-export async function listOrders(filter: OrderFilter = {}, limit = 500): Promise<OrderRow[]> {
+interface Where {
+  sql: string;
+  params: unknown[];
+}
+
+/** Điều kiện lọc, chỉ dùng cột của orders (bí danh o). Tên không dấu thì SQL không so được, nên tìm khách trước rồi lọc đơn theo mã khách. */
+async function whereOf(filter: OrderFilter): Promise<Where> {
   const where: string[] = [];
   const params: unknown[] = [];
-  const add = (sql: string, value: unknown) => {
-    params.push(value);
-    where.push(sql.replace("?", `$${params.length}`));
-  };
-  if (filter.from && DATE.test(filter.from)) add("o.created_at >= (?::date)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'", filter.from);
-  if (filter.to && DATE.test(filter.to)) add("o.created_at < ((?::date) + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'", filter.to);
+  const param = (value: unknown) => `$${params.push(value)}`;
+  if (filter.from && DATE.test(filter.from)) where.push(`o.created_at >= ${vnMidnight(param(filter.from))}`);
+  if (filter.to && DATE.test(filter.to)) where.push(`o.created_at < ((${param(filter.to)}::date) + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'`);
   if (filter.status === "ok") where.push("o.cancelled_at IS NULL");
   if (filter.status === "huy") where.push("o.cancelled_at IS NOT NULL");
-  if (filter.customerId) add("o.customer_id = ?", filter.customerId);
-  // Chữ tìm lọc sau khi đọc (không dấu, SQL không làm được), nên có chữ tìm thì đọc hết rồi mới cắt: cắt trước thì sót đơn cũ
+  if (filter.customerId) where.push(`o.customer_id = ${param(filter.customerId)}`);
   const q = filter.q?.trim() ?? "";
-  if (!q) params.push(limit);
-  const rows = await (await getDb()).query<Record<string, unknown>>(
-    `SELECT o.id, o.created_at AS "createdAt", c.name AS "customerName", c.id AS "customerId", c.phone,
+  if (q) {
+    const customers = await (await getDb()).query<{ id: number; name: string; phone: string | null }>("SELECT id, name, phone FROM customers");
+    const ids = customers.filter((c) => matchCustomer(c, q)).map((c) => c.id);
+    const code = Number(q.replace(/\D/g, "")); // số phiếu: PH000123, 000123 hoặc 123
+    where.push(`(o.customer_id = ANY(${param(ids)}::int[]) OR o.id = ${param(code <= MAX_ID ? code : 0)}::int)`);
+  }
+  return { sql: where.length ? `WHERE ${where.join(" AND ")}` : "", params };
+}
+
+async function rowsOf({ sql, params }: Where, limit: number | null): Promise<OrderRow[]> {
+  const rows = await (await getDb()).query<Omit<OrderRow, "createdAt"> & { createdAt: unknown }>(
+    `SELECT o.id, o.created_at AS "createdAt", c.name AS "customerName", c.id AS "customerId",
        o.total::float8 AS total, o.paid::float8 AS paid, o.cancelled_at IS NOT NULL AS cancelled,
        (SELECT count(*)::int FROM order_items i WHERE i.order_id = o.id) AS "lineCount"
      FROM orders o JOIN customers c ON c.id = o.customer_id
-     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-     ORDER BY o.created_at DESC, o.id DESC ${q ? "" : `LIMIT $${params.length}`}`,
-    params,
+     ${sql} ORDER BY o.created_at DESC, o.id DESC LIMIT $${params.length + 1}`,
+    [...params, limit],
   );
-  return rows
-    .filter((r) => !q || matchCustomer({ name: r.customerName as string, phone: r.phone as string | null }, q) || String(r.id) === q.replace(/\D/g, "").replace(/^0+/, ""))
-    .slice(0, limit)
-    .map((r) => ({
-      id: r.id as number,
-      createdAt: iso(r.createdAt) ?? "",
-      customerName: r.customerName as string,
-      customerId: r.customerId as number,
-      total: r.total as number,
-      paid: r.paid as number,
-      lineCount: r.lineCount as number,
-      cancelled: Boolean(r.cancelled),
-    }));
+  return rows.map((r) => ({ ...r, createdAt: iso(r.createdAt) ?? "" }));
 }
 
+/** Đơn khớp bộ lọc, mới trước. Không truyền `limit` là lấy hết (file Excel). */
+export async function listOrders(filter: OrderFilter = {}, limit: number | null = null): Promise<OrderRow[]> {
+  return rowsOf(await whereOf(filter), limit);
+}
+
+export interface OrderPage {
+  orders: OrderRow[];
+  /** Số đơn khớp bộ lọc, gồm cả đơn đã huỷ. */
+  count: number;
+  cancelled: number;
+  /** Tổng tiền các đơn còn hiệu lực. */
+  sold: number;
+}
+
+/** Các đơn mới nhất kèm tổng của cả bộ lọc, không phải tổng của phần đang hiện. */
+export async function orderPage(filter: OrderFilter, limit: number): Promise<OrderPage> {
+  const where = await whereOf(filter);
+  const [orders, [sum]] = await Promise.all([
+    rowsOf(where, limit),
+    (await getDb()).query<Omit<OrderPage, "orders">>(
+      `SELECT count(*)::int AS count, (count(*) FILTER (WHERE o.cancelled_at IS NOT NULL))::int AS cancelled,
+         COALESCE(sum(o.total) FILTER (WHERE o.cancelled_at IS NULL), 0)::float8 AS sold
+       FROM orders o ${where.sql}`,
+      where.params,
+    ),
+  ]);
+  return { orders, count: sum?.count ?? 0, cancelled: sum?.cancelled ?? 0, sold: sum?.sold ?? 0 };
+}

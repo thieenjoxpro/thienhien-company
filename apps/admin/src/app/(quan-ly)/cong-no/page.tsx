@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/Button";
 import { choice } from "@/components/ui/Choice";
 import { Icon } from "@/components/ui/Icon";
 import { Cell, List, Row } from "@/components/ui/List";
+import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Stats } from "@/components/ui/Stats";
 import { Chip, Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
+import { rowsFrom } from "@/lib/admin/more";
 import { dateVN, todayVN } from "@/lib/sales/dates";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { listDebtors, type Debtor } from "@/lib/server/sales/debts";
@@ -36,10 +38,11 @@ function RemindChip({ on, today }: { on: string; today: string }) {
 export default async function DebtsPage({ searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
-  const { loc } = await searchParams;
+  const { loc, dong } = await searchParams;
   const tab = TABS.find((t) => t.key === loc)?.key ?? "";
   const debtors = await listDebtors();
-  const shown = debtors.filter((d) => matches(d, tab));
+  const found = debtors.filter((d) => matches(d, tab));
+  const shown = found.slice(0, rowsFrom(dong));
   const today = todayVN();
   const [late, old] = [sum(debtors, (d) => d.late), sum(debtors, (d) => d.old)];
   return (
@@ -94,6 +97,7 @@ export default async function DebtsPage({ searchParams }: Props) {
       ) : (
         <Empty icon="wallet">{debtors.length ? "Không có khách nào khớp bộ lọc." : "Không khách nào đang nợ."}</Empty>
       )}
+      <MoreRows path="/cong-no" filter={{ loc: tab }} shown={shown.length} total={found.length} unit="khách" />
       <p className="max-w-prose text-meta text-ink-muted">Tuổi nợ tính từ ngày mua. Tiền khách trả riêng trừ vào khoản nợ cũ nhất trước.</p>
     </>
   );

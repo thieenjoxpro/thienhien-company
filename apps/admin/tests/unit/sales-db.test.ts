@@ -5,7 +5,7 @@ import { connect, type Db } from "../../src/lib/server/db";
 import { createCustomer } from "../../src/lib/server/sales/customer-save";
 import { debtOf, frequentCustomerIds, listCustomers } from "../../src/lib/server/sales/customers";
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
-import { listOrders } from "../../src/lib/server/sales/order-list";
+import { listOrders, orderPage } from "../../src/lib/server/sales/order-list";
 import { cancelOrder, createOrder, getOrder } from "../../src/lib/server/sales/orders";
 import { customerContext, stockMap, topSkus } from "../../src/lib/server/sales/stock";
 import { createStockReceipt } from "../../src/lib/server/sales/stock-receipts";
@@ -124,6 +124,16 @@ describe("bán hàng trên database (PGlite)", () => {
     expect(await listOrders({ q: "anh hung", status: "ok" })).toHaveLength(2);
     expect(await listOrders({ q: "234567" })).toHaveLength(3);
     expect(await listOrders({ q: "khach le" })).toHaveLength(0);
+    // số dài hơn mã đơn (số điện thoại đủ 11 số) không làm hỏng câu truy vấn
+    expect(await listOrders({ q: "09012345678901" })).toEqual([]);
+  });
+
+  it("trang đơn chỉ lấy một đoạn nhưng tổng tính trên cả bộ lọc, đơn huỷ không vào tiền", async () => {
+    const all = await listOrders({ q: "anh hung" });
+    const page = await orderPage({ q: "anh hung" }, 1);
+    expect(page.orders.map((o) => o.id)).toEqual([all[0]?.id]);
+    expect(page).toMatchObject({ count: 3, cancelled: 1, sold: 1_200_002 });
+    expect(await orderPage({ from: "2020-01-01", to: "2020-01-02" }, 50)).toEqual({ orders: [], count: 0, cancelled: 0, sold: 0 });
   });
 
   it("khách quen và hàng bán chạy chỉ tính 60 ngày gần đây; Khách lẻ luôn đầu", async () => {

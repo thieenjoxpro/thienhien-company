@@ -51,7 +51,7 @@ Mỗi máy nhớ một cỡ (cookie `th_co_chu`, đọc ở máy chủ). Nút đ
 Component nằm ở `src/components/ui/`.
 
 - **Khung:** page trả về fragment, layout đặt khoảng cách giữa các khối.
-- **Danh sách:** `PageHead` (tên, một nút chính) → `FilterForm` → `List` + `Row` + `Cell`, hoặc `Empty`. Đủ rộng thì các dòng thẳng cột như bảng, hẹp thì xếp dòng; tính theo bề ngang của chính danh sách.
+- **Danh sách:** `PageHead` (tên, một nút chính) → `FilterForm` → `List` + `Row` + `Cell`, hoặc `Empty`. Đủ rộng thì các dòng thẳng cột như bảng, hẹp thì xếp dòng; tính theo bề ngang của chính danh sách. Danh sách có thể dài quá 50 dòng thì đọc `rowsFrom`, lấy đúng số dòng đó và đặt `MoreRows` bên dưới; đừng cắt bớt mà không nói.
 - **Xem:** `PageHead` có `back` và chip trạng thái → `Card`, `Section`.
 - **Thêm, sửa:** trang riêng (`/moi`, `/[id]/sua` hoặc `/[id]`) → các `FormSection` (tên nhóm bên trái, ô bên phải) → `FormBar` dính đáy với nút lưu.
 - **Quầy bán hàng:** trang duy nhất có khung riêng (`CounterBar`, không menu trái). Trái là danh sách dòng, phải là một thẻ gồm các `CounterPart` và chân thẻ có nút đỏ. Trên nền navy, đơn đang mở là ô trắng, các đơn khác là ô viền trắng.

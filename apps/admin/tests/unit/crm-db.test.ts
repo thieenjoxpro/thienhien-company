@@ -9,13 +9,13 @@ import { checkCustomer, createCustomer, updateCustomer } from "../../src/lib/ser
 import { debtOf, getCustomer, listCustomers } from "../../src/lib/server/sales/customers";
 import { listDebtors } from "../../src/lib/server/sales/debts";
 import { loadInvoicePdf, readInvoicePdf, storeInvoicePdf } from "../../src/lib/server/sales/invoice-files";
-import { invoiceFile, invoiceOfOrder, listInvoices, removeInvoice, saveInvoice, setInvoiceWanted, waitingInvoices } from "../../src/lib/server/sales/invoices";
+import { countInvoices, invoiceFile, invoiceOfOrder, listInvoices, removeInvoice, saveInvoice, setInvoiceWanted, waitingInvoices } from "../../src/lib/server/sales/invoices";
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
 import { addNote, dueReminders, finishNote, notesOf } from "../../src/lib/server/sales/notes";
 import { cancelOrder, createOrder, getOrder } from "../../src/lib/server/sales/orders";
 import { salesTotals } from "../../src/lib/server/sales/overview";
 import { stockMap } from "../../src/lib/server/sales/stock";
-import { countStock, minimumMap, movesOf, setMinimum, skuInUse } from "../../src/lib/server/sales/stock-moves";
+import { countMoves, countStock, minimumMap, movesOf, setMinimum, skuInUse } from "../../src/lib/server/sales/stock-moves";
 import { createStockReceipt } from "../../src/lib/server/sales/stock-receipts";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";
 
@@ -111,6 +111,8 @@ describe("CRM trên database (PGlite)", () => {
     expect(await countStock(b.sku, 97, "ba")).toBe(0); // đã khớp: không ghi thêm dòng
     expect(await stockMap()).toMatchObject({ [b.sku]: 97, [c.sku]: 12.5 });
     const moves = await movesOf(b.sku);
+    expect(await countMoves(b.sku)).toBe(moves.length);
+    expect(await movesOf(b.sku, 1)).toEqual(moves.slice(0, 1)); // cắt bớt dòng không làm đổi số còn lại
     expect(moves.map((m) => [m.kind, m.quantity, m.balance, m.user])).toEqual([
       ["dem-kho", -3, 97, "ba"],
       ["huy-don", 1, 100, "me"],
@@ -142,6 +144,7 @@ describe("CRM trên database (PGlite)", () => {
     expect(await waitingInvoices()).toEqual([]);
     expect(await listInvoices("2026-12")).toMatchObject([{ number: invoice.number, issuedOn: "2026-12-24", amount: 1_080_000, hasFile: true, orderCancelled: false }]);
     expect(await listInvoices("2026-11")).toEqual([]);
+    expect([await countInvoices(), await countInvoices("2026-12"), await countInvoices("2026-11")]).toEqual([1, 1, 0]);
     const saved = await invoiceOfOrder(order);
     expect(await invoiceFile(saved?.id ?? 0)).toEqual({ file, number: invoice.number });
     expect((await loadInvoicePdf(file))?.toString()).toBe("%PDF-1.7 thu");

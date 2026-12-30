@@ -11,9 +11,11 @@ import { PaymentForm } from "@/components/sales/PaymentForm";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
 import { Card, Section } from "@/components/ui/Card";
+import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Alert, Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
+import { rowsFrom } from "@/lib/admin/more";
 import { loadSite } from "@/lib/admin/repo";
 import { debtMessage } from "@/lib/sales/aging";
 import { bankName } from "@/lib/sales/banks";
@@ -39,6 +41,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
   const [rows, notes, orders, site] = await Promise.all([ledger(id), notesOf(id), listOrders({ customerId: id }, 6), loadSite()]);
   const sp = await searchParams;
   const { debt, walkIn } = customer;
+  const book = rows.slice(-rowsFrom(sp.dong)); // sổ xếp cũ trước mới sau: giữ phần mới nhất, số dư đã cộng từ đầu sổ
   const about = [walkIn ? "Khách vãng lai, trả đủ khi mua" : customer.kind === "si" ? "Khách sỉ" : "Khách lẻ", customer.area, customer.company, customer.address].filter(Boolean).join(" · ");
   return (
     <>
@@ -106,7 +109,8 @@ export default async function CustomerPage({ params, searchParams }: Props) {
           </Button>
         }
       >
-        <LedgerTable rows={rows} />
+        <MoreRows path={`/khach-hang/${id}`} shown={book.length} total={rows.length} unit="dòng" />
+        <LedgerTable rows={book} />
       </Section>
     </>
   );

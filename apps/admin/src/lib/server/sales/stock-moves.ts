@@ -66,6 +66,11 @@ export async function movesOf(sku: string, limit = 100): Promise<StockMove[]> {
   return rows.map((r) => ({ ...r, at: iso(r.at) ?? "" }));
 }
 
+export async function countMoves(sku: string): Promise<number> {
+  const [row] = await (await getDb()).query<{ n: number }>("SELECT count(*)::int AS n FROM stock_moves WHERE sku = $1", [sku]);
+  return row?.n ?? 0;
+}
+
 /** Mức tồn tối thiểu theo mã: dưới mức này thì báo cần làm thêm. */
 export async function minimumMap(): Promise<Record<string, number>> {
   const rows = await (await getDb()).query<{ sku: string; quantity: number }>("SELECT sku, quantity::float8 AS quantity FROM stock_minimums");

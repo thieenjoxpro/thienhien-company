@@ -5,13 +5,15 @@ import { Button } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Card";
 import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
 import { Cell, List, Row } from "@/components/ui/List";
+import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Chip, Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
+import { rowsFrom } from "@/lib/admin/more";
 import { dateVN } from "@/lib/sales/dates";
 import { receiptCode } from "@/lib/sales/order";
 import { salesEnabled } from "@/lib/server/sales/customers";
-import { listInvoices, waitingInvoices } from "@/lib/server/sales/invoices";
+import { countInvoices, listInvoices, waitingInvoices } from "@/lib/server/sales/invoices";
 
 export const metadata: Metadata = { title: "Hoá đơn" };
 
@@ -21,16 +23,17 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function InvoicesPage({ searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
-  const { thang } = await searchParams;
+  const { thang, cho, dong } = await searchParams;
   const month = typeof thang === "string" ? thang : "";
-  const [waiting, invoices] = await Promise.all([waitingInvoices(), listInvoices(month)]);
+  const [waiting, invoices, issued] = await Promise.all([waitingInvoices(), listInvoices(month, rowsFrom(dong)), countInvoices(month)]);
+  const next = waiting.slice(0, rowsFrom(cho));
   return (
     <>
       <PageHead title="Hoá đơn" />
       <Section id="cho-xuat" title={`Chờ xuất (${waiting.length})`}>
         {waiting.length ? (
           <List head={["Bên mua", "Số tiền"]}>
-            {waiting.map((w) => (
+            {next.map((w) => (
               <Row
                 key={w.orderId}
                 href={`/don-hang/${w.orderId}#hoa-don`}
@@ -45,10 +48,11 @@ export default async function InvoicesPage({ searchParams }: Props) {
         ) : (
           <Empty icon="file-text">Không có đơn nào chờ xuất. Mở đơn và bấm Thêm vào chờ xuất khi khách cần hoá đơn.</Empty>
         )}
+        <MoreRows path="/hoa-don" filter={{ thang: month, dong: String(rowsFrom(dong)) }} name="cho" shown={next.length} total={waiting.length} unit="đơn" />
       </Section>
       <Section
         id="da-xuat"
-        title={`Đã xuất (${invoices.length})`}
+        title={`Đã xuất (${issued})`}
         aside={
           <Button variant="secondary" icon="download" asChild>
             <a href={`/api/export/hoa-don.xlsx${month ? `?thang=${encodeURIComponent(month)}` : ""}`}>Tải file Excel</a>
@@ -86,6 +90,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
         ) : (
           <Empty icon="file-text">Chưa ghi hoá đơn nào{month ? " trong tháng này" : ""}.</Empty>
         )}
+        <MoreRows path="/hoa-don" filter={{ thang: month, cho: String(rowsFrom(cho)) }} shown={invoices.length} total={issued} unit="hoá đơn" />
       </Section>
     </>
   );

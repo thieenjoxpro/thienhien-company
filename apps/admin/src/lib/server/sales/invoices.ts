@@ -42,13 +42,19 @@ const SELECT = `SELECT i.id, i.order_id AS "orderId", i.number, to_char(i.issued
     c.id AS "customerId", c.name AS "customerName", c.company, c.tax_code AS "taxCode", o.cancelled_at IS NOT NULL AS "orderCancelled"
   FROM invoices i JOIN orders o ON o.id = i.order_id JOIN customers c ON c.id = o.customer_id WHERE i.removed_at IS NULL`;
 
-/** Hoá đơn đã ghi, mới trước; `month` dạng yyyy-mm lọc theo ngày hoá đơn. */
-export async function listInvoices(month = ""): Promise<Invoice[]> {
-  const filter = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : "";
+const monthOf = (month: string) => (/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : "");
+
+/** Hoá đơn đã ghi, mới trước; `month` dạng yyyy-mm lọc theo ngày hoá đơn. Không truyền `limit` là lấy hết (file Excel). */
+export async function listInvoices(month = "", limit: number | null = null): Promise<Invoice[]> {
   return (await getDb()).query<Invoice & Record<string, unknown>>(
-    `${SELECT} ${filter ? "AND to_char(i.issued_on, 'YYYY-MM') = $1" : ""} ORDER BY i.issued_on DESC, i.id DESC LIMIT 1000`,
-    filter ? [filter] : [],
+    `${SELECT} AND ($1::text = '' OR to_char(i.issued_on, 'YYYY-MM') = $1) ORDER BY i.issued_on DESC, i.id DESC LIMIT $2`,
+    [monthOf(month), limit],
   );
+}
+
+export async function countInvoices(month = ""): Promise<number> {
+  const [row] = await (await getDb()).query<{ n: number }>("SELECT count(*)::int AS n FROM invoices WHERE removed_at IS NULL AND ($1::text = '' OR to_char(issued_on, 'YYYY-MM') = $1)", [monthOf(month)]);
+  return row?.n ?? 0;
 }
 
 export async function invoiceOfOrder(orderId: number): Promise<Invoice | null> {

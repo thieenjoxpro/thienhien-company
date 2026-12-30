@@ -116,6 +116,11 @@ export async function listStockReceipts(limit = 100): Promise<StockReceiptSummar
   return rows.map((r) => ({ ...r, createdAt: iso(r.createdAt) ?? "" }));
 }
 
+export async function countStockReceipts(): Promise<number> {
+  const [row] = await (await getDb()).query<{ n: number }>("SELECT count(*)::int AS n FROM stock_receipts");
+  return row?.n ?? 0;
+}
+
 /** Huỷ phiếu nhập (nhập nhầm): giữ lại để tra, ghi phát sinh trừ lại đúng số đã cộng. Đã huỷ rồi thì thôi. */
 export async function cancelStockReceipt(id: number, user: string | null = null): Promise<boolean> {
   return (await getDb()).transaction(async (tx) => {

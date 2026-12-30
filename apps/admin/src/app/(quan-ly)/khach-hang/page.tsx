@@ -1,13 +1,15 @@
-import { formatPrice } from "@thien-hien/shared";
+import { formatNumber, formatPrice } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
 import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
 import { Cell, List, Row } from "@/components/ui/List";
+import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
+import { rowsFrom } from "@/lib/admin/more";
 import { dateVN } from "@/lib/sales/dates";
 import { areasOf, matchCustomer } from "@/lib/sales/search";
 import { listCustomers, salesEnabled } from "@/lib/server/sales/customers";
@@ -27,6 +29,7 @@ export default async function CustomersPage({ searchParams }: Props) {
   const customers = all.filter(
     (c) => matchCustomer(c, query) && (!area || c.area === area) && (kind === "si" || kind === "le" ? c.kind === kind && !c.walkIn : kind === "no" ? c.debt > 0 : true),
   );
+  const shown = customers.slice(0, rowsFrom(params.dong));
   const imported = Number(get("excel"));
   const totalDebt = customers.reduce((sum, c) => sum + Math.max(0, c.debt), 0);
   return (
@@ -66,11 +69,11 @@ export default async function CustomersPage({ searchParams }: Props) {
         ) : null}
       </FilterForm>
       <p className="font-semibold tabular-nums">
-        {customers.length} khách trong danh sách, còn nợ {formatPrice(totalDebt)}
+        {formatNumber(customers.length)} khách trong danh sách, còn nợ {formatPrice(totalDebt)}
       </p>
       {customers.length ? (
         <List head={["Khách", "Đã mua", "Công nợ"]}>
-          {customers.map((c) => (
+          {shown.map((c) => (
             <Row
               key={c.id}
               href={`/khach-hang/${c.id}`}
@@ -87,6 +90,7 @@ export default async function CustomersPage({ searchParams }: Props) {
       ) : (
         <Empty icon="users">Không thấy khách nào khớp bộ lọc.</Empty>
       )}
+      <MoreRows path="/khach-hang" filter={{ q: query, loai: kind, khu: area }} shown={shown.length} total={customers.length} unit="khách" />
     </>
   );
 }
