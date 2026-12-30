@@ -6,7 +6,7 @@ import { useQuoteStore } from "@/lib/quote-store";
 
 /**
  * Nút trên thẻ sản phẩm: thêm 1 đơn vị vào danh sách hỏi giá, bấm lần nữa thì bỏ ra (aria-pressed).
- * Thẻ hẹp nhất 156px nên chữ phải gọn mới đủ một dòng: dưới 1024px bỏ dấu cộng, thêm rồi thì chỉ hiện "Đã thêm".
+ * Ở màn hình 360px thẻ chỉ rộng 158px nên chữ phải gọn mới đủ một dòng: dưới 1024px bỏ dấu cộng, thêm rồi thì chỉ hiện "Đã thêm".
  */
 export function QuoteToggle({ sku, name }: { sku: string; name: string }) {
   const added = useQuoteStore((state) => state.hasHydrated && state.items.some((item) => item.sku === sku));
