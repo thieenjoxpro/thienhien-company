@@ -13,11 +13,19 @@ import { Logo } from "./Logo";
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex='-1'])";
 const menuLink = "flex min-h-11 min-w-11 items-center text-base font-semibold";
 
+interface Props {
+  groups: MenuGroup[];
+  phone: string | null;
+  zaloWholesale: string | null;
+  /** Trang giới thiệu đã có chữ hoặc ảnh; chưa có thì menu bỏ link đó. */
+  hasAbout: boolean;
+}
+
 /**
  * Menu dưới 1024px, mở toàn màn hình bằng <dialog> gốc (lớp trên cùng, không cần position: fixed).
  * Tab bị giữ trong menu, Esc đóng, đóng xong focus về nút mở.
  */
-export function MobileNav({ groups, phone, zaloWholesale }: { groups: MenuGroup[]; phone: string | null; zaloWholesale: string | null }) {
+export function MobileNav({ groups, phone, zaloWholesale, hasAbout }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -89,11 +97,13 @@ export function MobileNav({ groups, phone, zaloWholesale }: { groups: MenuGroup[
                 </Link>
               </li>
             ))}
-            <li>
-              <Link href="/gioi-thieu" onClick={close} className="flex min-h-12 items-center border-b border-line font-display text-h3 uppercase">
-                Giới thiệu xưởng
-              </Link>
-            </li>
+            {hasAbout ? (
+              <li>
+                <Link href="/gioi-thieu" onClick={close} className="flex min-h-12 items-center border-b border-line font-display text-h3 uppercase">
+                  Giới thiệu xưởng
+                </Link>
+              </li>
+            ) : null}
           </ul>
           <ul className="mb-8">
             <li>

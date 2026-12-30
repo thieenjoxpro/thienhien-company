@@ -18,7 +18,7 @@ export function Logo({ tone = "light", tagline = false, className, onClick }: Lo
       <LogoMark tone={tone} className="size-11 lg:size-12" />
       <span className="flex flex-col">
         <span className={cn("font-display text-logo uppercase", tone === "dark" ? "text-on-ink" : "text-ink")}>{site.name}</span>
-        {tagline ? <span className="mt-1 hidden text-tag text-ink-muted sm:block">Pano · Bản lề · Tôn · Mâm cầu thang</span> : null}
+        {tagline ? <span className="mt-1 hidden text-tag text-ink-muted sm:block">Pano, bản lề, tôn, mâm cầu thang</span> : null}
       </span>
     </Link>
   );

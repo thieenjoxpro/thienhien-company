@@ -18,6 +18,25 @@ test("trang trưng bày: bộ chủ xưởng xếp đứng đầu, rồi từng 
   await expect(page).toHaveURL(/\/san-pham\/ban-le-coi-16-ly$/);
 });
 
+test("trang trưng bày: màn hình đầu đã thấy hàng, ảnh rõ ngay khi chưa cuộn; nút chọn kệ nằm một dòng", async ({ page }) => {
+  await page.goto("/trung-bay");
+  const photo = page.locator("main section[id] img").first();
+  await expect(photo).toBeVisible();
+  const height = page.viewportSize()?.height ?? 0;
+  // Trên điện thoại thanh Zalo, Gọi xưởng che 73px dưới cùng: ảnh phải ló ra trên đó ít nhất 100px
+  expect((await photo.boundingBox())?.y ?? 9999).toBeLessThan(height - 173);
+  const faded = await page
+    .locator("main section[id] img")
+    .evaluateAll((images) => images.filter((img) => img.getBoundingClientRect().top < window.innerHeight && getComputedStyle(img).opacity !== "1").length);
+  expect(faded, "ảnh còn mờ ở màn hình đầu").toBe(0);
+  const tops = await page
+    .getByRole("navigation", { name: "Các kệ trưng bày" })
+    .getByRole("link")
+    .evaluateAll((links) => new Set(links.map((link) => link.getBoundingClientRect().top)).size);
+  expect(tops).toBe(1);
+  await expect(page.locator("main").getByRole("link", { name: "Xem bảng mẫu để in" })).toHaveAttribute("href", "/bang-mau");
+});
+
 test("trang chủ: mẫu nổi bật đứng đầu mỗi nhóm", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#mau article").filter({ visible: true }).first()).toContainText("Pano dập trống đồng");

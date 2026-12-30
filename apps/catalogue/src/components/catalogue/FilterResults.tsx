@@ -15,7 +15,8 @@ const MORE = 24;
 
 /**
  * Thanh công cụ (số mẫu, chip lọc đang bật bấm để bỏ, sắp xếp), lưới, trạng thái rỗng, nút hiện thêm.
- * Dưới 1024px nút "Lọc mẫu" mở bảng lọc toàn màn hình bằng <dialog>.
+ * Dưới 1024px nút "Lọc mẫu" mở bảng lọc toàn màn hình bằng <dialog>. Trên điện thoại thanh gọn một hàng,
+ * chip lọc đang bật xuống hàng riêng.
  */
 export function FilterResults() {
   const { state, update, results, facets, filtered, pathname } = useFilters();
@@ -35,34 +36,34 @@ export function FilterResults() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2 text-small">
-          <p aria-live="polite" className="font-bold">
-            {results.length} mẫu
-          </p>
-          {chips.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={chip.remove}
-              aria-label={`Bỏ lọc ${chip.label}`}
-              className="flex h-8 items-center gap-1 rounded-full border border-ink bg-ground px-3 text-label font-medium"
-            >
-              {chip.label}
-              <X size={14} strokeWidth={2.4} aria-hidden />
-            </button>
-          ))}
-          {filtered ? (
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card bg-surface p-3 text-small sm:px-4">
+        <p aria-live="polite" className="font-bold whitespace-nowrap">
+          {results.length} mẫu
+        </p>
+        {filtered ? (
+          <div className="order-last flex w-full flex-wrap items-center gap-2 sm:order-0 sm:basis-0 sm:grow">
+            {chips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={chip.remove}
+                aria-label={`Bỏ lọc ${chip.label}`}
+                className="flex h-11 items-center gap-1 rounded-full border border-ink bg-ground px-3 text-label font-medium"
+              >
+                {chip.label}
+                <X size={14} strokeWidth={2.4} aria-hidden />
+              </button>
+            ))}
             <Link href={pathname} scroll={false} className="flex min-h-11 items-center px-1 font-semibold text-link underline">
               Xoá lọc
             </Link>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="md" onClick={() => dialog.current?.showModal()} className="lg:hidden">
+          </div>
+        ) : null}
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <Button variant="outline" size="md" onClick={() => dialog.current?.showModal()} className="max-sm:w-auto max-sm:px-3 lg:hidden">
             Lọc mẫu
           </Button>
-          <label htmlFor={sortId} className="text-small text-ink-muted">
+          <label htmlFor={sortId} className="text-ink-muted max-sm:sr-only">
             Sắp xếp
           </label>
           <select
