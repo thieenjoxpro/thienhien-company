@@ -57,6 +57,16 @@ test("JSON-LD: LocalBusiness ở layout, BreadcrumbList và Product (có offers 
   expect(noPrice.find((b) => b["@type"] === "Product")).not.toHaveProperty("offers");
 });
 
+test("mẫu tắt Hiện giá: giá không nằm trong mã trang nào, kể cả JSON-LD và dữ liệu gửi cho trình duyệt", async ({ request, page }) => {
+  // TH-PN05 trong fixture có giá 140.000 và tắt Hiện giá
+  for (const path of ["/", "/san-pham", "/danh-muc/pano", "/san-pham/pano-dap-song-nuoc", "/san-pham/pano-dap-o-vuong", "/bang-mau", "/lien-he", "/api/hoi-gia"]) {
+    const body = await (await request.get(path)).text();
+    expect(body, path).not.toMatch(/140[.,]?000/);
+  }
+  await page.goto("/san-pham/pano-dap-song-nuoc");
+  await expect(page.locator("main").getByText("Liên hệ báo giá").first()).toBeVisible();
+});
+
 test("sitemap có trang sản phẩm, danh mục, chính sách, không có /hoi-gia; robots trỏ tới sitemap", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   for (const path of ["/", "/san-pham/ban-le-coi-16-ly", "/danh-muc/ban-le-coi", "/chinh-sach/doi-tra", "/gioi-thieu"]) {

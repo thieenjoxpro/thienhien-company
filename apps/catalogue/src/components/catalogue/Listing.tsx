@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { QuoteStrip } from "@/components/quote/QuoteStrip";
 import { Container } from "@/components/ui/Container";
 import { Photo } from "@/components/ui/Photo";
+import { withShownPrice } from "@/lib/price";
 import type { Product } from "@/lib/schema";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
 import { CategorySidebar } from "./CategorySidebar";
@@ -74,7 +75,7 @@ export function Listing({ crumbs, title, description, products, current, subs = 
       <Breadcrumb items={crumbs} />
       {products.length ? (
         <Suspense fallback={layout(<div className="hidden lg:block">{sidebar}</div>, <ProductGrid products={products} />)}>
-          <FilterProvider products={products}>
+          <FilterProvider products={products.map(withShownPrice)}>
             {layout(
               <>
                 <div className="hidden lg:block">{sidebar}</div>
