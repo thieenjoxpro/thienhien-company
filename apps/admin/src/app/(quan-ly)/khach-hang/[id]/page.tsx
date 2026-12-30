@@ -128,7 +128,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
           }
         >
           <MoreRows path={`/khach-hang/${id}`} filter={debts ? { tu: debts } : {}} shown={book.length} total={rows.length} unit="dòng" />
-          <LedgerTable customerId={id} rows={book} />
+          <LedgerTable customerId={id} rows={book} from={debts} />
         </Section>
       )}
     </>

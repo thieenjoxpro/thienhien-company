@@ -6,8 +6,15 @@ import { Empty } from "@/components/ui/Status";
 import { dateVN } from "@/lib/sales/dates";
 import type { LedgerRow } from "@/lib/server/sales/ledger";
 
+interface Props {
+  customerId: number;
+  rows: LedgerRow[];
+  /** Lối về Công nợ khi mở khách từ đó, giữ lại sau khi huỷ. */
+  from: string | null;
+}
+
 /** Sổ nợ luỹ kế: cũ trước mới sau, như cuốn sổ tay. Dòng mua hàng bấm vào là mở đơn, khoản trả ghi nhầm thì huỷ tại chỗ. */
-export function LedgerTable({ customerId, rows }: { customerId: number; rows: LedgerRow[] }) {
+export function LedgerTable({ customerId, rows, from }: Props) {
   if (!rows.length) return <Empty icon="wallet">Sổ nợ còn trống.</Empty>;
   return (
     <List head={["Diễn giải", "Phát sinh", "Số dư"]}>
@@ -21,6 +28,7 @@ export function LedgerTable({ customerId, rows }: { customerId: number; rows: Le
             r.paymentId ? (
               <form action={cancelPaymentAction}>
                 <input type="hidden" name="customerId" value={customerId} />
+                <input type="hidden" name="tu" value={from ?? ""} />
                 <ConfirmButton icon="ban" label="Huỷ khoản này" name="id" value={String(r.paymentId)} question={`Huỷ khoản trả ${formatPrice(r.credit)} ngày ${dateVN(r.date)}? Nợ của khách tăng lại đúng số đó.`}>
                   Huỷ
                 </ConfirmButton>

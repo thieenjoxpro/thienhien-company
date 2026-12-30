@@ -44,5 +44,6 @@ export async function cancelPaymentAction(formData: FormData): Promise<void> {
   const payment = Number.isInteger(id) ? await cancelPayment(id, user) : null;
   if (payment) await logAction("no.huy", { target: (await getCustomer(payment.customerId))?.name, detail: formatPrice(payment.amount), user });
   revalidatePath("/", "layout");
-  redirect(`/khach-hang/${Number(formData.get("customerId"))}?${payment ? "huy" : "xem"}=1#so-no`);
+  const back = debtsBack(String(formData.get("tu") ?? "")) ?? "";
+  redirect(`${withFilter(`/khach-hang/${Number(formData.get("customerId"))}`, { [payment ? "huy" : "xem"]: "1", tu: back })}#so-no`);
 }
