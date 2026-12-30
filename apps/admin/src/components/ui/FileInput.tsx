@@ -3,15 +3,12 @@
 import { useState, type ComponentProps } from "react";
 import { Input } from "./Field";
 
-type Props = Omit<ComponentProps<typeof Input>, "type" | "onChange" | "onInvalid"> & {
+type Props = Omit<ComponentProps<typeof Input>, "type" | "onChange"> & {
   /** Câu báo khi file không dùng được, null là được. */
   check: (file: File) => string | null;
 };
 
-/**
- * Ô chọn file, kiểm ngay lúc vừa chọn. File không dùng được thì bỏ khỏi ô luôn, không gửi đi. Ô không bắt buộc thì còn
- * chặn lần bấm lưu kế tiếp để nhắc: nếu không, máy báo đã lưu trong khi chưa có file nào. Form chứa ô này không đặt noValidate.
- */
+/** Ô chọn file, kiểm ngay lúc vừa chọn. File không dùng được thì bỏ khỏi ô luôn, lỡ bấm lưu cũng không gửi đi. */
 export function FileInput({ check, error, ...rest }: Props) {
   const [problem, setProblem] = useState<string | null>(); // undefined: chưa chọn lại, vẫn là lỗi máy chủ trả về
   return (
@@ -20,13 +17,14 @@ export function FileInput({ check, error, ...rest }: Props) {
       type="file"
       error={problem === undefined ? error : (problem ?? undefined)}
       onChange={(event) => {
-        const input = event.target;
-        const file = input.files?.[0];
+        const file = event.target.files?.[0];
         const found = file ? check(file) : null;
-        if (found) input.value = "";
-        input.setCustomValidity(found && !rest.required ? found : "");
+        if (found) event.target.value = "";
+        event.target.setCustomValidity(found && !rest.required ? found : "");
         setProblem(found);
       }}
+      // File không bắt buộc mà vừa bị bỏ: lần bấm lưu kế tiếp đứng lại để nhắc, nếu không máy báo đã lưu trong khi chưa có
+      // file nào. Trình duyệt chỉ gọi tới đây khi form không đặt noValidate.
       onInvalid={(event) => {
         const input = event.currentTarget;
         if (!input.validity.customError) return;

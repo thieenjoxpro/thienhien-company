@@ -31,18 +31,13 @@ export default async function StockReceiptPage({ params, searchParams }: Props) 
   const bought = receipt.source === "mua-ve"; // hàng xưởng làm ra không có giá nhập
   const wide = bought && "hidden sm:table-cell"; // điện thoại: số lượng và giá nhập xuống dưới tên hàng như phiếu bán
   const fresh = (await searchParams).moi !== undefined;
+  const about = [`${SOURCE_LABEL[receipt.source]}${receipt.supplier ? ` từ ${receipt.supplier}` : ""}`, dateTimeVN(receipt.createdAt), receipt.createdBy && `người ghi: ${receipt.createdBy}`].filter(Boolean).join(", ");
   return (
     <>
       <PageHead
         title={fresh ? "Đã nhập kho" : `Phiếu nhập ${code}`}
         back={{ href: "/kho/phieu-nhap", label: "Phiếu nhập kho" }}
-        meta={
-          <>
-            {SOURCE_LABEL[receipt.source]}
-            {receipt.supplier ? ` từ ${receipt.supplier}` : ""}, <span className="whitespace-nowrap">{dateTimeVN(receipt.createdAt)}</span>
-            {receipt.createdBy ? `, người ghi: ${receipt.createdBy}` : ""}
-          </>
-        }
+        meta={about}
         notice={fresh ? `Đã lưu phiếu ${code}, số tồn đã cộng thêm.` : null}
       >
         <Button variant="primary" icon="plus" asChild>
