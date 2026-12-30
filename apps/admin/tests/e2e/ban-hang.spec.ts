@@ -221,7 +221,7 @@ test("trang đơn, khách, kho không lộ dữ liệu khi chưa đăng nhập, 
       expect(body, `${path} ${JSON.stringify(headers)}`).not.toContain("Khách lẻ");
       expect(body).not.toContain("PH000001");
       expect(body).not.toContain("PN000001");
-      expect(body).not.toMatch(/Nợ \d|Mua thiếu|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Lưu khách|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi web|đã chi|Thu trừ chi|Thu tiền mặt|Người làm|Tạo tài khoản|e2e-ban-hang/);
+      expect(body).not.toMatch(/Nợ \d|Mua thiếu|Đang nợ|Anh Hùng|Tuổi nợ|Chờ xuất|Lưu phiếu nhập|Lưu khách|Cần thêm|Đang có|Bán hôm nay|Kiểm file này|Ẩn khỏi trang khách|đã chi|Thu trừ chi|Thu tiền mặt|Người làm|Tạo tài khoản|e2e-ban-hang/);
     }
   }
   await anonymous.dispose();

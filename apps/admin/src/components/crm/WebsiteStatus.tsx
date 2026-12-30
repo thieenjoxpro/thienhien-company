@@ -12,7 +12,7 @@ export async function WebsiteStatus() {
   const noPhoto = products.filter((p) => p.showOnWeb && !p.images.length).length;
   const todo = [
     !serverMode() && dataFileExists("DEMO.md") && "Dữ liệu và ảnh đang là demo: thay hàng thật rồi xoá src/data/DEMO.md.",
-    noPhoto > 0 && `${noPhoto} mẫu chưa có ảnh nên chưa hiện trên web.`,
+    noPhoto > 0 && `${noPhoto} mẫu chưa có ảnh nên chưa hiện trên trang khách.`,
     !site.district && "Chưa có quận (Thông tin xưởng).",
     !site.zaloWholesale && "Chưa có số Zalo sỉ (Thông tin xưởng).",
     !(site.bankBin && site.bankAccount) && "Chưa có tài khoản ngân hàng nên phiếu chưa in mã chuyển khoản (Thông tin xưởng).",

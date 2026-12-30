@@ -123,15 +123,34 @@ test("khách: hồ sơ có nợ cũ, lỗi cạnh ô, thu nợ, ghi hẹn; công
   await page.goto("/cong-no?loc=60");
   const row = page.getByRole("listitem").filter({ hasText: customer });
   await expect(row).toContainText("3.500.000 đ");
-  await expect(row).toContainText("Nợ lâu nhất 75 ngày");
+  await expect(row).toContainText("Lâu nhất 75 ngày");
   await shot(page, info, "cong-no");
   await page.goto("/cong-no?loc=hen");
   await expect(page.getByRole("listitem").filter({ hasText: customer })).toBeVisible();
+  // tìm một người: bốn số tổng nhường chỗ cho kết quả; mở khách rồi quay lại vẫn đúng chỗ đang tìm
+  await page.getByLabel("Tên hoặc số điện thoại").fill(customer);
+  await page.getByRole("button", { name: "Lọc danh sách" }).click();
+  await expect(page.getByText("1 khách, đang nợ 3.500.000 đ")).toBeVisible();
+  await expect(page.getByText("31 đến 60 ngày")).toHaveCount(0);
+  const list = page.url();
+  await page.getByRole("link", { name: `Thu nợ: ${customer}` }).click();
+  await expect(page.getByRole("heading", { level: 1, name: customer })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Công nợ", exact: true }).click();
+  await expect(page.getByText("1 khách, đang nợ 3.500.000 đ")).toBeVisible();
+  expect([...new URL(page.url()).searchParams].toSorted()).toEqual([...new URL(list).searchParams].toSorted());
 
   await page.goto("/");
   await shot(page, info, "tong-quan");
-  const todo = page.getByRole("listitem").filter({ hasText: customer }).filter({ has: page.getByRole("button", { name: "Xong việc này" }) });
+  const more = page.getByText(/^Hiện thêm \d+ lời hẹn$/);
+  if (await more.isVisible()) await more.click();
+  const todo = page.getByRole("listitem").filter({ hasText: customer }).filter({ has: page.getByRole("button", { name: /việc này$/ }) });
+  await expect(todo.getByRole("link", { name: `Gọi ${customer}` })).toHaveAttribute("href", "tel:0908765432");
   await todo.getByRole("button", { name: "Xong việc này" }).click();
+  await expect(todo).toContainText("Đã xong");
+  await todo.getByRole("button", { name: "Lấy lại việc này" }).click(); // bấm nhầm: dòng vẫn đứng đó, lấy lại được ngay
+  await todo.getByRole("button", { name: "Xong việc này" }).click();
+  await expect(todo).toContainText("Đã xong");
+  await page.reload();
   await expect(todo).toHaveCount(0);
 
   await page.goto(`/khach-hang?khu=${encodeURIComponent(area)}`);
@@ -194,15 +213,15 @@ test("hoá đơn: đơn chờ xuất, ghi số kèm PDF, xem lại file, bỏ ho
 });
 
 // Trang khách là ứng dụng khác: việc lọc hàng ẩn kiểm ở catalogue/tests/unit/catalog.test.ts
-test("sản phẩm: lọc, ẩn khỏi web, đưa lên lại; hàng ẩn vẫn bán được ở xưởng; mã đã bán không xoá được", async ({ page }, info) => {
+test("sản phẩm: lọc, ẩn khỏi trang khách, đưa lên lại; hàng ẩn vẫn bán được ở xưởng; mã đã bán không xoá được", async ({ page }, info) => {
   await page.goto("/san-pham?q=ban+le+coi+16");
   await expect(page.getByRole("link", { name: /Bản lề cối 16 ly/ })).toBeVisible();
   await expect(page.getByText(/^Tồn \d/)).toBeVisible();
   const row = page.getByRole("listitem").filter({ hasText: "TH-BL03" });
   await expect(row).toContainText("Đang hiện");
-  await page.getByRole("button", { name: "Ẩn khỏi web: Bản lề cối 16 ly" }).click();
+  await page.getByRole("button", { name: "Ẩn khỏi trang khách: Bản lề cối 16 ly" }).click();
   await expect(row).toContainText("Đang ẩn");
-  await expect(page.getByRole("button", { name: "Đưa lên web: Bản lề cối 16 ly" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Đưa lên trang khách: Bản lề cối 16 ly" })).toBeVisible();
   await page.goto("/san-pham/TH-BL03");
   await expect(page.getByRole("link", { name: "Xem trên trang khách" })).toHaveCount(0);
   // vẫn bán được ở xưởng
@@ -210,8 +229,8 @@ test("sản phẩm: lọc, ẩn khỏi web, đưa lên lại; hàng ẩn vẫn b
   await page.getByLabel("Tìm hàng").fill("ban le coi 16");
   await expect(page.getByRole("list", { name: "Mặt hàng tìm được" }).getByRole("button").first()).toContainText("Bản lề cối 16 ly");
   await page.goto("/san-pham?web=an");
-  await page.getByRole("button", { name: "Đưa lên web: Bản lề cối 16 ly" }).click();
-  await expect(page.getByRole("button", { name: "Đưa lên web: Bản lề cối 16 ly" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Đưa lên trang khách: Bản lề cối 16 ly" }).click();
+  await expect(page.getByRole("button", { name: "Đưa lên trang khách: Bản lề cối 16 ly" })).toHaveCount(0);
 
   await page.goto("/san-pham/TH-BL03");
   await expect(page.getByLabel("Hiện trên trang web")).toBeChecked();

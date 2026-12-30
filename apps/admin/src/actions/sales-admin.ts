@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { formatPrice } from "@thien-hien/shared";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { cleanKey } from "@/lib/sales/client-key";
+import { debtsBack, withFilter } from "@/lib/sales/list-filter";
 import { parseMoney } from "@/lib/sales/money";
 import { PAY_METHOD, receiptCode } from "@/lib/sales/order";
 import { logAction } from "@/lib/server/audit";
@@ -34,7 +35,7 @@ export async function addPaymentAction(_prev: FormState, formData: FormData): Pr
   revalidatePath("/", "layout"); // kể cả khi báo lại: khoản đã ghi lần trước phải hiện trong sổ nợ để đối chiếu
   if (how === "khac")
     return failed({ form: "Lần bấm trước đã ghi một khoản trả rồi, chưa có phần sửa sau đó. Khoản đó nằm ở cuối sổ nợ, sai thì huỷ ở đó. Bấm lưu lần nữa là ghi thêm một khoản." }, { ...values, khoa: "" });
-  redirect(`/khach-hang/${id}?thu=${paymentId}`);
+  redirect(withFilter(`/khach-hang/${id}`, { thu: String(paymentId), tu: debtsBack(values.tu) ?? "" }));
 }
 
 export async function cancelPaymentAction(formData: FormData): Promise<void> {
@@ -43,5 +44,6 @@ export async function cancelPaymentAction(formData: FormData): Promise<void> {
   const payment = Number.isInteger(id) ? await cancelPayment(id, user) : null;
   if (payment) await logAction("no.huy", { target: (await getCustomer(payment.customerId))?.name, detail: formatPrice(payment.amount), user });
   revalidatePath("/", "layout");
-  redirect(`/khach-hang/${Number(formData.get("customerId"))}?${payment ? "huy" : "xem"}=1#so-no`);
+  const back = debtsBack(String(formData.get("tu") ?? "")) ?? "";
+  redirect(`${withFilter(`/khach-hang/${Number(formData.get("customerId"))}`, { [payment ? "huy" : "xem"]: "1", tu: back })}#so-no`);
 }

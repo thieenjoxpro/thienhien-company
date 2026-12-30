@@ -35,11 +35,30 @@ export const DEBT_TABS = [
   { key: "hen", label: "Có hẹn trả" },
 ] as const;
 
-/** ?loc= 30, 60 hoặc hen; chữ khác thì coi như tất cả. */
-export const debtTabFrom = (params: Params): string => DEBT_TABS.find((tab) => tab.key === textParam(params, "loc"))?.key ?? "";
+/** ?q= tên hoặc số điện thoại, ?loc= 30, 60 hoặc hen (chữ khác thì coi như tất cả). */
+export const debtFilterFrom = (params: Params) => ({ q: textParam(params, "q"), loc: DEBT_TABS.find((tab) => tab.key === textParam(params, "loc"))?.key ?? "" });
 
-export function filterDebtors<D extends DebtAge & { remindOn: string | null }>(debtors: D[], tab: string): D[] {
-  return debtors.filter((d) => (tab === "30" ? d.late + d.old > 0 : tab === "60" ? d.old > 0 : tab === "hen" ? d.remindOn !== null : true));
+interface DebtLine extends DebtAge {
+  customer: { name: string; phone: string | null; company?: string | null };
+  remindOn: string | null;
+}
+
+export function filterDebtors<D extends DebtLine>(debtors: D[], { q, loc }: ReturnType<typeof debtFilterFrom>): D[] {
+  return debtors.filter((d) => matchCustomer(d.customer, q) && (loc === "30" ? d.late + d.old > 0 : loc === "60" ? d.old > 0 : loc === "hen" ? d.remindOn !== null : true));
+}
+
+const DEBTS = "/cong-no";
+
+/** Hồ sơ khách mở từ Công nợ: `tu` nhớ đang xem mục nào, tìm gì, hiện bao nhiêu dòng, để link quay lại về đúng chỗ đó. */
+export const fromDebts = (id: number, filter: Record<string, string>): string => withFilter(`/khach-hang/${id}`, { tu: withFilter(DEBTS, filter) });
+
+/** Đọc lại `tu`. Chỉ nhận địa chỉ trang Công nợ và dựng lại từ bộ lọc, nên gõ địa chỉ lạ vào thì coi như không có. */
+export function debtsBack(tu: string | string[] | undefined): string | null {
+  if (typeof tu !== "string") return null;
+  const [path, query] = tu.split("?");
+  const params = Object.fromEntries(new URLSearchParams(query));
+  const rows = /^\d{1,4}$/.test(params.dong ?? "") ? (params.dong ?? "") : "";
+  return path === DEBTS ? withFilter(DEBTS, { ...debtFilterFrom(params), dong: rows }) : null;
 }
 
 /** Gắn bộ lọc vào đường dẫn, bỏ ô trống. */

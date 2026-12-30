@@ -1,14 +1,31 @@
-import { finishNoteAction } from "@/actions/customers";
-import { Button } from "@/components/ui/Button";
+"use client";
 
-/** Đánh dấu một việc hẹn đã xong. */
-export function FinishNote({ id }: { id: number }) {
+import { setNoteDoneAction } from "@/actions/customers";
+import { Button } from "@/components/ui/Button";
+import { useFormAction } from "@/components/ui/use-form-action";
+
+interface Props {
+  id: number;
+  done: boolean;
+  /** Gọi ngay khi bấm, trước khi máy chủ trả lời. */
+  onSend?: () => void;
+}
+
+/** Đánh dấu một việc hẹn đã xong; bấm nhầm thì nút này lấy lại việc đó. */
+export function FinishNote({ id, done, onSend }: Props) {
+  const [state, action] = useFormAction(setNoteDoneAction);
   return (
-    <form action={finishNoteAction}>
+    <form action={action} onSubmit={onSend}>
       <input type="hidden" name="id" value={id} />
-      <Button variant="secondary" icon="check" type="submit">
-        Xong việc này
+      <input type="hidden" name="done" value={done ? "" : "1"} />
+      <Button variant="secondary" fit type="submit">
+        {done ? "Lấy lại việc này" : "Xong việc này"}
       </Button>
+      {state?.errors.form ? (
+        <p role="alert" className="mt-1 text-meta text-danger">
+          {state.errors.form}
+        </p>
+      ) : null}
     </form>
   );
 }

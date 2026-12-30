@@ -25,7 +25,7 @@ function AfterPaying({ debt, amount }: { debt: number; amount: number }) {
 }
 
 /** Thu nợ: đang thu của ai, họ nợ bao nhiêu, khách trả bao nhiêu và trả xong còn lại bao nhiêu. */
-export function PaymentForm({ customerId, name, debt }: { customerId: number; name: string; debt: number }) {
+export function PaymentForm({ customerId, name, debt, from }: { customerId: number; name: string; debt: number; from?: string | null }) {
   const [state, action, pending] = useFormAction(addPaymentAction);
   const [amount, setAmount] = useState(state?.values.amount ?? "");
   const [note, setNote] = useState(state?.values.note ?? "");
@@ -33,6 +33,7 @@ export function PaymentForm({ customerId, name, debt }: { customerId: number; na
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="customerId" value={customerId} />
+      <input type="hidden" name="tu" value={from ?? ""} />
       <p>
         <span className="block font-semibold wrap-anywhere">{name}</span>
         {debt > 0 ? (

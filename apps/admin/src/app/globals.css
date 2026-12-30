@@ -100,6 +100,12 @@
     scroll-padding-block: 88px 176px;
   }
 
+  @media screen and (width < 1024px) {
+    html:has(.phone-menu) {
+      overflow: hidden;
+    }
+  }
+
   :focus-visible {
     outline-color: var(--color-brand-navy);
   }
@@ -170,7 +176,7 @@
   box-shadow: var(--shadow-footer);
 }
 
-/* Khung từ 1024px: đầu trang navy dính trên (64px), menu trắng đứng yên bên dưới và tự cuộn riêng */
+/* Đầu trang navy dính trên, cao 64px. Từ 1024px menu trắng (side-rail) đứng yên bên trái và tự cuộn riêng */
 @utility head-bar {
   position: sticky;
   top: 0;
@@ -181,6 +187,14 @@
   position: sticky;
   top: 64px;
   height: calc(100dvh - 64px);
+  overflow-y: auto;
+}
+
+/* Menu đang mở trên điện thoại: phủ kín phần dưới đầu trang, đè lên thanh lưu, tự cuộn (trang bên dưới đứng yên nhờ html:has ở trên) */
+@utility phone-menu {
+  position: fixed;
+  inset: 64px 0 0;
+  z-index: 45;
   overflow-y: auto;
 }
 
@@ -208,6 +222,45 @@
 }
 
 /*
+ * Các ô lọc ít dùng, nằm trong <details>. Điện thoại: đóng lại thì chỉ còn nút "Lọc thêm" đứng chung hàng với các nút khác,
+ * mở ra thì các ô chiếm một hàng phía trên hàng nút. Từ 640px các ô luôn hiện, nút này ẩn.
+ * Trình duyệt chưa có ::details-content thì đây là một khối đóng mở bình thường, chiếm một hàng riêng ở mọi bề rộng.
+ */
+@utility filter-more {
+  flex: 1 1 100%;
+
+  @supports selector(::details-content) {
+    &:is(details) {
+      display: contents;
+    }
+
+    & > summary {
+      order: 1;
+    }
+
+    &::details-content {
+      flex: 1 1 100%;
+    }
+
+    &:not([open])::details-content {
+      display: none;
+    }
+
+    @media (width >= 640px) {
+      & > summary {
+        display: none;
+      }
+
+      &::details-content,
+      &:not([open])::details-content {
+        display: contents;
+        content-visibility: visible;
+      }
+    }
+  }
+}
+
+/*
  * Danh sách thành bảng khi đủ rộng (@4xl:list-grid): cột đầu co giãn, tối đa 5 cột sau rộng vừa nội dung.
  * list-row lấy lại đúng các cột đó (subgrid) nên mọi dòng thẳng hàng với nhau và với tiêu đề cột.
  */
@@ -221,6 +274,34 @@
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
   align-items: center;
+}
+
+/*
+ * Phần tên của một dòng: cần ít nhất 9.5em (theo cỡ chữ đang dùng) và không co nhỏ hơn chip của nó.
+ * Thiếu chỗ thì số tiền hoặc nút xuống hàng, không đè lên chip.
+ */
+@utility row-name {
+  display: flex;
+  flex: 1 1 9.5em;
+  gap: 12px;
+  align-items: center;
+  min-width: min-content;
+}
+
+/*
+ * Danh sách hẹp: các ô của một dòng nằm chung một hàng dưới tên. Mỗi ô rộng ít nhất 7.75em (theo cỡ chữ đang dùng)
+ * nên ô thứ hai của mọi dòng bắt đầu cùng một chỗ, và hai ô ngắn vẫn chung một hàng trên máy 360px bật chữ lớn.
+ */
+@utility cell-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  width: 100%;
+
+  & > * {
+    min-width: 7.75em;
+  }
 }
 
 /* Dấu * đỏ của ô bắt buộc: chỉ để nhìn, không lẫn vào tên ô */

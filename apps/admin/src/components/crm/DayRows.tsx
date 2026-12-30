@@ -5,7 +5,7 @@ import { dateVN } from "@/lib/sales/dates";
 import type { DayTotal } from "@/lib/server/sales/daybook";
 
 /** Màn hẹp không có tiêu đề cột nên số nào phải tự nói số đó. */
-const Name = ({ children }: { children: string }) => <span className="@4xl:hidden">{children} </span>;
+const Name = ({ children }: { children: string }) => <span className="font-normal text-ink-muted @4xl:hidden">{children} </span>;
 
 /** Từng ngày trong tháng, ngày mới trước; chạm vào là mở Sổ tiền của ngày đó. */
 export function DayRows({ days }: { days: DayTotal[] }) {
@@ -22,7 +22,7 @@ export function DayRows({ days }: { days: DayTotal[] }) {
             <Name>Thu</Name>
             {formatPrice(d.cash + d.transfer + d.unknown)}
           </Cell>
-          <Cell>
+          <Cell wideOnly={d.spent === 0}>
             <Name>Chi</Name>
             {formatPrice(d.spent)}
           </Cell>

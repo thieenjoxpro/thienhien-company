@@ -47,8 +47,8 @@ export default async function ExpensesPage({ searchParams }: Props) {
           </Button>
         }
       >
-        <FilterForm reset={typeof thang === "string" ? "/chi-tieu" : false}>
-          <FilterField id="loc-thang" label="Xem tháng khác" wide>
+        <FilterForm reset={typeof thang === "string" ? "/chi-tieu" : false} submitLabel="Xem tháng" resetLabel="Về tháng này">
+          <FilterField id="loc-thang" label="Xem tháng khác">
             <input id="loc-thang" name="thang" type="month" defaultValue={month} className={filterBox} />
           </FilterField>
         </FilterForm>
@@ -58,17 +58,17 @@ export default async function ExpensesPage({ searchParams }: Props) {
               <Row
                 key={e.id}
                 title={EXPENSE_CATEGORIES[e.category]}
-                meta={[dateVN(e.on), e.note, e.user].filter(Boolean).join(" · ")}
+                meta={[dateVN(e.on), e.note, e.user].filter(Boolean).join(", ")}
                 action={
                   e.cancelled ? (
                     <Chip tone="danger" icon="ban">
                       Đã huỷ
                     </Chip>
                   ) : (
-                    <form action={cancelExpenseAction} className="action-row">
+                    <form action={cancelExpenseAction}>
                       <input type="hidden" name="thang" value={month} />
-                      <ConfirmButton icon="ban" name="id" value={String(e.id)} question={`Huỷ khoản chi ${formatPrice(e.amount)} này?`}>
-                        Huỷ khoản này
+                      <ConfirmButton icon="ban" label="Huỷ khoản này" name="id" value={String(e.id)} question={`Huỷ khoản chi ${formatPrice(e.amount)} này?`}>
+                        Huỷ
                       </ConfirmButton>
                     </form>
                   )

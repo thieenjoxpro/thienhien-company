@@ -34,8 +34,8 @@ export default async function MonthPage({ searchParams }: Props) {
           <a href={`/api/export/tong-ket.xlsx?thang=${month}`}>Tải file Excel</a>
         </Button>
       </PageHead>
-      <FilterForm reset={typeof thang === "string" ? "/tong-ket" : false}>
-        <FilterField id="loc-thang" label="Xem tháng khác" wide>
+      <FilterForm reset={typeof thang === "string" ? "/tong-ket" : false} submitLabel="Xem tháng" resetLabel="Về tháng này">
+        <FilterField id="loc-thang" label="Xem tháng khác">
           <input id="loc-thang" name="thang" type="month" defaultValue={month} className={filterBox} />
         </FilterField>
       </FilterForm>

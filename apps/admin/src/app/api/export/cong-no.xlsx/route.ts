@@ -1,14 +1,14 @@
-import { debtTabFrom, filterDebtors } from "@/lib/sales/list-filter";
+import { debtFilterFrom, filterDebtors } from "@/lib/sales/list-filter";
 import { listDebtors } from "@/lib/server/sales/debts";
 import { excelDate, workbook, xlsxResponse } from "@/lib/server/sales/excel";
 
 export const dynamic = "force-dynamic";
 
-// Công nợ theo khách, chia theo tuổi nợ, theo đúng mục đang chọn ở /cong-no (?loc=)
+// Công nợ theo khách, chia theo tuổi nợ, theo đúng bộ lọc đang xem ở /cong-no (?q=&loc=)
 export function GET(request: Request) {
-  const tab = debtTabFrom(Object.fromEntries(new URL(request.url).searchParams));
+  const filter = debtFilterFrom(Object.fromEntries(new URL(request.url).searchParams));
   return xlsxResponse("cong-no", async () => {
-    const debtors = filterDebtors(await listDebtors(), tab);
+    const debtors = filterDebtors(await listDebtors(), filter);
     return workbook(
       "Công nợ",
       [
