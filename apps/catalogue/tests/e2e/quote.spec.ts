@@ -3,8 +3,8 @@ import { expect, test } from "./test";
 
 const EXPECTED_MESSAGE = [
   "Chào xưởng Thiện Hiền, em cần báo giá sỉ:",
-  "1. TH-BL03 · Bản lề cối 16 ly · Ø16 × 100 mm · SL: 50 cái",
-  "2. TH-PN01 · Pano dập ô vuông · 400 × 600 × 0,8 mm · SL: 20 tấm",
+  "1. TH-BL03 Bản lề cối 16 ly (Ø16 × 100 mm), SL: 50 cái",
+  "2. TH-PN01 Pano dập ô vuông (400 × 600 × 0,8 mm), SL: 20 tấm",
   "Ghi chú: giao Thủ Đức",
 ].join("\n");
 
@@ -35,7 +35,7 @@ test("thêm 2 mẫu từ hai trang chi tiết, sửa số lượng, gửi: clipb
 
   await page.getByRole("textbox", { name: "Ghi chú thêm (không bắt buộc)" }).fill("giao Thủ Đức");
   const [zalo] = await Promise.all([context.waitForEvent("page"), page.locator("main").getByRole("button", { name: "Copy danh sách, mở Zalo" }).click()]);
-  await expect(page.getByText(/^Đã copy danh sách\. Zalo đang mở/)).toBeVisible();
+  await expect(page.getByText(/^Đã copy danh sách\. Trong Zalo, .*ô nhập tin nhắn/)).toBeVisible();
   expect(zalo.url()).toBe("https://zalo.me/0900000000");
   // Clipboard của Windows đổi xuống dòng thành CRLF khi đọc lại; nội dung phải giống từng chữ
   const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -56,7 +56,7 @@ test("số lượng ngoài 1 đến 9999 báo lỗi dưới ô; bỏ hết mẫu
 
   await page.goto("/hoi-gia");
   await page.getByRole("button", { name: "Bỏ TH-BL03 khỏi danh sách" }).click();
-  await expect(page.getByText("Chưa có mã nào trong danh sách")).toBeVisible();
+  await expect(page.getByText("Chưa có mẫu nào trong danh sách")).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: "Xem mẫu" })).toHaveAttribute("href", "/san-pham");
 });
 
@@ -65,7 +65,7 @@ test("popup: header mở danh sách tại chỗ, nút cộng từ 100 trở lên
   await page.getByRole("spinbutton", { name: "Số lượng (tấm)" }).fill("100");
   await page.locator("main").getByRole("button", { name: "Thêm vào hỏi giá", exact: true }).click();
   await page.getByRole("banner").getByRole("link", { name: "Danh sách hỏi giá, 1 mẫu" }).click();
-  const dialog = page.getByRole("dialog", { name: /Danh sách hỏi giá \(1 mã\)/ });
+  const dialog = page.getByRole("dialog", { name: /Danh sách hỏi giá \(1 mẫu\)/ });
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL(/\/san-pham\/ton-phang-1-ly$/); // không rời trang
   const input = dialog.getByRole("spinbutton");
@@ -78,6 +78,33 @@ test("popup: header mở danh sách tại chỗ, nút cộng từ 100 trở lên
   await expect(input).toHaveValue("99");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+for (const path of ["/san-pham", "/trung-bay"]) {
+  test(`${path}: dải cuối trang chỉ cách chọn khi danh sách trống, có mẫu rồi mới mời mở danh sách`, async ({ page }) => {
+    await page.goto(path);
+    const open = page.locator("main").getByRole("link", { name: "Xem danh sách hỏi giá" });
+    await expect(page.getByText("Chưa có mẫu nào trong danh sách hỏi giá")).toBeVisible();
+    await expect(open).toHaveCount(0);
+    await page.goto("/san-pham/ton-phang-1-ly");
+    await page.locator("main").getByRole("button", { name: "Thêm vào hỏi giá", exact: true }).click();
+    await page.goto(path);
+    await expect(page.getByText("Chưa có mẫu nào trong danh sách hỏi giá")).toHaveCount(0);
+    await expect(open).toHaveAttribute("href", "/hoi-gia");
+  });
+}
+
+test("rớt mạng đúng lúc mở popup lần đầu: trang vẫn còn, có mạng lại bấm là mở được", async ({ page, context }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const link = page.getByRole("banner").getByRole("link", { name: "Danh sách hỏi giá, 0 mẫu" });
+  await context.setOffline(true);
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await context.setOffline(false);
+  await expect(async () => {
+    await link.click();
+    await expect(page.getByRole("dialog", { name: "Danh sách hỏi giá (0 mẫu)" })).toBeVisible({ timeout: 2000 });
+  }).toPass();
 });
 
 test("số mẫu trên header tăng khi thêm", async ({ page }) => {

@@ -4,7 +4,8 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useQuoteStore } from "@/lib/quote-store";
 import { useQuoteUi, type QuoteProduct } from "@/lib/quote-ui";
-import { QuotePanel, type QuoteContact } from "./QuotePanel";
+import { QuotePanel } from "./QuotePanel";
+import type { QuoteContact } from "./QuoteSend";
 
 /**
  * Popup danh sách hỏi giá (design V2): máy tính là hộp giữa màn hình, điện thoại là tấm trượt từ đáy.
@@ -44,9 +45,9 @@ export default function QuoteDialog({ contact }: { contact: QuoteContact }) {
       <div className="flex items-center justify-between gap-4 border-b border-line py-4 pr-2 pl-6">
         <div className="flex flex-col gap-1">
           <h2 id="hoi-gia-tieu-de" className="font-display text-h2 uppercase">
-            Danh sách hỏi giá ({count} mã)
+            Danh sách hỏi giá ({count} mẫu)
           </h2>
-          <p className="text-small text-ink-muted max-sm:hidden">Ghi số lượng từng mã, xưởng báo giá sỉ qua Zalo.</p>
+          <p className="text-small text-ink-muted max-sm:hidden">Ghi số lượng từng mẫu, xưởng báo giá sỉ qua Zalo.</p>
         </div>
         <button type="button" aria-label="Đóng" onClick={close} className="flex size-11 shrink-0 items-center justify-center">
           <X size={22} strokeWidth={2.2} aria-hidden />

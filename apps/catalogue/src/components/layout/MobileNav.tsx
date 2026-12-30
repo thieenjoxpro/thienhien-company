@@ -102,8 +102,8 @@ export function MobileNav({ groups, phone, zaloWholesale }: { groups: MenuGroup[
               </Link>
             </li>
             <li>
-              <Link href="/san-pham?sx=moi" onClick={close} className={menuLink}>
-                Hàng mới về
+              <Link href="/san-pham" onClick={close} className={menuLink}>
+                Tất cả sản phẩm
               </Link>
             </li>
             <li>
