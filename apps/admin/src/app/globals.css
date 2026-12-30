@@ -196,6 +196,11 @@
     & th {
       white-space: nowrap;
     }
+
+    /* tên viết liền không dấu cách: gãy trong cột tên, không đẩy tiền ra ngoài màn hình */
+    & td:has([data-narrow]) {
+      overflow-wrap: anywhere;
+    }
   }
 }
 

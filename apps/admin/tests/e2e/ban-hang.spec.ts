@@ -64,7 +64,7 @@ test("khách sỉ còn nợ: phiếu in nợ cũ, nợ mới, tổng nợ và Vi
   await expect(bank).toHaveValue("khac");
   await bank.selectOption("Vietcombank");
   await expect(page.getByLabel("Mã ngân hàng")).toHaveCount(0);
-  await page.getByLabel("Số tài khoản nhận tiền").fill("0123456789");
+  await page.getByLabel("Số tài khoản").fill("0123456789");
   await page.getByLabel("Tên chủ tài khoản").fill("NGUYEN VAN A");
   await page.getByRole("button", { name: "Lưu thông tin xưởng" }).click();
   await expect(page.getByText("Đã lưu.")).toBeVisible();

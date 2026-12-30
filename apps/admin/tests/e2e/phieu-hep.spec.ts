@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { expectPageBasics } from "../../../catalogue/tests/e2e/checks";
 
 test("phiếu trên điện thoại rộng 360px: đủ cột Thành tiền, không trượt ngang, số tiền trọn một dòng; bản in vẫn sáu cột", { tag: "@chu-lon" }, async ({ page }, info) => {
-  const name = `Cửa cổng dập pano bốn cánh ${info.project.name}`;
+  // một chữ dài viết liền không dấu cách: phải gãy trong cột tên, không đẩy cột tiền ra ngoài
+  const name = `Cửa CONGDAPPANOBONCANHSONTINHDIEN ${info.project.name}`;
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/ban-hang");
   await page.getByRole("list", { name: "Khách hay mua" }).getByRole("button", { name: /Khách lẻ/ }).click();

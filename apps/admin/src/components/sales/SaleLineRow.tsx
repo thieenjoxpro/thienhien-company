@@ -1,11 +1,12 @@
 "use client";
 
 import { formatNumber, formatPrice } from "@thien-hien/shared";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "catalogue/cn";
 import { Button } from "@/components/ui/Button";
 import { Field, control } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
+import { Money } from "@/components/ui/Money";
 import { parseMoney, parseQuantity } from "@/lib/sales/money";
 import { lineAmount, type OrderErrors } from "@/lib/sales/order";
 import type { SaleLine } from "@/lib/sales/sale-state";
@@ -30,10 +31,10 @@ interface Props {
 const STEP = "flex size-control shrink-0 items-center justify-center rounded-input border border-ink-subtle bg-ground text-heading text-brand-navy hover:bg-surface active:bg-surface";
 
 /** Dòng phụ về giá: giá đã bán cho khách này lần trước, không có thì giá bảng khi đang bán khác giá bảng. */
-function priceNote(price: number, listPrice: number | null | undefined, lastPrice: number | undefined): string | null {
-  if (lastPrice !== undefined) return `Lần trước: ${formatPrice(lastPrice)}`;
+function priceNote(price: number, listPrice: number | null | undefined, lastPrice: number | undefined): ReactNode {
+  if (lastPrice !== undefined) return <>Lần trước: <Money value={lastPrice} /></>;
   if (!listPrice) return "Chưa có giá bảng";
-  return price === listPrice ? null : `Giá bảng: ${formatPrice(listPrice)}`;
+  return price === listPrice ? null : <>Giá bảng: <Money value={listPrice} /></>;
 }
 
 /** Một dòng của đơn. Khung đủ rộng (@3xl) thì thẳng cột như bảng, hẹp thì tên ở trên, số lượng và đơn giá ở dưới. */
@@ -88,7 +89,7 @@ export function SaleLineRow({ index, line, product, lastPrice, current, errors, 
                 autoComplete="off"
                 value={line.quantity}
                 onChange={(event) => onQuantity(event.target.value)}
-                className={cn(control(quantityError, "column"), "min-w-0 text-center font-semibold tabular-nums")}
+                className={cn(control(quantityError, "column"), "min-w-0 pr-1 pl-1 text-center font-semibold tabular-nums")}
               />
               <button type="button" className={STEP} onClick={() => onStep(1)} aria-label={`Thêm 1 ${unit}`}>
                 +

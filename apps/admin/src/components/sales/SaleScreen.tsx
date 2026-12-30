@@ -34,7 +34,7 @@ interface Props {
   notice?: ReactNode;
 }
 
-const STATUS = "flex flex-wrap items-center justify-between gap-3 rounded-input bg-booked-tint px-4 py-2 font-semibold text-booked";
+const STATUS = "flex flex-wrap items-center justify-between gap-3 rounded-input bg-booked-tint px-4 py-2 font-semibold text-booked wrap-anywhere";
 
 /** Màn bán hàng kiểu quầy: trái là hàng của đơn, phải là khách, tiền và nút chốt. Một màn, không hộp thoại, không bước. */
 export function SaleScreen({ large, products: listed, customers: initialCustomers, frequent, top, user, initial, links, notice }: Props) {

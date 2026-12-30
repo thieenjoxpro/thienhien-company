@@ -28,7 +28,7 @@ export function PickButton({ title, note, badge, onClick }: Props) {
       <span className="font-semibold wrap-anywhere">{title}</span>
       {note ? <span className="text-meta text-ink-muted">{note}</span> : null}
       {badge ? (
-        <span className={cn("inline-flex items-center gap-1 rounded-full bg-brand-navy px-3 font-semibold whitespace-nowrap text-on-ink", note && "mt-2")}>
+        <span className={cn("inline-flex max-w-full items-center gap-1 rounded-input bg-brand-navy px-3 font-semibold text-on-ink", note && "mt-2")}>
           <Icon name="check" className="size-4" />
           <span className="sr-only">Đã chọn </span>
           {badge}
