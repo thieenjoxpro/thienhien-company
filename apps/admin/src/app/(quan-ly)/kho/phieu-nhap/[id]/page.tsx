@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Phiếu nhập kho" };
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-// Xem phiếu nhập sau khi lưu (?moi=1) hoặc khi mở lại; nhập nhầm thì huỷ phiếu, tồn trừ lại.
+// Xem phiếu nhập sau khi lưu (?moi=1, kèm ?lai=1 khi phiếu đã lưu từ lần bấm trước) hoặc khi mở lại; nhập nhầm thì huỷ phiếu, tồn trừ lại.
 export default async function StockReceiptPage({ params, searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
@@ -27,7 +27,8 @@ export default async function StockReceiptPage({ params, searchParams }: Props) 
   if (!receipt) notFound();
   const code = stockReceiptCode(receipt.id);
   const bought = receipt.source === "mua-ve"; // hàng xưởng làm ra không có giá nhập
-  const fresh = (await searchParams).moi !== undefined;
+  const { moi, lai } = await searchParams;
+  const fresh = moi !== undefined;
   const about = [code, dateTimeVN(receipt.createdAt), `${SOURCE_LABEL[receipt.source]}${receipt.supplier ? ` từ ${receipt.supplier}` : ""}`, receipt.createdBy && `người ghi: ${receipt.createdBy}`].filter(Boolean).join(" · ");
   return (
     <>
@@ -35,7 +36,7 @@ export default async function StockReceiptPage({ params, searchParams }: Props) 
         title={fresh ? "Đã nhập kho" : `Phiếu nhập ${code}`}
         back={{ href: "/kho/phieu-nhap", label: "Phiếu nhập kho" }}
         meta={about}
-        notice={fresh ? `Đã lưu phiếu ${code}, số tồn đã cộng thêm.` : null}
+        notice={fresh ? (lai ? `Phiếu này đã lưu từ ${dateTimeVN(receipt.createdAt)}, lần bấm vừa rồi không cộng thêm vào kho.` : `Đã lưu phiếu ${code}, số tồn đã cộng thêm.`) : null}
       >
         <Button variant="primary" icon="plus" asChild>
           <Link href="/kho/nhap">Nhập phiếu khác</Link>

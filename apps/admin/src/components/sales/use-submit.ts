@@ -10,7 +10,7 @@ import { toOrderInput, type SaleAction, type SaleState } from "@/lib/sales/sale-
 
 /**
  * Chốt đơn: kiểm trước ở trình duyệt, gửi máy chủ, lỗi hiện cạnh ô từ lần bấm đầu tiên cho tới khi sửa.
- * Mỗi đơn gửi kèm một khoá, bấm lại sau lỗi mạng thì khoá không đổi: máy chủ nhận ra đơn đã lưu và không ghi lần hai.
+ * Mỗi đơn gửi kèm một khoá, bấm lại sau lỗi mạng thì khoá không đổi: máy chủ nhận ra đơn đã lưu, không ghi lần hai, và màn phiếu nói rõ.
  */
 export function useSubmit(state: SaleState, walkIn: boolean, dispatch: Dispatch<SaleAction>, finish: () => void) {
   const router = useRouter();
@@ -43,10 +43,10 @@ export function useSubmit(state: SaleState, walkIn: boolean, dispatch: Dispatch<
       }
       // lưu xong: nút giữ "Đang lưu" tới khi sang màn phiếu, không bấm lần hai được
       finish();
-      router.push(`/don-hang/${result.id}?moi=1`);
+      router.push(`/don-hang/${result.id}?moi=1${result.again ? "&lai=1" : ""}`);
     } catch {
       setSaving(false);
-      setFailure("Chưa rõ đơn đã lưu chưa. Kiểm tra mạng rồi bấm lại, máy không ghi hai lần.");
+      setFailure("Chưa rõ đơn đã lưu chưa. Kiểm tra mạng rồi bấm lại, máy không ghi hai lần. Vẫn không được thì tải lại trang, đơn còn nguyên.");
     }
   };
   /** Sang đơn khác: lỗi của đơn trước không đi theo. */

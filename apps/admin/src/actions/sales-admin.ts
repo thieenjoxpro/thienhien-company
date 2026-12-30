@@ -29,12 +29,12 @@ export async function addPaymentAction(_prev: FormState, formData: FormData): Pr
   if (amount <= 0) return failed({ amount: "Nhập số tiền khách trả, lớn hơn 0." }, values);
   const id = Number(values.customerId);
   const method = values.method === "chuyen-khoan" ? "chuyen-khoan" : "tien-mat";
-  const written = await addPayment(id, amount, values.note?.trim() || "Trả nợ", new Date(), user, method, cleanKey(values.khoa));
-  if (written === "khac")
+  const { how, id: paymentId } = await addPayment(id, amount, values.note?.trim() || "Trả nợ", new Date(), user, method, cleanKey(values.khoa));
+  if (how === "moi") await logAction("no.thu", { target: (await getCustomer(id))?.name, detail: `${formatPrice(amount)}, ${PAY_METHOD[method].toLowerCase()}`, user });
+  revalidatePath("/", "layout"); // kể cả khi báo lại: khoản đã ghi lần trước phải hiện trong sổ nợ để đối chiếu
+  if (how === "khac")
     return failed({ form: "Lần bấm trước đã ghi một khoản trả rồi, chưa có phần sửa sau đó. Khoản đó nằm ở cuối sổ nợ, sai thì huỷ ở đó. Bấm lưu lần nữa là ghi thêm một khoản." }, { ...values, khoa: "" });
-  if (written === "moi") await logAction("no.thu", { target: (await getCustomer(id))?.name, detail: `${formatPrice(amount)}, ${PAY_METHOD[method].toLowerCase()}`, user });
-  revalidatePath("/", "layout");
-  redirect(`/khach-hang/${id}?thu=1`);
+  redirect(`/khach-hang/${id}?thu=${paymentId}`);
 }
 
 export async function cancelPaymentAction(formData: FormData): Promise<void> {

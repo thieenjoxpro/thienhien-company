@@ -77,7 +77,7 @@ describe("vận hành trên database (PGlite)", () => {
       ["2026-12-20", true],
       ["2026-12-01", false],
     ]);
-    expect(await monthReport("2025-01-01", "2025-02-01")).toEqual({ sold: 0, orders: 0, paid: 0, spent: 0, cancelledLater: { count: 0, total: 0 }, top: [] });
+    expect(await monthReport("2025-01-01", "2025-02-01")).toEqual({ sold: 0, orders: 0, paid: 0, spent: 0, cancelledLater: { count: 0, total: 0 }, paidCancelledLater: { count: 0, total: 0 }, top: [] });
   });
 
   it("sổ tiền: chia theo cách trả, đúng nửa đêm giờ Việt Nam, khoản không ghi cách trả đứng riêng", async () => {

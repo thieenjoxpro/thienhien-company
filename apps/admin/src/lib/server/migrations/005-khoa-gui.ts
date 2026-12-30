@@ -5,6 +5,9 @@ ALTER TABLE orders ADD COLUMN client_key text UNIQUE;
 ALTER TABLE stock_receipts ADD COLUMN client_key text UNIQUE;
 ALTER TABLE expenses ADD COLUMN client_key text UNIQUE;
 ALTER TABLE payments ADD COLUMN client_key text UNIQUE;
+ALTER TABLE customers ADD COLUMN client_key text UNIQUE;
+ALTER TABLE customer_notes ADD COLUMN client_key text UNIQUE;
+ALTER TABLE stock_moves ADD COLUMN client_key text UNIQUE;
 ALTER TABLE payments ADD COLUMN cancelled_at timestamptz;
 ALTER TABLE payments ADD COLUMN cancelled_by text
 `;

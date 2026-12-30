@@ -30,25 +30,29 @@ export async function dayPayments(day: string): Promise<DayPayment[]> {
   return rows.map((r) => ({ ...r, at: iso(r.at) ?? "" }));
 }
 
-export interface CancelledOrder {
-  orderId: number;
+export interface CancelledMoney {
+  /** Đơn bị huỷ; null là khoản trả nợ riêng bị huỷ. */
+  orderId: number | null;
+  customerId: number;
   customer: string;
   amount: number;
   method: PayMethod | null;
-  /** Ngày bán, yyyy-mm-dd. */
-  soldOn: string;
+  /** Ngày bán hoặc ngày ghi khoản trả, yyyy-mm-dd. */
+  on: string;
 }
 
 /**
- * Đơn của những ngày trước, đã ghi thu tiền, bị huỷ trong ngày này: khoản thu biến khỏi ngày cũ nên két hôm nay có thể
- * lệch. Chỉ để nhắc, vì máy không biết đã trả lại tiền thật hay đơn đó ghi nhầm. Bán và huỷ cùng ngày thì không lệch.
+ * Tiền đã ghi thu ở những ngày trước mà bị huỷ trong ngày này, theo đơn hoặc theo khoản trả nợ: khoản thu biến khỏi ngày
+ * cũ nên két hôm nay có thể lệch. Chỉ để nhắc, vì máy không biết đã trả lại tiền thật hay chỉ ghi nhầm. Ghi và huỷ cùng
+ * ngày thì không lệch.
  */
-export async function cancelledPaid(day: string): Promise<CancelledOrder[]> {
-  return (await getDb()).query<CancelledOrder & Record<string, unknown>>(
-    `SELECT o.id AS "orderId", c.name AS customer, p.amount::float8 AS amount, p.method, ${DAY("o.created_at")} AS "soldOn"
-     FROM orders o JOIN payments p ON p.order_id = o.id JOIN customers c ON c.id = o.customer_id
-     WHERE o.cancelled_at >= ${vnMidnight("$1")} AND o.cancelled_at < ${vnMidnight("($1::date + 1)")} AND o.created_at < ${vnMidnight("$1")}
-     ORDER BY o.cancelled_at DESC, o.id DESC`,
+export async function cancelledPaid(day: string): Promise<CancelledMoney[]> {
+  return (await getDb()).query<CancelledMoney & Record<string, unknown>>(
+    `SELECT p.order_id AS "orderId", c.id AS "customerId", c.name AS customer, p.amount::float8 AS amount, p.method, ${DAY("p.created_at")} AS "on"
+     FROM payments p LEFT JOIN orders o ON o.id = p.order_id JOIN customers c ON c.id = p.customer_id
+     WHERE COALESCE(o.cancelled_at, p.cancelled_at) >= ${vnMidnight("$1")} AND COALESCE(o.cancelled_at, p.cancelled_at) < ${vnMidnight("($1::date + 1)")}
+       AND p.created_at < ${vnMidnight("$1")}
+     ORDER BY COALESCE(o.cancelled_at, p.cancelled_at) DESC, p.id DESC`,
     [day],
   );
 }

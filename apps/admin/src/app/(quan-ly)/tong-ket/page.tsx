@@ -56,6 +56,11 @@ export default async function MonthPage({ searchParams }: Props) {
             {report.cancelledLater.count} đơn của tháng này bị huỷ sau khi hết tháng, tổng {formatPrice(report.cancelledLater.total)}. Các số trên đã trừ ra nên khác lúc xem cuối tháng.
           </p>
         ) : null}
+        {report.paidCancelledLater.count ? (
+          <p className="mt-1 max-w-prose text-meta">
+            {report.paidCancelledLater.count} khoản trả nợ ghi trong tháng này bị huỷ sau khi hết tháng, tổng {formatPrice(report.paidCancelledLater.total)}. Tiền thu về đã trừ ra.
+          </p>
+        ) : null}
         <p className="mt-1 max-w-prose text-meta text-ink-muted">Đây là tiền vào trừ tiền ra, chưa phải tiền lãi. Tiền chi chỉ tính các khoản ghi ở trang Chi tiêu, không tự cộng tiền hàng trên phiếu nhập kho.</p>
       </Card>
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">

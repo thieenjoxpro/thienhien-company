@@ -22,21 +22,27 @@ export function isDay(text: string | null | undefined): text is string {
 }
 
 /** Kết quả ghi có khoá: "moi" vừa ghi; "da-ghi" lần bấm trước đã ghi đúng nội dung này; "khac" lần bấm trước đã ghi nhưng nội dung khác. */
-export type Written = "moi" | "da-ghi" | "khac";
+type Written = "moi" | "da-ghi" | "khac";
+
+/** Bảng có cột client_key, kèm điều kiện dòng còn hiệu lực. */
+const LIVE = { payments: "cancelled_at IS NULL", expenses: "cancelled_at IS NULL", customers: "TRUE", customer_notes: "TRUE" } as const;
+
+type Content = Record<string, string | number | null>;
 
 /**
- * Chèn một dòng vào bảng có cột client_key, gửi lại cùng khoá thì không ghi lần hai. `content` là phần so để biết
+ * Chèn một dòng vào bảng có cột client_key, gửi lại cùng khoá thì không ghi lần hai. Trả số của dòng vừa ghi hoặc đã ghi. `content` là phần so để biết
  * người dùng có sửa gì sau lần bấm trước, `extra` là phần không so (người ghi, giờ ghi). Tên cột chỉ lấy từ code.
  */
-export async function writeOnce(db: Query, table: "payments" | "expenses", content: Record<string, string | number | null>, extra: Record<string, string | null>, key: string | null): Promise<Written> {
+export async function writeOnce(db: Query, table: keyof typeof LIVE, content: Content, extra: Content, key: string | null): Promise<{ how: Written; id: number }> {
   const row = { ...content, ...extra, client_key: key };
   const columns = Object.keys(row);
   const [added] = await db.query<{ id: number }>(
     `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map((_, i) => `$${i + 1}`).join(", ")}) ON CONFLICT (client_key) DO NOTHING RETURNING id`,
     Object.values(row),
   );
-  if (added) return "moi";
+  if (added) return { how: "moi", id: added.id };
   const same = Object.keys(content).map((column, i) => `${column} IS NOT DISTINCT FROM $${i + 2}`);
-  const [old] = await db.query<{ same: boolean }>(`SELECT cancelled_at IS NULL AND ${same.join(" AND ")} AS same FROM ${table} WHERE client_key = $1`, [key, ...Object.values(content)]);
-  return old?.same ? "da-ghi" : "khac";
+  const [old] = await db.query<{ id: number; same: boolean }>(`SELECT id, ${LIVE[table]} AND ${same.join(" AND ")} AS same FROM ${table} WHERE client_key = $1`, [key, ...Object.values(content)]);
+  if (!old) throw new Error(`Không ghi được vào ${table}`);
+  return { how: old.same ? "da-ghi" : "khac", id: old.id };
 }

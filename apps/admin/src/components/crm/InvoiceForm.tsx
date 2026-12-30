@@ -12,6 +12,9 @@ import { moneyText } from "@/lib/sales/money";
 export function InvoiceForm({ orderId, total, today }: { orderId: number; total: number; today: string }) {
   const [state, action, pending] = useFormAction(saveInvoiceAction);
   const [amount, setAmount] = useState(moneyText(total));
+  // Trình duyệt không giữ file khi form dựng lại sau lần báo lỗi: nhắc chọn lại, kẻo hoá đơn lưu mà thiếu PDF
+  const [file, setFile] = useState<{ name: string; nonce: number | undefined } | null>(null);
+  const dropped = file && file.nonce !== state?.nonce ? `Chọn lại file ${file.name} trước khi bấm lưu lần nữa.` : undefined;
   return (
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-6">
       <input type="hidden" name="orderId" value={orderId} />
@@ -19,7 +22,15 @@ export function InvoiceForm({ orderId, total, today }: { orderId: number; total:
         <Input label="Số hoá đơn" name="number" autoComplete="off" defaultValue={state?.values.number ?? ""} error={state?.errors.number} hint="Ghi cả ký hiệu nếu cần, ví dụ 1C26TTH 00000123." />
         <Input label="Ngày trên hoá đơn" name="issuedOn" type="date" defaultValue={state?.values.issuedOn ?? today} error={state?.errors.issuedOn} />
         <MoneyInput label="Số tiền trên hoá đơn" name="amount" value={amount} onChange={setAmount} error={state?.errors.amount} words={false} hint="Gồm cả thuế, nếu khác tiền đơn thì sửa lại." />
-        <Input label="File PDF hoá đơn" name="file" type="file" accept="application/pdf" error={state?.errors.file} hint="Có thể bỏ trống. Tối đa 8 MB." />
+        <Input
+          label="File PDF hoá đơn"
+          name="file"
+          type="file"
+          accept="application/pdf"
+          error={state?.errors.file ?? dropped}
+          hint="Có thể bỏ trống. Tối đa 8 MB."
+          onChange={(e) => setFile(e.target.files?.[0] ? { name: e.target.files[0].name, nonce: state?.nonce } : null)}
+        />
       </div>
       <GroupError message={state?.errors.form} />
       <div className="action-row">

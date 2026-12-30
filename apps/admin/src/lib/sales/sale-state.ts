@@ -23,7 +23,7 @@ export interface SaleState {
   keepChange: boolean;
   method: PayMethod;
   note: string;
-  /** Khoá của lần chốt, có từ lần bấm chốt đầu tiên. Nằm trong nháp nên tải lại trang rồi bấm lại vẫn là một đơn. */
+  /** Khoá của lần chốt, có từ lúc đơn có hàng. Nằm trong nháp nên tải lại trang, hay mở cùng đơn ở hai tab, vẫn chốt thành một đơn. */
   key?: string;
 }
 
@@ -107,7 +107,7 @@ export function saleReducer(state: SaleState, action: SaleAction): SaleState {
     case "note":
       return { ...state, note: action.text.slice(0, 200) };
     case "key":
-      return { ...state, key: action.key };
+      return { ...state, key: action.key && (state.key ?? action.key) }; // đã có khoá thì giữ, chỉ bỏ được, không thay
   }
 }
 

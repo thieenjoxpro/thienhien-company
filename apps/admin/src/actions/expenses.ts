@@ -13,7 +13,7 @@ import { addExpense, cancelExpense } from "@/lib/server/sales/expenses";
 import { isDay } from "@/lib/server/sales/sql";
 import { assertSales } from "@/lib/server/sales/user";
 
-const AGAIN = "Bấm lưu lần nữa là ghi thêm một khoản.";
+const AGAIN = "Lần bấm trước đã ghi một khoản chi rồi, chưa có phần sửa sau đó. Khoản đó nằm trong danh sách của tháng chi, sai thì huỷ ở đó. Bấm lưu lần nữa là ghi thêm một khoản.";
 
 export async function addExpenseAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await assertSales();
@@ -25,11 +25,11 @@ export async function addExpenseAction(_prev: FormState, formData: FormData): Pr
   if (!isDay(values.on)) errors.on = "Chọn ngày chi.";
   if (Object.keys(errors).length || !isExpenseCategory(values.category) || !isDay(values.on)) return failed(errors, values);
   const note = values.note?.trim().slice(0, 200) || null;
-  const written = await addExpense({ on: values.on, category: values.category, amount, note }, user, cleanKey(values.khoa));
-  if (written === "khac") return failed({ form: `Lần bấm trước đã ghi một khoản chi rồi, chưa có phần sửa sau đó. Khoản đó nằm ở danh sách bên dưới, sai thì huỷ ở đó. ${AGAIN}` }, { ...values, khoa: "" });
-  if (written === "moi") await logAction("chi.luu", { target: EXPENSE_CATEGORIES[values.category], detail: [formatPrice(amount), note].filter(Boolean).join(", "), user });
-  revalidatePath("/", "layout");
-  redirect(`/chi-tieu?thang=${values.on.slice(0, 7)}&luu=1`);
+  const { how, id } = await addExpense({ on: values.on, category: values.category, amount, note }, user, cleanKey(values.khoa));
+  if (how === "moi") await logAction("chi.luu", { target: EXPENSE_CATEGORIES[values.category], detail: [formatPrice(amount), note].filter(Boolean).join(", "), user });
+  revalidatePath("/", "layout"); // kể cả khi báo lại: khoản đã ghi lần trước phải hiện trong danh sách để đối chiếu
+  if (how === "khac") return failed({ form: AGAIN }, { ...values, khoa: "" });
+  redirect(`/chi-tieu?thang=${values.on.slice(0, 7)}&luu=${id}`);
 }
 
 export async function cancelExpenseAction(formData: FormData): Promise<void> {

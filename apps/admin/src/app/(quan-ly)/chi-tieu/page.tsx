@@ -24,7 +24,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function ExpensesPage({ searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
-  const { thang } = await searchParams;
+  const { thang, luu } = await searchParams;
   const { month, from, to } = monthRange(typeof thang === "string" ? thang : "");
   const expenses = await listExpenses(from, to);
   const live = expenses.filter((e) => !e.cancelled);
@@ -32,7 +32,7 @@ export default async function ExpensesPage({ searchParams }: Props) {
     <>
       <PageHead title="Chi tiêu" notice={await noticeFrom(searchParams)} />
       <Section id="ghi-chi" title="Ghi khoản chi" card>
-        <ExpenseForm key={`${month}-${expenses.length}`} today={todayVN()} />
+        <ExpenseForm key={`${month}-${luu ?? ""}`} today={todayVN()} />
       </Section>
       <Section
         id="da-chi"

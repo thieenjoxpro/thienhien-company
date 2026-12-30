@@ -29,8 +29,14 @@ const products: SaleProduct[] = [
 const walkIn: SaleCustomer = { id: 1, name: "Khách lẻ", phone: null, kind: "le", walkIn: true };
 const hung: SaleCustomer = { id: 2, name: "Anh Hùng", phone: "0901 234 567", kind: "si", walkIn: false };
 
-const renderScreen = (initial: SaleState | null = null) =>
+const show = (initial: SaleState | null = null) =>
   render(<SaleScreen large={false} products={products} customers={[walkIn, hung]} frequent={[walkIn, hung]} top={products} user="chu-xuong" initial={initial} />);
+
+/** Có `initial` là vào bằng địa chỉ ?tu= hoặc ?khach=, như trang thật. */
+const renderScreen = (initial: SaleState | null = null) => {
+  window.history.replaceState(null, "", initial ? "/ban-hang?tu=9" : "/ban-hang");
+  return show(initial);
+};
 
 const KEY = "th-ban-hang-nhap:chu-xuong";
 const cart = () => screen.getByRole("list", { name: "Hàng trong đơn" });
@@ -323,6 +329,43 @@ describe("màn bán hàng", () => {
     const keys = server.submit.mock.calls.map((call) => call[1] as string);
     expect(keys).toHaveLength(3);
     expect(new Set(keys).size).toBe(1);
+  });
+
+  it("mở cùng một đơn dở ở hai tab: hai tab gửi cùng khoá, máy chủ chỉ ghi một đơn và màn phiếu nói rõ", async () => {
+    server.submit.mockResolvedValue({ ok: true, id: 7, warnings: [], again: true });
+    renderScreen();
+    fireEvent.click(screen.getByText("Khách lẻ"));
+    tile("Tôn phẳng 1 ly");
+    await act(async () => vi.advanceTimersByTime(600));
+    const draft = window.localStorage.getItem(KEY) ?? "";
+    cleanup(); // tab thứ nhất
+    for (let tab = 1; tab <= 2; tab += 1) {
+      window.localStorage.setItem(KEY, draft);
+      renderScreen();
+      await flush();
+      press("Xong, in phiếu");
+      await flush();
+      cleanup();
+    }
+    const keys = server.submit.mock.calls.map((call) => call[1] as string);
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(1);
+    expect(draft).toContain(keys[0]);
+    expect(server.push).toHaveBeenLastCalledWith("/don-hang/7?moi=1&lai=1");
+  });
+
+  it("tạo lại từ đơn cũ, chốt xong rồi bấm Quay lại: không mở đơn vừa chốt thêm lần nữa", async () => {
+    server.submit.mockResolvedValue({ ok: true, id: 7, warnings: [] });
+    const old: SaleState = { ...emptySale, customerId: 1, lines: [{ sku: "TH-PN04", quantity: "3", price: "120.000" }] };
+    const first = renderScreen(old);
+    await flush();
+    expect(window.location.search).toBe("");
+    press("Xong, in phiếu");
+    await flush();
+    first.unmount();
+    show(old); // trình duyệt dựng lại trang với dữ liệu cũ, địa chỉ đã bỏ ?tu=
+    await flush();
+    expect(screen.queryByRole("list", { name: "Hàng trong đơn" })).toBeNull();
   });
 
   it("máy chủ báo lần trước đã lưu nhưng nội dung khác: nói rõ số phiếu, bấm nữa là khoá mới", async () => {

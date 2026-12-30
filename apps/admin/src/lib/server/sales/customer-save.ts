@@ -2,7 +2,7 @@
 import type { OrderErrors } from "@/lib/sales/order";
 import type { CustomerKind } from "@/lib/sales/types";
 import { getDb } from "../db";
-import { isDay, vnMidnight, type Query } from "./sql";
+import { isDay, writeOnce, type Query } from "./sql";
 
 export interface NewCustomer {
   name: string;
@@ -31,31 +31,30 @@ export function checkCustomer(input: NewCustomer): OrderErrors {
 
 const text = (value: string | null | undefined) => value?.trim() || null;
 
-const COLUMNS = ["name", "phone", "address", "kind", "company", "tax_code", "area", "email", "note", "opening_debt", "opening_at"];
-const values = (input: NewCustomer) => [
-  input.name.trim(),
-  text(input.phone),
-  text(input.address),
-  input.kind,
-  text(input.company),
-  text(input.taxCode),
-  text(input.area),
-  text(input.email),
-  text(input.note),
-  input.openingDebt ?? 0,
-  input.openingDebt ? (input.openingOn ?? null) : null,
-];
-const param = (column: string, n: number) => (column === "opening_at" ? vnMidnight(`$${n}`) : `$${n}`);
+/** Các cột của hồ sơ. Ngày chốt nợ cũ tính từ nửa đêm giờ Việt Nam. */
+const profile = (input: NewCustomer) => ({
+  name: input.name.trim(),
+  phone: text(input.phone),
+  address: text(input.address),
+  kind: input.kind,
+  company: text(input.company),
+  tax_code: text(input.taxCode),
+  area: text(input.area),
+  email: text(input.email),
+  note: text(input.note),
+  opening_debt: input.openingDebt ?? 0,
+  opening_at: input.openingDebt && input.openingOn ? new Date(`${input.openingOn}T00:00:00+07:00`).toISOString() : null,
+});
 
-export async function createCustomer(input: NewCustomer, q: Query | null = null): Promise<number> {
-  const [row] = await (q ?? (await getDb())).query<{ id: number }>(
-    `INSERT INTO customers (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map((c, i) => param(c, i + 1)).join(", ")}) RETURNING id`,
-    values(input),
-  );
-  if (!row) throw new Error("Không tạo được khách");
-  return row.id;
+/** `key`: gửi lại cùng khoá thì trả về khách đã lưu, không thêm người thứ hai (nợ cũ cũng không cộng hai lần). */
+export async function addCustomerOnce(input: NewCustomer, key: string | null, q: Query | null = null): ReturnType<typeof writeOnce> {
+  return writeOnce(q ?? (await getDb()), "customers", profile(input), {}, key);
 }
 
+export const createCustomer = async (input: NewCustomer, q: Query | null = null): Promise<number> => (await addCustomerOnce(input, null, q)).id;
+
 export async function updateCustomer(id: number, input: NewCustomer, q: Query | null = null): Promise<void> {
-  await (q ?? (await getDb())).query(`UPDATE customers SET ${COLUMNS.map((c, i) => `${c} = ${param(c, i + 2)}`).join(", ")} WHERE id = $1 AND NOT walk_in`, [id, ...values(input)]);
+  const row = profile(input);
+  const set = Object.keys(row).map((column, i) => `${column} = $${i + 2}`);
+  await (q ?? (await getDb())).query(`UPDATE customers SET ${set.join(", ")} WHERE id = $1 AND NOT walk_in`, [id, ...Object.values(row)]);
 }

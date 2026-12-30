@@ -4,16 +4,18 @@ import { ProductSchema } from "catalogue/schema";
 import { cleanKey, newKey } from "../../src/lib/sales/client-key";
 import type { OrderInput } from "../../src/lib/sales/order";
 import { connect, type Db } from "../../src/lib/server/db";
-import { createCustomer } from "../../src/lib/server/sales/customer-save";
+import { addCustomerOnce, createCustomer } from "../../src/lib/server/sales/customer-save";
 import { debtOf, listCustomers } from "../../src/lib/server/sales/customers";
 import { cancelledPaid, dayPayments } from "../../src/lib/server/sales/daybook";
 import { listDebtors } from "../../src/lib/server/sales/debts";
 import { addExpense, listExpenses } from "../../src/lib/server/sales/expenses";
 import { addPayment, cancelPayment, ledger } from "../../src/lib/server/sales/ledger";
+import { addNote, notesOf } from "../../src/lib/server/sales/notes";
 import { createOrder } from "../../src/lib/server/sales/order-save";
 import { cancelOrder } from "../../src/lib/server/sales/orders";
 import { monthReport } from "../../src/lib/server/sales/report";
 import { stockMap } from "../../src/lib/server/sales/stock";
+import { addMove, countStock } from "../../src/lib/server/sales/stock-moves";
 import { createStockReceipt } from "../../src/lib/server/sales/stock-receipt-save";
 import { cancelStockReceipt, countStockReceipts } from "../../src/lib/server/sales/stock-receipts";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";
@@ -106,14 +108,46 @@ describe("mất mạng rồi bấm lại không ghi hai lần (PGlite)", () => {
     const thu = (amount: number) => addPayment(khach, amount, "Trả nợ", new Date(), "me", "tien-mat", pay);
     const chi = (amount: number) => addExpense({ on: "2026-12-05", category: "khac", amount, note: null }, "me", spend);
     const before = await debtOf(khach);
-    expect([await thu(10_000), await thu(10_000), await thu(100_000)]).toEqual(["moi", "da-ghi", "khac"]);
+    const paid = [await thu(10_000), await thu(10_000), await thu(100_000)];
+    expect(paid.map((p) => p.how)).toEqual(["moi", "da-ghi", "khac"]);
+    expect(new Set(paid.map((p) => p.id)).size).toBe(1); // lần nào cũng chỉ đúng khoản đã ghi
     expect(await debtOf(khach)).toBe(before - 10_000);
-    expect([await chi(7_000), await chi(7_000), await chi(8_000)]).toEqual(["moi", "da-ghi", "khac"]);
+    expect([await chi(7_000), await chi(7_000), await chi(8_000)].map((e) => e.how)).toEqual(["moi", "da-ghi", "khac"]);
     expect((await listExpenses("2026-12-05", "2026-12-06")).map((e) => e.amount)).toEqual([7_000]);
+  });
+
+  it("khách mới có nợ cũ: gửi lại, kể cả cùng lúc, vẫn một khách một lần nợ; đã sửa thì báo", async () => {
+    const key = newKey();
+    const moi = { name: " Anh Sáu ", phone: "", address: null, kind: "si" as const, openingDebt: 900_000, openingOn: "2026-12-01" };
+    const results = await Promise.all([addCustomerOnce(moi, key), addCustomerOnce(moi, key), addCustomerOnce({ ...moi, name: "Anh Sáu", phone: null }, key)]);
+    expect(results.map((r) => r.how).toSorted()).toEqual(["da-ghi", "da-ghi", "moi"]);
+    expect(new Set(results.map((r) => r.id)).size).toBe(1);
+    const mine = (await listCustomers()).filter((c) => c.name === "Anh Sáu");
+    expect(mine.map((c) => [c.id, c.debt, c.openingOn])).toEqual([[results[0]?.id, 900_000, "2026-12-01"]]);
+    expect(await addCustomerOnce({ ...moi, openingDebt: 800_000 }, key)).toEqual({ how: "khac", id: results[0]?.id });
+    expect(await debtOf(results[0]?.id ?? 0)).toBe(900_000);
+  });
+
+  it("ghi chú của khách: gửi lại không thành hai việc hẹn", async () => {
+    const key = newKey();
+    const ghi = (body: string) => addNote(khach, body, "2026-12-20", "me", key);
+    expect([await ghi("Hẹn trả"), await ghi("Hẹn trả "), await ghi("Hẹn trả hết")].map((r) => r.how)).toEqual(["moi", "da-ghi", "khac"]);
+    expect((await notesOf(khach)).map((n) => [n.body, n.remindOn])).toEqual([["Hẹn trả", "2026-12-20"]]);
+  });
+
+  it("đếm kho: gửi lại sau khi đã bán thêm thì không cộng ngược phần vừa bán; gõ số khác thì ghi số mới", async () => {
+    const sku = products[2]?.sku ?? "";
+    const key = newKey();
+    expect(await countStock(sku, 120, "ba", key)).toBe(120);
+    await addMove(db, { sku, quantity: -5, kind: "ban", user: "me" });
+    expect(await countStock(sku, 120, "ba", key)).toBeNull();
+    expect((await stockMap())[sku]).toBe(115);
+    expect(await countStock(sku, 110, "ba", key)).toBe(-5);
+    expect((await stockMap())[sku]).toBe(110);
   });
 });
 
-describe("huỷ khoản thu ghi nhầm, huỷ đơn của ngày trước (PGlite)", () => {
+describe("huỷ khoản thu ghi nhầm, huỷ tiền của ngày trước (PGlite)", () => {
   let db: Db;
   beforeAll(async () => {
     process.env.DATABASE_URL = "pglite://memory";
@@ -164,7 +198,22 @@ describe("huỷ khoản thu ghi nhầm, huỷ đơn của ngày trước (PGlite
     await cancelAt(await sell(khach, 90_000, "chuyen-khoan", "2027-05-12T02:00:00Z"), "2027-05-12T05:00:00Z");
     await cancelAt(await sell(khach, 0, "tien-mat", "2027-05-10T04:00:00Z"), "2027-05-12T05:00:00Z"); // chưa thu tiền thì không có gì để nhắc
     expect(await cancelledPaid("2027-05-11")).toEqual([]);
-    expect(await cancelledPaid("2027-05-12")).toEqual([{ orderId: old, customer: "Cô Bảy", amount: 200_000, method: "tien-mat", soldOn: "2027-05-10" }]);
+    expect(await cancelledPaid("2027-05-12")).toEqual([{ orderId: old, customerId: khach, customer: "Cô Bảy", amount: 200_000, method: "tien-mat", on: "2027-05-10" }]);
+  });
+
+  it("huỷ khoản trả nợ ghi từ hôm trước cũng có lời nhắc, và tổng kết của tháng đó nói đã trừ ra", async () => {
+    const khach = await createCustomer({ name: "Dì Út", phone: null, address: null, kind: "si" });
+    const cancelAt = async (amount: number, paidAt: string, at: string) => {
+      const { id } = await addPayment(khach, amount, "Trả nợ", new Date(paidAt), "me", "tien-mat");
+      await cancelPayment(id, "me");
+      await db.query("UPDATE payments SET cancelled_at = $2 WHERE id = $1", [id, at]);
+    };
+    await cancelAt(300_000, "2027-08-31T03:00:00Z", "2027-09-01T02:00:00Z");
+    await cancelAt(50_000, "2027-09-01T01:00:00Z", "2027-09-01T02:00:00Z"); // ghi và huỷ cùng ngày: két không lệch
+    expect(await cancelledPaid("2027-09-01")).toEqual([{ orderId: null, customerId: khach, customer: "Dì Út", amount: 300_000, method: "tien-mat", on: "2027-08-31" }]);
+    expect(await cancelledPaid("2027-08-31")).toEqual([]);
+    expect(await monthReport("2027-08-01", "2027-09-01")).toMatchObject({ paid: 0, paidCancelledLater: { count: 1, total: 300_000 }, cancelledLater: { count: 0 } });
+    expect((await monthReport("2027-09-01", "2027-10-01")).paidCancelledLater).toEqual({ count: 0, total: 0 });
   });
 
   it("tổng kết: đơn của tháng bị huỷ sau khi hết tháng được đếm riêng", async () => {

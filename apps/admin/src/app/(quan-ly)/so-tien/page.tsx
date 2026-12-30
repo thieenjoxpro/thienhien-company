@@ -58,7 +58,7 @@ export default async function DaybookPage({ searchParams }: Props) {
         ]}
       />
       <Section id="dem-ket" title="Đếm két cuối ngày" note="Gõ tiền có sẵn đầu ngày và tiền đếm được, máy tính ra thừa hay thiếu. Các số này không lưu lại." card>
-        {cancelled.length ? <CancelledPaid orders={cancelled} /> : null}
+        {cancelled.length ? <CancelledPaid items={cancelled} /> : null}
         <CashCount key={`${day}-${cash}-${spent}`} cash={cash} spent={spent} />
       </Section>
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">

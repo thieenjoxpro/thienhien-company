@@ -1,10 +1,10 @@
 // Thu nợ, huỷ khoản thu ghi nhầm và sổ nợ luỹ kế của khách.
 import { PAY_METHOD, receiptCode, type PayMethod } from "@/lib/sales/order";
 import { getDb } from "../db";
-import { LIVE_PAYMENTS, writeOnce, type Written } from "./sql";
+import { LIVE_PAYMENTS, writeOnce } from "./sql";
 
-/** `key`: gửi lại cùng khoá thì không ghi lần hai. Trả kết quả của lần ghi (xem Written). */
-export async function addPayment(customerId: number, amount: number, note: string | null, now = new Date(), user: string | null = null, method: PayMethod | null = null, key: string | null = null): Promise<Written> {
+/** `key`: gửi lại cùng khoá thì không ghi lần hai (xem writeOnce). */
+export async function addPayment(customerId: number, amount: number, note: string | null, now = new Date(), user: string | null = null, method: PayMethod | null = null, key: string | null = null): ReturnType<typeof writeOnce> {
   return writeOnce(await getDb(), "payments", { customer_id: customerId, amount, note: note?.trim() || null, method }, { created_at: now.toISOString(), created_by: user }, key);
 }
 

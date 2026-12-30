@@ -82,7 +82,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
       {walkIn ? null : (
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <Section id="thu-no" title="Thu nợ" card>
-            <PaymentForm key={rows.length} customerId={id} name={customer.name} debt={debt} />
+            <PaymentForm key={String(sp.thu ?? "")} customerId={id} name={customer.name} debt={debt} />
             {debt > 0 ? (
               <CopyText
                 text={debtMessage({
