@@ -5,9 +5,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { formatPrice } from "@thien-hien/shared";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
+import { cleanKey } from "@/lib/sales/client-key";
 import { parseMoney } from "@/lib/sales/money";
 import { logAction } from "@/lib/server/audit";
-import { checkCustomer, createCustomer, updateCustomer, type NewCustomer } from "@/lib/server/sales/customer-save";
+import { addCustomerOnce, checkCustomer, updateCustomer, type NewCustomer } from "@/lib/server/sales/customer-save";
 import { getCustomer } from "@/lib/server/sales/customers";
 import { addNote, finishNote } from "@/lib/server/sales/notes";
 import { isDay } from "@/lib/server/sales/sql";
@@ -36,10 +37,14 @@ export async function saveCustomerAction(_prev: FormState, formData: FormData): 
   const id = Number(values.id);
   const existing = Number.isInteger(id) && id > 0;
   if (existing) await updateCustomer(id, data);
-  const target = existing ? id : await createCustomer(data);
-  await logAction("khach.luu", { target: data.name.trim(), detail: `${existing ? "Sửa hồ sơ" : "Khách mới"}${data.openingDebt ? `, nợ cũ ${formatPrice(data.openingDebt)}` : ""}`, user });
+  const added = existing ? null : await addCustomerOnce(data, cleanKey(values.khoa));
+  if (added?.how === "khac") {
+    revalidatePath("/", "layout");
+    return failed({ form: "Lần bấm trước đã lưu khách này rồi, chưa có phần sửa sau đó. Tìm khách ở trang Khách hàng để sửa tiếp. Bấm lưu lần nữa là thêm một khách nữa." }, { ...values, khoa: "" });
+  }
+  if (added?.how !== "da-ghi") await logAction("khach.luu", { target: data.name.trim(), detail: `${existing ? "Sửa hồ sơ" : "Khách mới"}${data.openingDebt ? `, nợ cũ ${formatPrice(data.openingDebt)}` : ""}`, user });
   revalidatePath("/", "layout");
-  redirect(`/khach-hang/${target}?luu=1`);
+  redirect(`/khach-hang/${added?.id ?? id}?luu=1`);
 }
 
 export async function addNoteAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -52,8 +57,9 @@ export async function addNoteAction(_prev: FormState, formData: FormData): Promi
   const id = Number(values.customerId);
   if (!Number.isInteger(id) || !(await getCustomer(id))) errors.body = "Không tìm thấy khách này.";
   if (Object.keys(errors).length) return failed(errors, values);
-  await addNote(id, body, values.remindOn || null, user);
+  const { how } = await addNote(id, body, values.remindOn || null, user, cleanKey(values.khoa));
   revalidatePath("/", "layout");
+  if (how === "khac") return failed({ form: "Lần bấm trước đã lưu một ghi chú rồi, chưa có phần sửa sau đó. Bấm lưu lần nữa là thêm một ghi chú." }, { ...values, khoa: "" });
   redirect(`/khach-hang/${id}?ghi=1#ghi-chu`);
 }
 

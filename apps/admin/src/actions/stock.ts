@@ -5,21 +5,25 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { failed, formValues, type FormState } from "@/lib/admin/form";
 import { loadProducts } from "@/lib/admin/repo";
+import { cleanKey } from "@/lib/sales/client-key";
 import { parseQuantity, quantityText } from "@/lib/sales/money";
 import { receiptCode } from "@/lib/sales/order";
 import { stockReceiptCode, type ReceiptErrors, type StockReceiptInput } from "@/lib/sales/stock-receipt";
 import { logAction } from "@/lib/server/audit";
 import { receiveForOrder } from "@/lib/server/sales/order-stock";
 import { countStock, setMinimum } from "@/lib/server/sales/stock-moves";
-import { cancelStockReceipt, createStockReceipt } from "@/lib/server/sales/stock-receipts";
+import { createStockReceipt } from "@/lib/server/sales/stock-receipt-save";
+import { cancelStockReceipt } from "@/lib/server/sales/stock-receipts";
 import { assertSales } from "@/lib/server/sales/user";
 
 const WRONG = "Số lượng chưa đúng. Ví dụ: 120 hoặc 12,5.";
 const itemPath = (sku: string) => `/kho/mat-hang/${encodeURIComponent(sku)}`;
 
-export type SubmitReceiptResult = { ok: true; id: number } | { ok: false; errors: ReceiptErrors };
+/** `again`: phiếu đã lưu từ lần bấm trước, lần này không ghi gì. */
+export type SubmitReceiptResult = { ok: true; id: number; again?: true } | { ok: false; errors: ReceiptErrors };
 
-export async function submitStockReceipt(input: StockReceiptInput): Promise<SubmitReceiptResult> {
+/** `key`: khoá của phiếu, gửi lại y nguyên khi bấm lại sau lỗi mạng. */
+export async function submitStockReceipt(input: StockReceiptInput, key?: string): Promise<SubmitReceiptResult> {
   const user = await assertSales();
   // chỉ nhận đúng các trường cần, kiểu số
   const clean: StockReceiptInput = {
@@ -28,11 +32,9 @@ export async function submitStockReceipt(input: StockReceiptInput): Promise<Subm
     note: typeof input.note === "string" ? input.note.slice(0, 400) : "",
     lines: (Array.isArray(input.lines) ? input.lines : []).slice(0, 200).map((l) => ({ sku: String(l.sku), quantity: Number(l.quantity), unitCost: Number(l.unitCost) })),
   };
-  const result = await createStockReceipt(clean, await loadProducts(), user);
-  if (result.ok) {
-    await logAction("kho.nhap", { target: stockReceiptCode(result.id), detail: `${clean.lines.length} mặt hàng`, user });
-    revalidatePath("/", "layout");
-  }
+  const result = await createStockReceipt(clean, await loadProducts(), user, { key: cleanKey(key) });
+  if (result.ok && !result.again) await logAction("kho.nhap", { target: stockReceiptCode(result.id), detail: `${clean.lines.length} mặt hàng`, user });
+  if (result.ok) revalidatePath("/", "layout"); // lần bấm trước mất trả lời thì trình duyệt chưa được báo làm mới
   return result;
 }
 
@@ -61,8 +63,8 @@ export async function countStockAction(_prev: FormState, formData: FormData): Pr
   const counted = parseQuantity(values.counted ?? "");
   if (!Number.isFinite(counted)) return failed({ counted: WRONG }, values);
   if (!(await loadProducts()).some((p) => p.sku === sku)) return failed({ counted: "Không thấy mặt hàng này." }, values);
-  const diff = await countStock(sku, counted, user);
-  await logAction("kho.dem", { target: sku, detail: `Đếm được ${quantityText(counted)}, chênh ${quantityText(diff)}`, user });
+  const diff = await countStock(sku, counted, user, cleanKey(values.khoa));
+  if (diff !== null) await logAction("kho.dem", { target: sku, detail: `Đếm được ${quantityText(counted)}, chênh ${quantityText(diff)}`, user });
   revalidatePath("/", "layout");
   redirect(`${itemPath(sku)}?dem=1`);
 }

@@ -4,6 +4,8 @@ import type { PayMethod } from "@/lib/sales/order";
 import { getDb } from "../db";
 import { iso, LIVE_PAYMENTS, vnMidnight } from "./sql";
 
+const DAY = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`;
+
 interface DayPayment {
   id: number;
   at: string;
@@ -28,6 +30,33 @@ export async function dayPayments(day: string): Promise<DayPayment[]> {
   return rows.map((r) => ({ ...r, at: iso(r.at) ?? "" }));
 }
 
+export interface CancelledMoney {
+  /** Đơn bị huỷ; null là khoản trả nợ riêng bị huỷ. */
+  orderId: number | null;
+  customerId: number;
+  customer: string;
+  amount: number;
+  method: PayMethod | null;
+  /** Ngày bán hoặc ngày ghi khoản trả, yyyy-mm-dd. */
+  on: string;
+}
+
+/**
+ * Tiền đã ghi thu ở những ngày trước mà bị huỷ trong ngày này, theo đơn hoặc theo khoản trả nợ: khoản thu biến khỏi ngày
+ * cũ nên két hôm nay có thể lệch. Chỉ để nhắc, vì máy không biết đã trả lại tiền thật hay chỉ ghi nhầm. Ghi và huỷ cùng
+ * ngày thì không lệch.
+ */
+export async function cancelledPaid(day: string): Promise<CancelledMoney[]> {
+  return (await getDb()).query<CancelledMoney & Record<string, unknown>>(
+    `SELECT p.order_id AS "orderId", c.id AS "customerId", c.name AS customer, p.amount::float8 AS amount, p.method, ${DAY("p.created_at")} AS "on"
+     FROM payments p LEFT JOIN orders o ON o.id = p.order_id JOIN customers c ON c.id = p.customer_id
+     WHERE COALESCE(o.cancelled_at, p.cancelled_at) >= ${vnMidnight("$1")} AND COALESCE(o.cancelled_at, p.cancelled_at) < ${vnMidnight("($1::date + 1)")}
+       AND p.created_at < ${vnMidnight("$1")}
+     ORDER BY COALESCE(o.cancelled_at, p.cancelled_at) DESC, p.id DESC`,
+    [day],
+  );
+}
+
 export interface DayTotal {
   /** yyyy-mm-dd */
   day: string;
@@ -39,8 +68,6 @@ export interface DayTotal {
   unknown: number;
   spent: number;
 }
-
-const DAY = (column: string) => `to_char(${column} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`;
 
 /** Cộng theo từng ngày từ `from` tới trước `to`; chỉ những ngày có bán, thu hoặc chi, ngày cũ trước. */
 export async function dailyTotals(from: string, to: string): Promise<DayTotal[]> {

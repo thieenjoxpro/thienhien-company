@@ -8,6 +8,7 @@ export const ACTIONS = {
   "don.tao": "Tạo đơn",
   "don.huy": "Huỷ đơn",
   "no.thu": "Thu nợ",
+  "no.huy": "Huỷ khoản thu nợ",
   "khach.luu": "Lưu hồ sơ khách",
   "khach.excel": "Nhập khách từ Excel",
   "kho.nhap": "Nhập kho",

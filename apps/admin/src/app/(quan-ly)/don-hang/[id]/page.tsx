@@ -27,6 +27,7 @@ export const metadata: Metadata = { title: "Phiếu bán hàng" };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 // Sau khi chốt đơn (?moi=1) và khi mở lại đơn cũ: xem phiếu, in, gửi Zalo, tải PDF.
+// ?lai=1: đơn đã lưu từ lần bấm trước, lần bấm vừa rồi không ghi gì.
 // Vừa chốt mà kho thiếu hàng thì hỏi nhập kho; ?nhap= là câu trả lời: số phiếu nhập vừa lập, hoặc "khong".
 export default async function OrderPage({ params, searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
@@ -36,7 +37,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (!data) notFound();
   const { order } = data;
   const code = receiptCode(order.id);
-  const { moi, nhap } = await searchParams;
+  const { moi, nhap, lai } = await searchParams;
   const fresh = moi !== undefined;
   const cancelled = order.cancelledAt !== null;
   const [short, received] = fresh ? await Promise.all([nhap === undefined ? shortOfOrder(order.id) : [], getStockReceipt(Number(nhap))]) : [[], null];
@@ -56,6 +57,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
               </Link>
               .
             </p>
+          ) : fresh && lai ? (
+            `Đơn này đã lưu từ ${dateTimeVN(order.createdAt)}, lần bấm vừa rồi không ghi thêm. Nếu khách mua thêm một lần giống vậy thì bấm Tạo lại từ đơn này.`
           ) : fresh ? (
             `Đã lưu đơn ${code} của ${order.customer.name}. In hoặc gửi phiếu cho khách.`
           ) : null

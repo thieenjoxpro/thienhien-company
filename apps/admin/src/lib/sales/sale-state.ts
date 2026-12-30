@@ -23,6 +23,8 @@ export interface SaleState {
   keepChange: boolean;
   method: PayMethod;
   note: string;
+  /** Khoá của lần chốt, có từ lúc đơn có hàng. Nằm trong nháp nên tải lại trang, hay mở cùng đơn ở hai tab, vẫn chốt thành một đơn. */
+  key?: string;
 }
 
 export const emptySale: SaleState = { customerId: null, lines: [], discount: "", paidMode: "full", paid: "", keepChange: false, method: "tien-mat", note: "" };
@@ -42,7 +44,8 @@ export type SaleAction =
   | { type: "paidMode"; mode: PaidMode }
   | { type: "keepChange"; keep: boolean }
   | { type: "method"; method: PayMethod }
-  | { type: "note"; text: string };
+  | { type: "note"; text: string }
+  | { type: "key"; key?: string };
 
 const setLine = (state: SaleState, index: number, change: Partial<SaleLine>): SaleState => ({
   ...state,
@@ -103,6 +106,8 @@ export function saleReducer(state: SaleState, action: SaleAction): SaleState {
       return { ...state, method: action.method };
     case "note":
       return { ...state, note: action.text.slice(0, 200) };
+    case "key":
+      return { ...state, key: action.key && (state.key ?? action.key) }; // đã có khoá thì giữ, chỉ bỏ được, không thay
   }
 }
 

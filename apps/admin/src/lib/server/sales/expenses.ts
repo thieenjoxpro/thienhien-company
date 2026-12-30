@@ -1,6 +1,7 @@
 // Sổ chi tiêu: ghi, xem theo tháng, huỷ khoản ghi nhầm (giữ dòng để tra). Không có sửa: nhầm thì huỷ rồi ghi lại.
 import type { ExpenseCategory } from "@/lib/sales/expenses";
 import { getDb } from "../db";
+import { writeOnce } from "./sql";
 
 export interface Expense {
   id: number;
@@ -13,8 +14,8 @@ export interface Expense {
   cancelled: boolean;
 }
 
-export async function addExpense(input: Pick<Expense, "on" | "category" | "amount" | "note">, user: string): Promise<void> {
-  await (await getDb()).query("INSERT INTO expenses (spent_on, category, amount, note, created_by) VALUES ($1::date, $2, $3, $4, $5)", [input.on, input.category, input.amount, input.note, user]);
+export async function addExpense(input: Pick<Expense, "on" | "category" | "amount" | "note">, user: string, key: string | null = null): ReturnType<typeof writeOnce> {
+  return writeOnce(await getDb(), "expenses", { spent_on: input.on, category: input.category, amount: input.amount, note: input.note }, { created_by: user }, key);
 }
 
 /** Khoản chi có ngày từ `from` tới trước `to`, mới nhất trước, gồm cả khoản đã huỷ. */

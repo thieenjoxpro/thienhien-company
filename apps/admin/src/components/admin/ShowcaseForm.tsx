@@ -1,15 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
 import { saveShowcase } from "@/actions/showcase";
 import { Input, Textarea } from "@/components/ui/Field";
 import { FormBar, FormSection } from "@/components/ui/Form";
-import type { FormState } from "@/lib/admin/form";
+import { useFormAction } from "@/components/ui/use-form-action";
 import type { ShowcaseSet } from "catalogue/showcase-schema";
 import { ShowcasePicker, type PickProduct } from "./ShowcasePicker";
 
 export function ShowcaseForm({ set, products }: { set: ShowcaseSet | null; products: PickProduct[] }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveShowcase, null);
+  const [state, action, pending] = useFormAction(saveShowcase);
   const field = (name: string, saved: string | undefined) => ({ name, defaultValue: state?.values[name] ?? saved ?? "", error: state?.errors[name] });
   const typed = state?.values.skus;
   return (
@@ -22,7 +21,7 @@ export function ShowcaseForm({ set, products }: { set: ShowcaseSet | null; produ
       <FormSection title="Mẫu trong bộ" note="Từ 5 mẫu trở lên thì mẫu đầu tiên hiện ảnh to gấp đôi.">
         <ShowcasePicker products={products} saved={typed === undefined ? (set?.skus ?? []) : typed.split(",").filter(Boolean)} error={state?.errors.skus} />
       </FormSection>
-      <FormBar label="Lưu bộ trưng bày" pending={pending} back="/trung-bay" failed={state !== null} />
+      <FormBar label="Lưu bộ trưng bày" pending={pending} back="/trung-bay" failed={state} />
     </form>
   );
 }

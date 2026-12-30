@@ -42,4 +42,12 @@ describe("nhiều đơn mở cùng lúc", () => {
     expect(draftOf(newBook())).toBeNull();
     expect(draftOf(run(add("A"), { type: "open" }))).toMatchObject({ active: 1, tabs: [{ id: 1 }] });
   });
+
+  it("mở lại đơn y hệt thì dùng đơn đang có, kể cả khi đơn đó đã mang khoá của một lần chốt hỏng", () => {
+    const book = run({ type: "open", state: filled }, { type: "key", key: "k1" });
+    const again = bookReducer(book, { type: "open", state: filled });
+    expect(again.tabs).toHaveLength(book.tabs.length);
+    expect(activeState(again).key).toBe("k1");
+    expect(activeState(bookReducer(again, { type: "key" }))).toEqual(filled);
+  });
 });

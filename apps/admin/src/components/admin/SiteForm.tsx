@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { saveSite } from "@/actions/content";
 import { Checkbox, Input, Textarea } from "@/components/ui/Field";
 import { FormBar, FormSection } from "@/components/ui/Form";
-import type { FormState } from "@/lib/admin/form";
+import { useFormAction } from "@/components/ui/use-form-action";
 import type { SiteData } from "catalogue/site-schema";
 import { ContactFields } from "./ContactFields";
 
@@ -45,7 +44,7 @@ const GROUPS: { title: string; note: string; fields: { name: FieldName; label: s
 ];
 
 export function SiteForm({ site }: { site: SiteData }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveSite, null);
+  const [state, action, pending] = useFormAction(saveSite);
   const field = (name: FieldName) => ({ name, defaultValue: state?.values[name] ?? site[name] ?? "", error: state?.errors[name] });
   return (
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-8">
@@ -66,7 +65,7 @@ export function SiteForm({ site }: { site: SiteData }) {
         <Textarea label="Đoạn giới thiệu" rows={5} hint="Hiện ở trang Giới thiệu. Để trống thì trang chỉ có ảnh và liên hệ." {...field("aboutText")} />
         <Checkbox label="Hiện giá trên site (tắt: mọi mẫu hiện Liên hệ báo giá)" name="showPrice" defaultChecked={state ? state.values.showPrice === "on" : site.showPrice} />
       </FormSection>
-      <FormBar label="Lưu thông tin xưởng" pending={pending} back="/" failed={state !== null} />
+      <FormBar label="Lưu thông tin xưởng" pending={pending} back="/" failed={state} />
     </form>
   );
 }

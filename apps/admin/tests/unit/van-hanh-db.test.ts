@@ -9,7 +9,8 @@ import { createCustomer } from "../../src/lib/server/sales/customer-save";
 import { dailyTotals, dayPayments } from "../../src/lib/server/sales/daybook";
 import { addExpense, cancelExpense, listExpenses } from "../../src/lib/server/sales/expenses";
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
-import { cancelOrder, createOrder } from "../../src/lib/server/sales/orders";
+import { createOrder } from "../../src/lib/server/sales/order-save";
+import { cancelOrder } from "../../src/lib/server/sales/orders";
 import { monthReport } from "../../src/lib/server/sales/report";
 import { checkLogin, sessionOf } from "../../src/lib/server/session";
 import { throttled } from "../../src/lib/server/throttle";
@@ -76,7 +77,7 @@ describe("vận hành trên database (PGlite)", () => {
       ["2026-12-20", true],
       ["2026-12-01", false],
     ]);
-    expect(await monthReport("2025-01-01", "2025-02-01")).toEqual({ sold: 0, orders: 0, paid: 0, spent: 0, top: [] });
+    expect(await monthReport("2025-01-01", "2025-02-01")).toEqual({ sold: 0, orders: 0, paid: 0, spent: 0, cancelledLater: { count: 0, total: 0 }, paidCancelledLater: { count: 0, total: 0 }, top: [] });
   });
 
   it("sổ tiền: chia theo cách trả, đúng nửa đêm giờ Việt Nam, khoản không ghi cách trả đứng riêng", async () => {

@@ -11,7 +11,7 @@ import { customerTemplate, dayText, phoneKey, phoneText, taxText } from "../../s
 import { listCustomers } from "../../src/lib/server/sales/customers";
 import { CUSTOMER_SHEET, importCustomers, planCustomers, type KnownCustomer } from "../../src/lib/server/sales/import-customers";
 import { importStock, planStock, STOCK_SHEET, stockTemplate } from "../../src/lib/server/sales/import-stock";
-import { createOrder } from "../../src/lib/server/sales/orders";
+import { createOrder } from "../../src/lib/server/sales/order-save";
 import { stockMap } from "../../src/lib/server/sales/stock";
 import { countStock, movesOf } from "../../src/lib/server/sales/stock-moves";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";

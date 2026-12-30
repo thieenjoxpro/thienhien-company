@@ -1,6 +1,7 @@
 import { formatPrice } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CancelledPaid } from "@/components/crm/CancelledPaid";
 import { CashCount } from "@/components/crm/CashCount";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
@@ -15,7 +16,7 @@ import { dateVN, shiftDay, timeVN, todayVN } from "@/lib/sales/dates";
 import { EXPENSE_CATEGORIES } from "@/lib/sales/expenses";
 import { PAY_METHOD, receiptCode } from "@/lib/sales/order";
 import { salesEnabled } from "@/lib/server/sales/customers";
-import { dayPayments } from "@/lib/server/sales/daybook";
+import { cancelledPaid, dayPayments } from "@/lib/server/sales/daybook";
 import { listExpenses } from "@/lib/server/sales/expenses";
 import { isDay } from "@/lib/server/sales/sql";
 
@@ -30,7 +31,7 @@ export default async function DaybookPage({ searchParams }: Props) {
   const { ngay } = await searchParams;
   const today = todayVN();
   const day = typeof ngay === "string" && isDay(ngay) ? ngay : today;
-  const [payments, expenses] = await Promise.all([dayPayments(day), listExpenses(day, shiftDay(day, 1))]);
+  const [payments, expenses, cancelled] = await Promise.all([dayPayments(day), listExpenses(day, shiftDay(day, 1)), cancelledPaid(day)]);
   const live = expenses.filter((e) => !e.cancelled);
   const sum = (list: { amount: number }[]) => list.reduce((total, item) => total + item.amount, 0);
   const cash = sum(payments.filter((p) => p.method === "tien-mat"));
@@ -57,6 +58,7 @@ export default async function DaybookPage({ searchParams }: Props) {
         ]}
       />
       <Section id="dem-ket" title="Đếm két cuối ngày" note="Gõ tiền có sẵn đầu ngày và tiền đếm được, máy tính ra thừa hay thiếu. Các số này không lưu lại." card>
+        {cancelled.length ? <CancelledPaid items={cancelled} /> : null}
         <CashCount key={`${day}-${cash}-${spent}`} cash={cash} spent={spent} />
       </Section>
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">

@@ -4,18 +4,19 @@ import { ProductSchema } from "catalogue/schema";
 import { cleanReceipt, receiptTotal, stockReceiptCode, validateReceipt } from "../../src/lib/sales/stock-receipt";
 import { connect, type Db } from "../../src/lib/server/db";
 import { createCustomer } from "../../src/lib/server/sales/customer-save";
-import { cancelOrder, createOrder } from "../../src/lib/server/sales/orders";
+import { createOrder } from "../../src/lib/server/sales/order-save";
+import { cancelOrder } from "../../src/lib/server/sales/orders";
 import { stockMap } from "../../src/lib/server/sales/stock";
 import { countStock, movesOf } from "../../src/lib/server/sales/stock-moves";
 import {
   cancelStockReceipt,
-  createStockReceipt,
   getStockReceipt,
   lastCosts,
   countStockReceipts,
   listStockReceipts,
   recentReceiptSkus,
 } from "../../src/lib/server/sales/stock-receipts";
+import { createStockReceipt } from "../../src/lib/server/sales/stock-receipt-save";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";
 
 const products = z.array(ProductSchema).parse(fixtureProducts);
@@ -91,7 +92,7 @@ describe("phiếu nhập kho trên database (PGlite)", () => {
       },
       products,
       "chu-xuong",
-      new Date("2026-11-20T02:00:00Z"),
+      { now: new Date("2026-11-20T02:00:00Z") },
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -115,7 +116,7 @@ describe("phiếu nhập kho trên database (PGlite)", () => {
 
   it("phiếu xưởng làm ra: máy chủ không ghi nơi nhập, giá nhập; giá nhập lần trước vẫn là của lần mua về", async () => {
     const lines = [{ sku: b.sku, quantity: 1, unitCost: 9_000 }];
-    const result = await createStockReceipt({ source: "xuong-lam", supplier: "Đại lý", note: "Ca sáng", lines }, products, "ba", new Date("2026-11-20T03:00:00Z"));
+    const result = await createStockReceipt({ source: "xuong-lam", supplier: "Đại lý", note: "Ca sáng", lines }, products, "ba", { now: new Date("2026-11-20T03:00:00Z") });
     if (!result.ok) throw new Error("không lưu được");
     expect(await getStockReceipt(result.id)).toMatchObject({ source: "xuong-lam", supplier: null, note: "Ca sáng", total: 0 });
     expect(await lastCosts()).toEqual({ [a.sku]: 150_000 });
@@ -124,7 +125,7 @@ describe("phiếu nhập kho trên database (PGlite)", () => {
   });
 
   it("huỷ phiếu nhập trừ lại tồn đúng một lần", async () => {
-    const result = await createStockReceipt({ source: "mua-ve", supplier: "", note: "nhầm", lines: [{ sku: a.sku, quantity: 4, unitCost: 0 }] }, products, null, new Date("2026-11-21T02:00:00Z"));
+    const result = await createStockReceipt({ source: "mua-ve", supplier: "", note: "nhầm", lines: [{ sku: a.sku, quantity: 4, unitCost: 0 }] }, products, null, { now: new Date("2026-11-21T02:00:00Z") });
     if (!result.ok) throw new Error("không lưu được");
     expect((await stockMap())[a.sku]).toBe(29);
     expect(await cancelStockReceipt(result.id, "ba")).toBe(true);

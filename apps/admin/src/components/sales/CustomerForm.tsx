@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
 import { saveCustomerAction } from "@/actions/customers";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { FormBar, FormSection } from "@/components/ui/Form";
-import type { FormState } from "@/lib/admin/form";
+import { useFormAction } from "@/components/ui/use-form-action";
 import { moneyText } from "@/lib/sales/money";
 import type { CustomerKind } from "@/lib/sales/types";
 import { MoneyInput } from "./MoneyInput";
@@ -33,7 +33,7 @@ type TextName = "name" | "phone" | "address" | "company" | "taxCode" | "area" | 
 
 /** Thêm hoặc sửa hồ sơ khách. Lỗi nằm dưới ô của nó. Chỉ tên là bắt buộc. */
 export function CustomerForm({ customer, areas, today }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveCustomerAction, null);
+  const [state, action, pending] = useFormAction(saveCustomerAction);
   const [debt, setDebt] = useState(moneyText(customer?.openingDebt ?? 0));
   const areaList = useId();
   const field = (name: TextName) => ({ name, defaultValue: state?.values[name] ?? customer?.[name] ?? "", error: state?.errors[name], autoComplete: "off" });
@@ -71,7 +71,7 @@ export function CustomerForm({ customer, areas, today }: Props) {
           <Input label="Tính tới ngày" name="openingOn" type="date" defaultValue={state?.values.openingOn ?? customer?.openingOn ?? today} error={state?.errors.openingOn} />
         </div>
       </FormSection>
-      <FormBar label="Lưu khách" pending={pending} back={customer ? `/khach-hang/${customer.id}` : "/khach-hang"} failed={state !== null} />
+      <FormBar label="Lưu khách" pending={pending} back={customer ? `/khach-hang/${customer.id}` : "/khach-hang"} failed={state} />
     </form>
   );
 }

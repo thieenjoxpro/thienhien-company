@@ -31,7 +31,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<str
 
 const RECENT = 6;
 
-const NOTICE: Record<string, string> = { luu: "Đã lưu khách.", thu: "Đã ghi khoản trả nợ.", ghi: "Đã lưu ghi chú." };
+const NOTICE: Record<string, string> = { luu: "Đã lưu khách.", thu: "Đã ghi khoản trả nợ.", ghi: "Đã lưu ghi chú.", huy: "Đã huỷ khoản trả, nợ của khách đã tính lại." };
 
 /** Mọi thứ về một khách ở một chỗ: nợ, thu nợ, ghi chú, đơn, sổ nợ. Sửa thông tin ở trang /sua. */
 export default async function CustomerPage({ params, searchParams }: Props) {
@@ -40,8 +40,10 @@ export default async function CustomerPage({ params, searchParams }: Props) {
   const id = Number((await params).id);
   const customer = (await listCustomers()).find((c) => c.id === id);
   if (!customer) notFound();
-  // Khách vãng lai luôn trả đủ nên sổ nợ chỉ có dòng nợ rồi trả ngay: không đọc, không hiện
-  const [rows, notes, orders, site] = await Promise.all([customer.walkIn ? [] : ledger(id), notesOf(id), listOrders({ customerId: id }, RECENT), loadSite()]);
+  // Khách vãng lai luôn trả đủ nên sổ nợ chỉ có dòng nợ rồi trả ngay: không đọc, không hiện. Còn số dư từ thời
+  // chưa bắt trả đủ (DEVIATIONS 178) thì vẫn hiện để tra được.
+  const plain = customer.walkIn && customer.debt === 0;
+  const [rows, notes, orders, site] = await Promise.all([plain ? [] : ledger(id), notesOf(id), listOrders({ customerId: id }, RECENT), loadSite()]);
   const sp = await searchParams;
   const { debt, walkIn } = customer;
   const book = rows.slice(-rowsFrom(sp.dong)); // sổ xếp cũ trước mới sau: giữ phần mới nhất, số dư đã cộng từ đầu sổ
@@ -80,7 +82,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
       {walkIn ? null : (
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <Section id="thu-no" title="Thu nợ" card>
-            <PaymentForm key={rows.length} customerId={id} />
+            <PaymentForm key={String(sp.thu ?? "")} customerId={id} name={customer.name} debt={debt} />
             {debt > 0 ? (
               <CopyText
                 text={debtMessage({
@@ -113,7 +115,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
       >
         {orders.length ? <OrderRows orders={orders} hideCustomer /> : <Empty icon="receipt-text">Khách chưa mua đơn nào.</Empty>}
       </Section>
-      {walkIn ? null : (
+      {plain ? null : (
         <Section
           id="so-no"
           title="Sổ nợ"
@@ -124,7 +126,7 @@ export default async function CustomerPage({ params, searchParams }: Props) {
           }
         >
           <MoreRows path={`/khach-hang/${id}`} shown={book.length} total={rows.length} unit="dòng" />
-          <LedgerTable rows={book} />
+          <LedgerTable customerId={id} rows={book} />
         </Section>
       )}
     </>

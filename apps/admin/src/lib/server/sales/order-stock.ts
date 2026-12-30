@@ -3,7 +3,7 @@ import type { Product } from "catalogue/schema";
 import { receiptCode } from "@/lib/sales/order";
 import { getDb } from "../db";
 import type { Query } from "./sql";
-import { createStockReceipt } from "./stock-receipts";
+import { createStockReceipt } from "./stock-receipt-save";
 
 export interface ShortLine {
   sku: string;
@@ -34,7 +34,7 @@ export async function receiveForOrder(orderId: number, products: Product[], user
     await tx.query("SELECT pg_advisory_xact_lock(hashtext('nhap-theo-don'))");
     const lines = (await shortOfOrder(orderId, tx)).map(({ sku, quantity }) => ({ sku, quantity, unitCost: 0 }));
     if (!lines.length) return null;
-    const result = await createStockReceipt({ source: "xuong-lam", supplier: "", note: `Theo đơn ${receiptCode(orderId)}`, lines }, products, user, new Date(), tx);
+    const result = await createStockReceipt({ source: "xuong-lam", supplier: "", note: `Theo đơn ${receiptCode(orderId)}`, lines }, products, user, { outer: tx });
     if (!result.ok) throw new Error(`Không lập được phiếu nhập theo đơn ${orderId}: ${Object.values(result.errors).join(" ")}`);
     return { id: result.id, count: lines.length };
   });

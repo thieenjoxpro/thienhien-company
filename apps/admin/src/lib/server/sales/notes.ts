@@ -1,6 +1,6 @@
 // Ghi chú chăm sóc khách: đã gọi, hẹn trả ngày nào, dặn gì khi giao hàng. Có ngày hẹn thì thành việc cần nhắc.
 import { getDb } from "../db";
-import { iso } from "./sql";
+import { iso, writeOnce } from "./sql";
 
 export interface CustomerNote {
   id: number;
@@ -11,8 +11,8 @@ export interface CustomerNote {
   at: string;
 }
 
-export async function addNote(customerId: number, body: string, remindOn: string | null, user: string | null): Promise<void> {
-  await (await getDb()).query("INSERT INTO customer_notes (customer_id, body, remind_on, created_by) VALUES ($1, $2, $3::date, $4)", [customerId, body.trim(), remindOn, user]);
+export async function addNote(customerId: number, body: string, remindOn: string | null, user: string | null, key: string | null = null): ReturnType<typeof writeOnce> {
+  return writeOnce(await getDb(), "customer_notes", { customer_id: customerId, body: body.trim(), remind_on: remindOn }, { created_by: user }, key);
 }
 
 export async function finishNote(id: number): Promise<void> {

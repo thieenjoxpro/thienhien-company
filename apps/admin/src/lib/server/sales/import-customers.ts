@@ -114,7 +114,7 @@ export async function importCustomers(table: Table, today: string, approved: (pl
     await tx.query("SELECT pg_advisory_xact_lock(hashtext('nhap-khach'))");
     const known = await tx.query<KnownCustomer & Record<string, unknown>>(
       `SELECT ${CUSTOMER_COLUMNS}, (EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.cancelled_at IS NULL)
-         OR EXISTS (SELECT 1 FROM payments p WHERE p.customer_id = c.id AND p.order_id IS NULL)) AS busy
+         OR EXISTS (SELECT 1 FROM payments p WHERE p.customer_id = c.id AND p.order_id IS NULL AND p.cancelled_at IS NULL)) AS busy
        FROM customers c ORDER BY c.id`,
     );
     const plan = planCustomers(table, known, today);

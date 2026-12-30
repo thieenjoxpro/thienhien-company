@@ -5,11 +5,12 @@ import { revalidatePath } from "next/cache";
 import { formatPrice } from "@thien-hien/shared";
 import type { QuickInput } from "@/lib/admin/quick-product";
 import { loadProducts } from "@/lib/admin/repo";
+import { cleanKey } from "@/lib/sales/client-key";
 import { orderTotals, receiptCode, type OrderErrors, type OrderInput } from "@/lib/sales/order";
 import type { CustomerContext, CustomerKind, SaleCustomer, SaleProduct } from "@/lib/sales/types";
 import { logAction } from "@/lib/server/audit";
-import { checkCustomer, createCustomer } from "@/lib/server/sales/customer-save";
-import { createOrder } from "@/lib/server/sales/orders";
+import { addCustomerOnce, checkCustomer } from "@/lib/server/sales/customer-save";
+import { createOrder } from "@/lib/server/sales/order-save";
 import { saveQuickProduct } from "@/lib/server/sales/quick-save";
 import { customerContext } from "@/lib/server/sales/stock";
 import { assertSales } from "@/lib/server/sales/user";
@@ -19,9 +20,11 @@ export async function loadCustomerContext(customerId: number): Promise<CustomerC
   return customerContext(customerId);
 }
 
-export type SubmitResult = { ok: true; id: number; warnings: string[] } | { ok: false; errors: OrderErrors };
+/** `again`: đơn đã lưu từ lần bấm trước, lần này không ghi gì. */
+export type SubmitResult = { ok: true; id: number; warnings: string[]; again?: true } | { ok: false; errors: OrderErrors };
 
-export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
+/** `key`: khoá của lần chốt, gửi lại y nguyên khi bấm lại sau lỗi mạng. */
+export async function submitOrder(input: OrderInput, key?: string): Promise<SubmitResult> {
   const user = await assertSales();
   // chỉ nhận đúng các trường cần, kiểu số; tổng tiền không nhận từ client
   const clean: OrderInput = {
@@ -32,11 +35,9 @@ export async function submitOrder(input: OrderInput): Promise<SubmitResult> {
     method: input.method === "chuyen-khoan" ? "chuyen-khoan" : "tien-mat",
     note: typeof input.note === "string" ? input.note.slice(0, 200) : "",
   };
-  const result = await createOrder(clean, await loadProducts(), user);
-  if (result.ok) {
-    await logAction("don.tao", { target: receiptCode(result.id), detail: formatPrice(orderTotals(clean.lines, clean.discount, clean.paid).total), user });
-    revalidatePath("/", "layout");
-  }
+  const result = await createOrder(clean, await loadProducts(), user, new Date(), cleanKey(key));
+  if (result.ok && !result.again) await logAction("don.tao", { target: receiptCode(result.id), detail: formatPrice(orderTotals(clean.lines, clean.discount, clean.paid).total), user });
+  if (result.ok) revalidatePath("/", "layout"); // lần bấm trước mất trả lời thì trình duyệt chưa được báo làm mới
   return result;
 }
 
@@ -55,13 +56,14 @@ export async function addProduct(input: QuickInput): Promise<NewProductResult> {
 
 export type NewCustomerResult = { ok: true; customer: SaleCustomer } | { ok: false; errors: OrderErrors };
 
-/** Thêm khách ngay trên màn bán hàng, không rời màn. */
-export async function addCustomer(input: { name: string; phone: string; kind: CustomerKind }): Promise<NewCustomerResult> {
+/** Thêm khách ngay trên màn bán hàng, không rời màn. `key`: khoá của lần thêm, gửi lại y nguyên khi bấm lại sau lỗi mạng. */
+export async function addCustomer(input: { name: string; phone: string; kind: CustomerKind }, key?: string): Promise<NewCustomerResult> {
   const user = await assertSales();
   const data = { name: String(input.name ?? ""), phone: String(input.phone ?? "").trim() || null, address: null, kind: input.kind === "le" ? ("le" as const) : ("si" as const) };
   const errors = checkCustomer(data);
   if (Object.keys(errors).length) return { ok: false, errors };
-  const id = await createCustomer(data);
-  await logAction("khach.luu", { target: data.name.trim(), detail: "Khách mới", user });
+  const { how, id } = await addCustomerOnce(data, cleanKey(key));
+  if (how === "khac") return { ok: false, errors: { saved: "Lần bấm trước đã lưu khách này rồi, chưa có phần sửa sau đó. Muốn sửa thì vào trang Khách hàng. Bấm lưu lần nữa là thêm một khách nữa." } };
+  if (how === "moi") await logAction("khach.luu", { target: data.name.trim(), detail: "Khách mới", user });
   return { ok: true, customer: { id, name: data.name.trim(), phone: data.phone, kind: data.kind, walkIn: false } };
 }

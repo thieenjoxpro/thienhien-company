@@ -2,14 +2,16 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { loadCustomerContext } from "@/actions/sales";
+import { newKey } from "@/lib/sales/client-key";
 import { readDraft, writeDraft } from "@/lib/sales/draft";
 import { activeState, bookReducer, newBook, type SaleTab } from "@/lib/sales/sale-book";
-import type { SaleState } from "@/lib/sales/sale-state";
+import { hasContent, type SaleState } from "@/lib/sales/sale-state";
 import type { CustomerContext } from "@/lib/sales/types";
 
 /**
  * Các đơn đang mở, có tự lưu nháp: mở lại trang thì khôi phục (restored = true để báo), mỗi lần đổi thì ghi
  * localStorage sau 500ms. `initial` (tạo lại từ đơn cũ, bán cho khách này) mở thành đơn mới cạnh các đơn dở.
+ * Đơn vừa có nội dung là có khoá của lần chốt.
  */
 export function useSaleBook(key: string, initial: SaleState | null) {
   const [book, dispatch] = useReducer(bookReducer, initial, (state) => newBook(state ?? undefined));
@@ -18,14 +20,22 @@ export function useSaleBook(key: string, initial: SaleState | null) {
   const ready = useRef(false);
   const done = useRef(false); // đơn đã lưu: hẹn giờ ghi nháp còn treo không được ghi lại
 
+  // Đứng trước chỗ đọc nháp: lần chạy đầu bỏ qua, để đơn đọc từ nháp giữ khoá cũ của nó
+  useEffect(() => {
+    const active = activeState(book);
+    if (ready.current && !done.current && !active.key && hasContent(active)) dispatch({ type: "key", key: newKey() });
+  }, [book]);
+
   useEffect(() => {
     if (ready.current) return;
     ready.current = true;
     const draft = readDraft(key);
-    if (draft) dispatch({ type: "load", book: draft });
-    if (draft && !initial) setRestored(true);
-    if (!initial) return;
-    dispatch({ type: "open", state: initial });
+    // Bấm Quay lại từ màn phiếu: trang dựng lại với `initial` cũ mà địa chỉ đã bỏ ?tu=. Đơn đó đã chốt rồi, không mở lần nữa
+    const asked = initial && window.location.search ? initial : null;
+    if (draft || !asked) dispatch({ type: "load", book: draft ?? newBook() });
+    if (draft && !asked) setRestored(true);
+    if (!asked) return;
+    dispatch({ type: "open", state: asked });
     // Bỏ ?tu=, ?khach= khỏi địa chỉ: tải lại trang thì tiếp tục đơn đang sửa, không mở thêm đơn nữa
     window.history.replaceState(null, "", window.location.pathname);
   }, [key, initial]);

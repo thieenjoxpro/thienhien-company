@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin/guard";
 import { SalesOff } from "@/components/sales/SalesOff";
-import { StockReceiptForm, type ReceiptStart } from "@/components/sales/StockReceiptForm";
+import { StockReceiptForm } from "@/components/sales/StockReceiptForm";
+import type { ReceiptStart } from "@/components/sales/use-stock-receipt";
 import { PageHead } from "@/components/ui/PageHead";
 import { Empty } from "@/components/ui/Status";
 import { loadProducts } from "@/lib/admin/repo";

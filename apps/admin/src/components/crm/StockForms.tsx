@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { countStockAction, setMinimumAction } from "@/actions/stock";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Field";
-import type { FormState } from "@/lib/admin/form";
+import { GroupError, Input } from "@/components/ui/Field";
+import { useFormAction } from "@/components/ui/use-form-action";
 import { quantityText } from "@/lib/sales/money";
 
 interface Props {
@@ -14,7 +13,7 @@ interface Props {
 
 /** Đếm lại kho: ghi số đếm được, máy tự tính phần chênh. */
 export function CountForm({ sku, unit }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(countStockAction, null);
+  const [state, action, pending] = useFormAction(countStockAction);
   return (
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="sku" value={sku} />
@@ -27,6 +26,7 @@ export function CountForm({ sku, unit }: Props) {
         error={state?.errors.counted}
         hint="Phần chênh với sổ được ghi vào lịch sử."
       />
+      <GroupError message={state?.errors.form} />
       <div className="action-row">
         <Button variant="secondary" type="submit" disabled={pending}>
           Lưu số đếm
@@ -38,7 +38,7 @@ export function CountForm({ sku, unit }: Props) {
 
 /** Mức tối thiểu: tồn xuống dưới mức này thì Tổng quan nhắc làm thêm. */
 export function MinimumForm({ sku, unit, minimum }: Props & { minimum: number }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(setMinimumAction, null);
+  const [state, action, pending] = useFormAction(setMinimumAction);
   return (
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="sku" value={sku} />
@@ -51,6 +51,7 @@ export function MinimumForm({ sku, unit, minimum }: Props & { minimum: number })
         error={state?.errors.minimum}
         hint="Dưới mức này thì được nhắc làm thêm. Để trống là không nhắc."
       />
+      <GroupError message={state?.errors.form} />
       <div className="action-row">
         <Button variant="secondary" type="submit" disabled={pending}>
           Lưu mức này

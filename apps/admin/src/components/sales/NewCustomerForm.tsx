@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { addCustomer } from "@/actions/sales";
 import { Button } from "@/components/ui/Button";
 import { ChoiceRadio } from "@/components/ui/Choice";
+import { GroupError } from "@/components/ui/Field";
+import { newKey } from "@/lib/sales/client-key";
 import type { CustomerKind, SaleCustomer } from "@/lib/sales/types";
 import { TextField } from "./TextField";
 
@@ -26,12 +28,19 @@ export function NewCustomerForm({ initialName, initialPhone, onDone, onCancel }:
   const [kind, setKind] = useState<CustomerKind>("si");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
+  const key = useRef<string | null>(null); // khoá của lần thêm: bấm lại sau lỗi mạng thì không thành hai khách
 
   const save = () =>
     start(async () => {
-      const result = await addCustomer({ name, phone, kind });
-      if (result.ok) onDone(result.customer);
-      else setErrors(result.errors);
+      key.current ??= newKey();
+      try {
+        const result = await addCustomer({ name, phone, kind }, key.current);
+        if (result.ok) return onDone(result.customer);
+        if (result.errors.saved) key.current = null; // đã biết khách cũ có rồi: bấm nữa là cố ý thêm
+        setErrors(result.errors);
+      } catch {
+        setErrors({ saved: "Chưa rõ khách đã lưu chưa. Kiểm tra mạng rồi bấm lại, máy không ghi hai lần. Vẫn không được thì tải lại trang, đơn còn nguyên." });
+      }
     });
 
   return (
@@ -50,6 +59,7 @@ export function NewCustomerForm({ initialName, initialPhone, onDone, onCancel }:
           </ChoiceRadio>
         ))}
       </div>
+      <GroupError {...(errors.saved && { message: errors.saved })} />
       <div className="action-row">
         <Button variant="secondary" icon="check" onClick={save} disabled={pending}>
           {pending ? "Đang lưu khách" : "Lưu khách này"}

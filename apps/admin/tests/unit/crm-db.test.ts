@@ -12,11 +12,12 @@ import { loadInvoicePdf, readInvoicePdf, storeInvoicePdf } from "../../src/lib/s
 import { countInvoices, invoiceFile, invoiceOfOrder, listInvoices, removeInvoice, saveInvoice, setInvoiceWanted, waitingInvoices } from "../../src/lib/server/sales/invoices";
 import { addPayment, ledger } from "../../src/lib/server/sales/ledger";
 import { addNote, dueReminders, finishNote, notesOf } from "../../src/lib/server/sales/notes";
-import { cancelOrder, createOrder, getOrder } from "../../src/lib/server/sales/orders";
+import { createOrder } from "../../src/lib/server/sales/order-save";
+import { cancelOrder, getOrder } from "../../src/lib/server/sales/orders";
 import { salesTotals } from "../../src/lib/server/sales/overview";
 import { stockMap } from "../../src/lib/server/sales/stock";
 import { countMoves, countStock, minimumMap, movesOf, setMinimum, skuInUse } from "../../src/lib/server/sales/stock-moves";
-import { createStockReceipt } from "../../src/lib/server/sales/stock-receipts";
+import { createStockReceipt } from "../../src/lib/server/sales/stock-receipt-save";
 import fixtureProducts from "../../../catalogue/tests/fixtures/products.json";
 
 const products = z.array(ProductSchema).parse(fixtureProducts);

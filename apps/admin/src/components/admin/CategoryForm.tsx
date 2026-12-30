@@ -1,17 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
 import { deleteCategory, saveCategory } from "@/actions/content";
 import { DangerZone } from "@/components/ui/Card";
 import { GroupError, Input, Select, Textarea } from "@/components/ui/Field";
 import { FormBar, FormSection } from "@/components/ui/Form";
-import type { FormState } from "@/lib/admin/form";
+import { useFormAction } from "@/components/ui/use-form-action";
 import type { Category } from "catalogue/schema";
 import { ConfirmButton } from "./ConfirmButton";
 
 export function CategoryForm({ category, categories }: { category: Category | null; categories: Category[] }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveCategory, null);
-  const [deleteState, deleteAction] = useActionState<FormState, FormData>(deleteCategory, null);
+  const [state, action, pending] = useFormAction(saveCategory);
+  const [deleteState, deleteAction] = useFormAction(deleteCategory);
   const field = (name: string, saved: string | number | null | undefined) => ({ name, defaultValue: state?.values[name] ?? String(saved ?? ""), error: state?.errors[name] });
   const parents = categories.filter((c) => !c.parentSlug && c.slug !== category?.slug);
   return (
@@ -36,14 +35,14 @@ export function CategoryForm({ category, categories }: { category: Category | nu
           <Textarea label="Mô tả" rows={2} hint="Một câu, tối đa 160 ký tự; hiện dưới tiêu đề trang danh mục." {...field("description", category?.description)} />
           <Input label="Đường dẫn" hint="Để trống thì tạo từ tên. Đổi đường dẫn thì sản phẩm thuộc danh mục đi theo." {...field("slug", category?.slug)} />
         </FormSection>
-        <FormBar label="Lưu danh mục" pending={pending} back="/danh-muc" failed={state !== null} />
+        <FormBar label="Lưu danh mục" pending={pending} back="/danh-muc" failed={state} />
       </form>
       {category ? (
         <DangerZone id="xoa-dm" title="Xoá danh mục" note="Chỉ xoá được khi không còn sản phẩm hay nhóm con bên trong.">
           <form action={deleteAction}>
             <input type="hidden" name="slug" value={category.slug} />
             <ConfirmButton question={`Xoá danh mục ${category.name}?`}>Xoá danh mục</ConfirmButton>
-            <GroupError message={deleteState?.errors.delete} />
+            <GroupError message={deleteState?.errors.delete ?? deleteState?.errors.form} />
           </form>
         </DangerZone>
       ) : null}
