@@ -30,8 +30,8 @@ export function ProductInfo({ product }: { product: Product }) {
   const tel = telLink(site.phone);
   const visit = [site.district, site.openingHours].filter(Boolean).join(", ");
   return (
-    // Từ 640 tới 1408px chừa cột bên phải để hai nút nổi (PhoneBar) không bao giờ đè lên nút mua
-    <div data-buy="" className="flex flex-col gap-5 sm:pr-10 md:col-start-2 2xl:pr-0">
+    // Từ 640 tới 1408px chừa cột bên phải để hai nút nổi (PhoneBar) không đè, không dính sát nút mua (lề trang dưới 1024px hẹp hơn nên chừa thêm)
+    <div data-buy="" className="flex flex-col gap-5 sm:pr-12 md:col-start-2 lg:pr-10 2xl:pr-0">
       <SizeBoard specs={product.specs} />
       <p className="text-body text-ink-soft">{product.summary}</p>
       <div className="flex flex-col gap-3">

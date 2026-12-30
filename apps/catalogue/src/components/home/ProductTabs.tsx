@@ -14,12 +14,13 @@ export interface TabPanel {
  * Nút chọn nhóm hàng cho khối "Mẫu đang có tại xưởng". Thẻ của mọi nhóm đã render ở server,
  * ở đây chỉ ẩn hiện, nên đổi tab không tải gì thêm và tắt JS vẫn thấy nhóm đầu.
  * Dưới 768px hàng nút cuộn ngang tràn ra sát hai mép màn hình: nút bị cắt ở mép là dấu còn nhóm nữa.
+ * Từ 768px nhiều nhóm quá một hàng thì xuống dòng.
  */
 export function ProductTabs({ panels }: { panels: TabPanel[] }) {
   const [active, setActive] = useState(panels[0]?.slug);
   return (
     <>
-      <div className="mb-3 flex gap-2 py-1 max-md:-mx-4 max-md:scroll-px-4 max-md:overflow-x-auto max-md:px-4">
+      <div className="mb-3 flex gap-2 py-1 md:flex-wrap max-md:-mx-4 max-md:scroll-px-4 max-md:overflow-x-auto max-md:px-4">
         {panels.map((panel) => (
           <button
             key={panel.slug}
