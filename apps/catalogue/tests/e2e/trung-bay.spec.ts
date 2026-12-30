@@ -37,6 +37,22 @@ test("trang trưng bày: màn hình đầu đã thấy hàng, ảnh rõ ngay khi
   await expect(page.locator("main").getByRole("link", { name: "Xem bảng mẫu để in" })).toHaveAttribute("href", "/bang-mau");
 });
 
+test("trang trưng bày: các thẻ thường cùng hàng có ảnh cao bằng nhau, số đo thẳng hàng dù tên dài ngắn khác nhau", async ({ page }) => {
+  await page.goto("/trung-bay");
+  await expect(page.locator("#nhom-pano li")).toHaveCount(5);
+  const cards = await page.locator("#nhom-pano li").evaluateAll((items) =>
+    items.slice(1).map((li) => {
+      const bottom = (selector: string) => Math.round(li.querySelector(selector)?.getBoundingClientRect().bottom ?? -1);
+      return { row: Math.round((li as HTMLElement).offsetTop), photo: bottom(":has(> img)") - Math.round(li.getBoundingClientRect().top), spec: bottom("span.font-display") - Math.round(li.getBoundingClientRect().top) };
+    }),
+  );
+  for (const card of cards) {
+    const mate = cards.find((other) => other !== card && other.row === card.row);
+    expect(Math.abs(card.photo - (mate?.photo ?? -1)), "đáy ảnh lệch").toBeLessThan(2);
+    expect(Math.abs(card.spec - (mate?.spec ?? -1)), "số đo lệch").toBeLessThan(2);
+  }
+});
+
 test("trang chủ: mẫu nổi bật đứng đầu mỗi nhóm", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#mau article").filter({ visible: true }).first()).toContainText("Pano dập trống đồng");

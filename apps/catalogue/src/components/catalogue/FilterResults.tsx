@@ -15,8 +15,8 @@ const MORE = 24;
 
 /**
  * Thanh công cụ (số mẫu, chip lọc đang bật bấm để bỏ, sắp xếp), lưới, trạng thái rỗng, nút hiện thêm.
- * Dưới 1024px nút "Lọc mẫu" mở bảng lọc toàn màn hình bằng <dialog>. Trên điện thoại thanh gọn một hàng,
- * chip lọc đang bật xuống hàng riêng.
+ * Dưới 1024px nút "Lọc mẫu" mở bảng lọc toàn màn hình bằng <dialog>. Trên điện thoại thanh gọn một hàng;
+ * dưới 768px chip lọc đang bật xuống hàng riêng, đứng cạnh nút thì chip bị ép thành cột hẹp.
  */
 export function FilterResults() {
   const { state, update, results, facets, filtered, pathname } = useFilters();
@@ -41,7 +41,7 @@ export function FilterResults() {
           {results.length} mẫu
         </p>
         {filtered ? (
-          <div className="order-last flex w-full flex-wrap items-center gap-2 sm:order-0 sm:basis-0 sm:grow">
+          <div className="order-last flex w-full flex-wrap items-center gap-2 md:order-0 md:basis-0 md:grow">
             {chips.map((chip) => (
               <button
                 key={chip.key}
@@ -73,7 +73,7 @@ export function FilterResults() {
               update({ ...state, sx: event.target.value as SortKey });
               setShown(FIRST_PAGE);
             }}
-            className="h-11 rounded-btn border border-line-strong bg-ground px-3 text-small font-medium"
+            className="h-12 rounded-btn border border-line-strong bg-ground px-3 text-small font-medium"
           >
             {SORTS.map((sort) => (
               <option key={sort.key} value={sort.key}>

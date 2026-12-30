@@ -48,7 +48,7 @@ export function Listing({ crumbs, title, description, products, current, subs = 
     <ul className="mb-5 grid grid-cols-2 gap-3">
       {subs.map((sub) => (
         <li key={sub.slug}>
-          <Link href={`/danh-muc/${sub.slug}`} transitionTypes={FORWARD} className="flex h-full items-center gap-3 rounded-card border border-line p-2 hover:border-ink sm:gap-4 sm:p-3">
+          <Link href={`/danh-muc/${sub.slug}`} transitionTypes={FORWARD} className="flex h-full items-center gap-2 rounded-card border border-line p-2 hover:border-ink sm:gap-4 sm:p-3">
             {sub.image ? <Photo src={sub.image.src} alt="" ratio="1/1" sizes="88px" className="w-14 shrink-0 rounded-btn sm:w-20" /> : null}
             <span className="flex flex-col">
               <span className="text-base font-bold sm:text-lead">{sub.name}</span>
@@ -96,7 +96,7 @@ export function Listing({ crumbs, title, description, products, current, subs = 
           </FilterProvider>
         </Suspense>
       ) : (
-        layout(sidebar, <p>Catalogue chưa có mẫu nào.</p>)
+        layout(<div className="mb-8 lg:mb-0">{sidebar}</div>, <p>Catalogue chưa có mẫu nào.</p>)
       )}
     </Container>
   );

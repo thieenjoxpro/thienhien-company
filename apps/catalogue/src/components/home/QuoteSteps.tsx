@@ -22,7 +22,7 @@ export function QuoteSteps() {
             <SectionHeading id="buoc" rule={false}>
               Hỏi giá sỉ trong 3 bước
             </SectionHeading>
-            <p className="text-base text-on-ink-muted">Không cần tài khoản. Danh sách lưu ngay trên máy của anh chị.</p>
+            <p className="text-base text-balance text-on-ink-muted">Không cần tài khoản. Danh sách lưu ngay trên máy của anh chị.</p>
           </div>
           <OpenQuoteButton />
         </div>
@@ -35,8 +35,8 @@ export function QuoteSteps() {
               <span aria-hidden className="self-start font-display text-hero text-accent">
                 {index + 1}
               </span>
-              <span className="mt-2 text-lead font-bold">{step.title}</span>
-              <span className="mt-1 text-base text-on-ink-muted">{step.text}</span>
+              <span className="mt-2 text-lead font-bold text-balance">{step.title}</span>
+              <span className="mt-1 text-base text-pretty text-on-ink-muted">{step.text}</span>
             </li>
           ))}
         </ol>

@@ -21,7 +21,7 @@ export function OpenQuoteButton() {
         event.preventDefault();
         setOpen(true);
       }}
-      className="flex h-12 items-center self-start rounded-btn bg-accent px-5 text-small font-bold text-on-accent hover:bg-accent-strong"
+      className="flex h-12 shrink-0 items-center self-start rounded-btn bg-accent px-5 text-small font-bold whitespace-nowrap text-on-accent hover:bg-accent-strong"
     >
       Mở danh sách hỏi giá ({count})
     </Link>

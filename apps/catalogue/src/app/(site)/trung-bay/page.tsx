@@ -73,9 +73,11 @@ export default async function ShowcasePage() {
       ))}
       <Container className="pt-6">
         <QuoteStrip />
-        <div className="mt-2">
-          <MoreLink href="/bang-mau">Xem bảng mẫu để in</MoreLink>
-        </div>
+        {anchors.length ? (
+          <div className="mt-2">
+            <MoreLink href="/bang-mau">Xem bảng mẫu để in</MoreLink>
+          </div>
+        ) : null}
       </Container>
     </PageSlide>
   );

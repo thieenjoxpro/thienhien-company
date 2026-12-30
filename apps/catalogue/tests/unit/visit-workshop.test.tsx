@@ -47,7 +47,9 @@ describe("Khối Ghé xưởng", () => {
   });
 
   it("chưa có ảnh lẫn người nghe máy: một cột, không để nửa trang trống", () => {
-    expect(render({ photos: none, contacts: [] })).not.toContain("lg:grid-cols-2");
+    const html = render({ photos: none, contacts: [] });
+    expect(html).not.toContain("lg:grid-cols-2");
+    expect(html).not.toContain('m-reveal"></div>'); // cột người nghe máy rỗng vẫn chiếm một khoảng gap
   });
 
   it("chưa có địa chỉ lẫn quận thì bỏ cả khối", () => {

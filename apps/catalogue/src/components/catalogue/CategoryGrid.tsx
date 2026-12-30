@@ -18,8 +18,9 @@ export async function CategoryGrid() {
     groups.map(async (group) => {
       const products = await getProductsByCategory(group.slug);
       const image = group.image ? { src: group.image, alt: group.name } : products[0]?.images[0];
-      // "bản lề cối, bản lề lá": danh mục con, không có thì tên vài mẫu
-      const kinds = (group.children.length ? group.children.map((child) => child.name) : products.slice(0, 3).map((p) => p.name)).join(", ").toLowerCase();
+      // "Bản lề cối, bản lề lá": danh mục con, không có thì tên vài mẫu. Chỉ hạ chữ đầu của mục đứng sau để "CT3" còn nguyên
+      const names = (group.children.length ? group.children : products.slice(0, 3)).map((item) => item.name);
+      const kinds = names.map((name, index) => (index ? name.charAt(0).toLowerCase() + name.slice(1) : name)).join(", ");
       return image && products.length ? { group, image, count: products.length, kinds } : null;
     }),
   );
