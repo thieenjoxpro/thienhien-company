@@ -16,7 +16,8 @@ interface PriceProps {
  * hay chưa có giá thì "Liên hệ báo giá" (design V2).
  */
 export function Price({ priceFrom, unit, showPrice = true, large = false }: PriceProps) {
-  if (!site.showPrice || !showPrice || priceFrom === null) return <p className="text-base font-semibold text-link">Liên hệ báo giá</p>;
+  if (!site.showPrice || !showPrice || priceFrom === null)
+    return <p className={large ? "font-display text-price" : "text-base font-semibold text-link"}>Liên hệ báo giá</p>;
   return (
     <p className="flex flex-wrap items-baseline gap-1">
       <span className="text-label text-ink-muted">{large ? "Giá lẻ từ" : "từ"}</span>

@@ -7,7 +7,7 @@ import { ProductGrid } from "./ProductGrid";
 
 const KEY = "th-recent-v1";
 const KEEP = 8;
-const SHOW = 6;
+const SHOW = 4;
 
 function read(): CardProduct[] {
   try {
@@ -19,7 +19,7 @@ function read(): CardProduct[] {
 }
 
 /**
- * "Mẫu vừa xem": tối đa 6 thẻ, không tính mẫu đang xem; rỗng thì ẩn.
+ * "Mẫu vừa xem": tối đa 4 thẻ, không tính mẫu đang xem; rỗng thì ẩn.
  * Lưu trong trình duyệt, đọc sau khi hydrate để không lệch HTML máy chủ.
  */
 export function RecentlyViewed({ current }: { current: CardProduct }) {
