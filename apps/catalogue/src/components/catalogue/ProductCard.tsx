@@ -15,16 +15,17 @@ export const FORWARD = ["nav-forward"];
 export const photoTransition = (sku: string) => `anh-${sku}`;
 
 /**
- * Thẻ sản phẩm design 3: viền line bo 6px, hover viền ink. Ô ảnh vuông nền photo, nhãn "Mới",
- * mã, tên, thông số chính, giá, nút thêm vào hỏi giá. Sản phẩm chưa có ảnh thì không có thẻ.
+ * Thẻ sản phẩm: ô ảnh vuông nền photo, nhãn "Mới", mã (chữ phụ), tên, số đo in condensed màu ink vì người mua
+ * dò mắt theo số đo, giá, nút thêm vào hỏi giá. Năm hàng của thẻ khớp vạch với lưới ở ProductGrid.
+ * Sản phẩm chưa có ảnh thì không có thẻ.
  */
 export function ProductCard({
   product,
-  sizes = "(min-width: 1280px) 200px, (min-width: 768px) 25vw, 50vw",
+  sizes,
   morph = false,
 }: {
   product: CardProduct;
-  sizes?: string;
+  sizes: string;
   /** Đặt tên view transition cho ảnh để bấm vào thì ảnh biến sang ảnh trang chi tiết (xem ProductGrid). */
   morph?: boolean;
 }) {
@@ -32,7 +33,7 @@ export function ProductCard({
   if (!image) return null;
   const href = `/san-pham/${product.slug}`;
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-ground hover:border-ink">
+    <article className="row-span-5 grid grid-rows-subgrid gap-0 overflow-hidden rounded-card border border-line bg-ground hover:border-ink">
       <Link href={href} transitionTypes={FORWARD} tabIndex={-1} aria-hidden className="relative block">
         {morph ? (
           <ViewTransition name={photoTransition(product.sku)}>
@@ -43,15 +44,18 @@ export function ProductCard({
         )}
         {product.isNew ? <span className="absolute top-2 left-2 rounded-tag bg-accent px-2 py-1 text-tag font-bold text-on-accent">Mới</span> : null}
       </Link>
-      <div className="flex grow flex-col gap-1 px-3 pt-3 pb-3 lg:px-4">
-        <p className="text-tag font-medium text-ink-muted">Mã {product.sku}</p>
-        <h3 className="text-base font-semibold">
-          <Link href={href} transitionTypes={FORWARD} className="block min-h-11 hover:text-link">
-            {product.name}
-          </Link>
-        </h3>
-        <p className="text-label text-ink-muted">{product.mainSpec}</p>
-        <div className="mt-auto pt-2">
+      <div className="row-span-4 grid grid-rows-subgrid gap-0 p-3 lg:px-4">
+        <div>
+          <p className="text-tag font-medium text-ink-muted">Mã {product.sku}</p>
+          <h3 className="mt-1 text-base font-semibold">
+            {/* Vùng chạm 44px cho tên một dòng: đệm trên dưới rồi kéo lề lại để không chừa khoảng trống */}
+            <Link href={href} transitionTypes={FORWARD} className="-my-3 block py-3 hover:text-link">
+              {product.name}
+            </Link>
+          </h3>
+        </div>
+        <p className="pt-1 font-display text-lead leading-6 text-balance">{product.mainSpec}</p>
+        <div className="pt-2">
           <Price priceFrom={product.priceFrom} unit={product.unit} showPrice={product.showPrice} />
         </div>
         <QuoteToggle sku={product.sku} name={product.name} />

@@ -5,7 +5,7 @@ import { featuredThenNewest } from "@/lib/menu";
 import type { Product } from "@/lib/schema";
 import { ProductTabs } from "./ProductTabs";
 
-const PER_GROUP = 6;
+const PER_GROUP = 4;
 
 interface ShowcaseGroup {
   slug: string;
@@ -15,7 +15,7 @@ interface ShowcaseGroup {
 
 /**
  * Khối "Mẫu đang có tại xưởng" (design V2) thay cho năm kệ hàng: một tab cho mỗi nhóm hàng
- * (số mẫu đếm từ dữ liệu), 6 mẫu của nhóm (mẫu nổi bật trước, rồi mẫu mới), link xem tất cả nhóm đó.
+ * (số mẫu đếm từ dữ liệu), 4 mẫu của nhóm (mẫu nổi bật trước, rồi mẫu mới), link xem tất cả nhóm đó.
  */
 export function ProductShowcase({ groups }: { groups: ShowcaseGroup[] }) {
   const filled = groups.filter((group) => group.products.length > 0);

@@ -98,7 +98,7 @@ test("dưới 1024px, nút Lọc mẫu mở bảng lọc toàn màn hình", asyn
 });
 
 test.describe("trang chi tiết", () => {
-  test("ở 1440×900, mọi trang chi tiết có giá, chip thông số và nút thêm vào hỏi giá trong màn hình đầu", async ({ page, isMobile }) => {
+  test("ở 1440×900, mọi trang chi tiết có giá, bảng số đo và nút thêm vào hỏi giá trong màn hình đầu", async ({ page, isMobile }) => {
     test.skip(isMobile, "đo ở khổ desktop");
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -106,12 +106,56 @@ test.describe("trang chi tiết", () => {
       await page.goto(`/san-pham/${slug}`);
       const add = page.locator("main").getByRole("button", { name: "Thêm vào hỏi giá", exact: true });
       expect((await add.boundingBox())?.y ?? 9999, slug).toBeLessThan(900);
-      await expect(page.getByRole("list", { name: "Thông số chính" }).locator("li").first(), slug).toBeVisible();
+      await expect(page.locator("main dl dt"), slug).toHaveText(["Kích thước", "Độ dày", "Vật liệu", "Bề mặt"]);
+      await expect(page.locator("main dl"), slug).toBeInViewport({ ratio: 1 });
       await expect(page.locator("main table tr").first(), slug).toBeAttached();
     }
   });
 
-  test("đổi ảnh bằng hàng ảnh nhỏ; cùng nhóm có tối đa 6 thẻ; mẫu vừa xem ghi lại mẫu trước", async ({ page }) => {
+  test("điện thoại: tên, số đo, giá đứng trước ảnh trong DOM và nằm trong màn hình đầu; số gọi xưởng bấm được", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "từ 768px ảnh sang cột trái");
+    await page.goto("/san-pham/pano-dap-o-vuong");
+    const main = page.locator("main");
+    const top = async (locator: import("@playwright/test").Locator) => (await locator.boundingBox())?.y ?? 9999;
+    const [name, price, photo] = [await top(page.getByRole("heading", { level: 1 })), await top(main.getByText("85.000đ").first()), await top(main.locator("img").first())];
+    expect(name).toBeLessThan(price);
+    expect(price).toBeLessThan(photo);
+    expect(photo).toBeLessThan(450);
+    await expect(main.getByText("400 × 600 × 0,8 mm").first()).toBeInViewport();
+    expect(await page.getByRole("heading", { level: 1 }).evaluate((h1) => Boolean(h1.compareDocumentPosition(document.querySelector("main img") ?? h1) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    await expect(main.getByRole("link", { name: /^Gọi xưởng/ })).toHaveAttribute("href", "tel:0900000000");
+  });
+
+  test("nút nổi không che khối mua ở bất kỳ vị trí cuộn nào, nút Gọi luôn còn", async ({ page, isMobile }) => {
+    test.skip(isMobile, "nút nổi có từ 640px");
+    test.setTimeout(90_000);
+    for (const width of [640, 768, 1024, 1280, 1366, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/san-pham/pano-dap-o-vuong");
+      const call = page.getByRole("link", { name: "Gọi xưởng", exact: true }).last();
+      await expect(call).toBeInViewport();
+      const covered = await page.evaluate(async () => {
+        const hits = new Set<string>();
+        const targets = [...document.querySelectorAll("main [data-buy] button, main [data-buy] a")];
+        for (let y = 0; y < document.body.scrollHeight; y += 24) {
+          window.scrollTo(0, y);
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          for (const float of document.querySelectorAll(".dock > a")) {
+            const a = float.getBoundingClientRect();
+            for (const target of targets) {
+              const b = target.getBoundingClientRect();
+              if (a.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) hits.add(target.textContent ?? "");
+            }
+          }
+        }
+        return [...hits];
+      });
+      expect(covered, `khổ ${width}`).toEqual([]);
+      await expect(call).toBeInViewport();
+    }
+  });
+
+  test("đổi ảnh bằng hàng ảnh nhỏ; cùng nhóm có tối đa 4 thẻ; mẫu vừa xem ghi lại mẫu trước", async ({ page }) => {
     await page.goto("/san-pham/ban-le-coi-16-ly");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bản lề cối 16 ly");
     const main = page.locator("main img").first();
@@ -121,7 +165,7 @@ test.describe("trang chi tiết", () => {
     expect(await page.locator("main img").first().getAttribute("src")).not.toBe(before);
 
     const related = page.getByRole("region", { name: "Cùng nhóm bản lề" });
-    await expect(related.locator("article")).toHaveCount(6);
+    await expect(related.locator("article")).toHaveCount(4);
     await expect(page.getByRole("region", { name: "Mẫu vừa xem" })).toHaveCount(0);
 
     await page.goto("/san-pham/pano-dap-o-vuong");

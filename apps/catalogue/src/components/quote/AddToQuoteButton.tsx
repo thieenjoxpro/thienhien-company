@@ -10,7 +10,7 @@ const stepButton = "flex w-12 items-center justify-center bg-ground text-ink hov
 
 /**
  * Số lượng (bớt, ô số, thêm) và nút tối "Thêm vào hỏi giá" trên trang chi tiết (design 3).
- * Thêm xong hiện dòng trạng thái kèm link tới danh sách.
+ * Thêm xong thì lời dặn giá sỉ nhường chỗ cho dòng trạng thái kèm link tới danh sách.
  */
 export function AddToQuoteButton({ sku, unit }: { sku: string; unit: string }) {
   const add = useQuoteStore((state) => state.add);
@@ -72,16 +72,19 @@ export function AddToQuoteButton({ sku, unit }: { sku: string; unit: string }) {
           Số lượng từ 1 đến {QTY_MAX}.
         </p>
       ) : null}
-      <p role="status" className="min-h-6 text-small font-semibold text-success">
-        {added ? (
-          <>
-            Đã thêm {sku} ({added} {unit}) vào danh sách hỏi giá.{" "}
-            <Link href="/hoi-gia" className="underline underline-offset-4">
-              Xem danh sách hỏi giá
-            </Link>
-          </>
-        ) : null}
-      </p>
+      <div className="text-small">
+        {added ? null : <p className="text-ink-soft">Giá sỉ tính theo số lượng. Thêm vào danh sách rồi gửi qua Zalo, xưởng báo giá.</p>}
+        <p role="status" className="font-semibold text-success">
+          {added ? (
+            <>
+              Đã thêm {sku} ({added} {unit}) vào danh sách hỏi giá.{" "}
+              <Link href="/hoi-gia" className="underline underline-offset-4">
+                Xem danh sách hỏi giá
+              </Link>
+            </>
+          ) : null}
+        </p>
+      </div>
     </div>
   );
 }
