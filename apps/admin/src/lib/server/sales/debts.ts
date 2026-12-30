@@ -25,13 +25,14 @@ export async function listDebtors(now = new Date()): Promise<Debtor[]> {
       `SELECT customer_id AS "customerId", to_char(min(remind_on), 'YYYY-MM-DD') AS "on" FROM customer_notes WHERE done_at IS NULL AND remind_on IS NOT NULL GROUP BY customer_id`,
     ),
   ]);
+  const ordersOf = Map.groupBy(orders, (o) => o.customerId);
   const poolOf = new Map(pools.map((p) => [p.customerId, p.amount]));
   const paidAt = new Map(paid.map((p) => [p.customerId, iso(p.at)]));
   const remindOf = new Map(reminders.map((r) => [r.customerId, r.on]));
   return customers
     .filter((c) => c.debt > 0)
     .map((customer) => {
-      const mine = orders.filter((o) => o.customerId === customer.id);
+      const mine = ordersOf.get(customer.id) ?? [];
       const charges: Charge[] = mine.filter((o) => o.amount > 0).map((o) => ({ at: iso(o.at) ?? "", amount: o.amount }));
       if (customer.openingDebt > 0 && customer.openingOn) charges.push({ at: new Date(`${customer.openingOn}T00:00:00+07:00`).toISOString(), amount: customer.openingDebt });
       const overpaid = mine.reduce((sum, o) => sum + Math.max(0, -o.amount), 0);

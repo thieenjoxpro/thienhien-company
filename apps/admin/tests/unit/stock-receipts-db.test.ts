@@ -12,6 +12,7 @@ import {
   createStockReceipt,
   getStockReceipt,
   lastCosts,
+  countStockReceipts,
   listStockReceipts,
   recentReceiptSkus,
 } from "../../src/lib/server/sales/stock-receipts";
@@ -130,7 +131,8 @@ describe("phiếu nhập kho trên database (PGlite)", () => {
     expect(await cancelStockReceipt(result.id, "ba")).toBe(false);
     expect((await stockMap())[a.sku]).toBe(25);
     expect(await getStockReceipt(result.id)).toMatchObject({ cancelledAt: expect.any(String), cancelledBy: "ba" });
-    const [latest] = await listStockReceipts();
+    const [latest] = await listStockReceipts(1);
+    expect(await countStockReceipts()).toBe((await listStockReceipts()).length);
     expect(latest).toMatchObject({ id: result.id, cancelled: true, lineCount: 1 });
   });
 

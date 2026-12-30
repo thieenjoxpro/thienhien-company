@@ -38,7 +38,7 @@ interface RowProps {
   /** Chip trạng thái cạnh tên. */
   chip?: ReactNode;
   icon?: IconName;
-  /** Không có action thì cả dòng là link; có action thì chỉ phần tên là link. */
+  /** Không có action thì cả dòng là link; có action thì chỉ phần tên là link. Không tải trước: danh sách dài mà tải trước từng dòng thì điện thoại nghẽn mạng. */
   href?: string;
   action?: ReactNode;
   /** Danh mục con: thụt vào một nấc. */
@@ -71,7 +71,7 @@ export function Row({ title, meta, chip, icon, href, action, indent = false, chi
   if (href && !action)
     return (
       <li className="@4xl:list-row">
-        <Link href={href} className={cn(LINE, "-outline-offset-2 hover:bg-surface")}>
+        <Link href={href} prefetch={false} className={cn(LINE, "-outline-offset-2 hover:bg-surface")}>
           {/* Màn hẹp: tên và các cột tự xuống hàng trong khung này, mũi tên luôn ở mép phải */}
           <span className="flex min-w-0 grow flex-wrap items-center gap-x-4 gap-y-2 @4xl:contents">
             {main}
@@ -86,7 +86,7 @@ export function Row({ title, meta, chip, icon, href, action, indent = false, chi
   return (
     <li className={cn(LINE, "flex-wrap")}>
       {href ? (
-        <Link href={href} className={cn("flex min-h-11 min-w-0 items-center hover:underline", width)}>
+        <Link href={href} prefetch={false} className={cn("flex min-h-11 min-w-0 items-center hover:underline", width)}>
           {main}
         </Link>
       ) : (

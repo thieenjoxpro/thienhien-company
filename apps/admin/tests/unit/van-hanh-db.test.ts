@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ProductSchema } from "catalogue/schema";
-import { monthRange, monthVN, shiftDay } from "../../src/lib/sales/dates";
+import { monthRange, monthVN, shiftDay, todayVN } from "../../src/lib/sales/dates";
 import { listLog, logAction, logUsers } from "../../src/lib/server/audit";
 import { connect, prepare, type Db } from "../../src/lib/server/db";
 import { verifyPassword } from "../../src/lib/server/password";
@@ -185,7 +185,11 @@ describe("vận hành trên database (PGlite)", () => {
     await logAction("no.thu", { target: "Anh Tư", user: "chi.lan" });
     await logAction("kho.dem", { target: a.sku }); // không có đăng nhập (pnpm dev)
     expect((await listLog({}, 2)).rows.map((r) => r.action)).toEqual(["kho.dem", "no.thu"]);
-    expect((await listLog({}, 2)).more).toBe(true);
+    expect((await listLog({}, 2)).total).toBeGreaterThan(2);
+    const today = todayVN();
+    expect((await listLog({ group: "no", day: today }, 10)).total).toBe(1);
+    expect(await listLog({ day: "2020-01-01" }, 10)).toEqual({ rows: [], total: 0 });
+    expect((await listLog({ day: "2026-02-31" }, 10)).total).toBeGreaterThan(2); // ngày không có thật: coi như không lọc
     expect((await listLog({ user: "ba" }, 10)).rows).toMatchObject([{ user: "ba", action: "don.tao", target: "PH000001", detail: "20.000 đ" }]);
     expect((await listLog({ group: "no" }, 10)).rows.map((r) => r.target)).toEqual(["Anh Tư"]);
     expect(await logUsers()).toEqual(["ba", "chi.lan", "may-nay"]);

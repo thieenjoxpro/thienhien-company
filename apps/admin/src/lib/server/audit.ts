@@ -1,7 +1,7 @@
 // Nhật ký: ai làm gì, lúc nào. Chỉ ghi thêm, không sửa, không xoá. Không bao giờ ghi mật khẩu hay token vào đây.
 import { getDb } from "./db";
 import { salesEnabled } from "./sales/customers";
-import { iso } from "./sales/sql";
+import { isDay, iso, vnMidnight } from "./sales/sql";
 import { currentUser } from "./sales/user";
 
 export const ACTIONS = {
@@ -77,15 +77,26 @@ interface LogRow {
   detail: string | null;
 }
 
-/** Mới nhất trước. `group` là khoá của ACTION_GROUPS. Lấy dư một dòng để biết còn nữa không. */
-export async function listLog({ user = "", group = "" }: { user?: string; group?: string }, limit: number): Promise<{ rows: LogRow[]; more: boolean }> {
-  const rows = await (await getDb()).query<Omit<LogRow, "at"> & { at: unknown }>(
-    `SELECT id, at, username AS "user", action, target, detail FROM audit_log
-     WHERE ($1::text = '' OR username = $1) AND ($2::text = '' OR split_part(action, '.', 1) = $2)
-     ORDER BY at DESC, id DESC LIMIT $3`,
-    [user, group, limit + 1],
-  );
-  return { rows: rows.slice(0, limit).map((r) => ({ ...r, at: iso(r.at) ?? "" })), more: rows.length > limit };
+interface LogFilter {
+  user?: string;
+  /** Khoá của ACTION_GROUPS. */
+  group?: string;
+  /** Chỉ xem một ngày, yyyy-mm-dd giờ Việt Nam. */
+  day?: string;
+}
+
+const LOG_WHERE = `WHERE ($1::text = '' OR username = $1) AND ($2::text = '' OR split_part(action, '.', 1) = $2)
+  AND ($3::date IS NULL OR (at >= ${vnMidnight("$3")} AND at < ${vnMidnight("($3::date + 1)")}))`;
+
+/** Mới nhất trước, kèm tổng số việc khớp bộ lọc. */
+export async function listLog({ user = "", group = "", day = "" }: LogFilter, limit: number): Promise<{ rows: LogRow[]; total: number }> {
+  const db = await getDb();
+  const params = [user, group, isDay(day) ? day : null];
+  const [rows, [sum]] = await Promise.all([
+    db.query<Omit<LogRow, "at"> & { at: unknown }>(`SELECT id, at, username AS "user", action, target, detail FROM audit_log ${LOG_WHERE} ORDER BY at DESC, id DESC LIMIT $4`, [...params, limit]),
+    db.query<{ n: number }>(`SELECT count(*)::int AS n FROM audit_log ${LOG_WHERE}`, params),
+  ]);
+  return { rows: rows.map((r) => ({ ...r, at: iso(r.at) ?? "" })), total: sum?.n ?? 0 };
 }
 
 export async function logUsers(): Promise<string[]> {

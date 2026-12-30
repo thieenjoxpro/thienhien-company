@@ -7,15 +7,17 @@ import { CountForm, MinimumForm } from "@/components/crm/StockForms";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
 import { Card, Section } from "@/components/ui/Card";
+import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Alert } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
+import { rowsFrom } from "@/lib/admin/more";
 import { noticeFrom } from "@/lib/admin/notice";
 import { loadProducts } from "@/lib/admin/repo";
 import { shortage } from "@/lib/sales/stock-status";
 import { salesEnabled } from "@/lib/server/sales/customers";
 import { stockMap } from "@/lib/server/sales/stock";
-import { minimumMap, movesOf } from "@/lib/server/sales/stock-moves";
+import { countMoves, minimumMap, movesOf } from "@/lib/server/sales/stock-moves";
 
 export const metadata: Metadata = { title: "Kho" };
 
@@ -27,7 +29,7 @@ export default async function StockItemPage({ params, searchParams }: Props) {
   const sku = decodeURIComponent((await params).sku);
   const product = (await loadProducts()).find((p) => p.sku === sku);
   if (!product) notFound();
-  const [stock, minimums, moves] = await Promise.all([stockMap(), minimumMap(), movesOf(sku)]);
+  const [stock, minimums, moves, total] = await Promise.all([stockMap(), minimumMap(), movesOf(sku, rowsFrom((await searchParams).dong)), countMoves(sku)]);
   const quantity = stock[sku] ?? 0;
   const minimum = minimums[sku] ?? 0;
   const missing = shortage({ quantity, minimum });
@@ -63,6 +65,7 @@ export default async function StockItemPage({ params, searchParams }: Props) {
       </div>
       <Section id="lich-su" title="Lịch sử nhập, bán">
         <MoveList moves={moves} unit={unit} />
+        <MoreRows path={`/kho/mat-hang/${encodeURIComponent(sku)}`} shown={moves.length} total={total} unit="dòng" />
       </Section>
     </>
   );

@@ -3,22 +3,26 @@ import Link from "next/link";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
 import { Cell, List, Row } from "@/components/ui/List";
+import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Chip, Empty } from "@/components/ui/Status";
 import { formatPrice } from "@thien-hien/shared";
 import { requireAdmin } from "@/lib/admin/guard";
+import { rowsFrom } from "@/lib/admin/more";
 import { dateTimeVN } from "@/lib/sales/dates";
 import { SOURCE_LABEL, stockReceiptCode } from "@/lib/sales/stock-receipt";
 import { salesEnabled } from "@/lib/server/sales/customers";
-import { listStockReceipts } from "@/lib/server/sales/stock-receipts";
+import { countStockReceipts, listStockReceipts } from "@/lib/server/sales/stock-receipts";
 
 export const metadata: Metadata = { title: "Phiếu nhập kho" };
 
 // Phiếu nhập gần đây: mở một phiếu để xem lại, hoặc huỷ khi nhập nhầm.
-export default async function StockReceiptsPage() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function StockReceiptsPage({ searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
-  const receipts = await listStockReceipts();
+  const [receipts, total] = await Promise.all([listStockReceipts(rowsFrom((await searchParams).dong)), countStockReceipts()]);
   return (
     <>
       <PageHead title="Phiếu nhập kho" back={{ href: "/kho", label: "Kho" }}>
@@ -50,6 +54,7 @@ export default async function StockReceiptsPage() {
       ) : (
         <Empty icon="warehouse">Chưa có phiếu nhập nào. Bấm Nhập kho để ghi phiếu đầu tiên.</Empty>
       )}
+      <MoreRows path="/kho/phieu-nhap" shown={receipts.length} total={total} unit="phiếu" />
     </>
   );
 }

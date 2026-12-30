@@ -1,14 +1,17 @@
+import { formatNumber, formatPrice } from "@thien-hien/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderRows } from "@/components/crm/OrderRows";
 import { SalesOff } from "@/components/sales/SalesOff";
 import { Button } from "@/components/ui/Button";
 import { FilterField, FilterForm, filterBox } from "@/components/ui/FilterForm";
+import { MoreRows } from "@/components/ui/MoreRows";
 import { PageHead } from "@/components/ui/PageHead";
 import { Empty } from "@/components/ui/Status";
 import { requireAdmin } from "@/lib/admin/guard";
-import { salesEnabled } from "@/lib/server/sales/customers";
-import { listOrders, orderFilterFrom } from "@/lib/server/sales/order-list";
+import { rowsFrom } from "@/lib/admin/more";
+import { getCustomer, salesEnabled } from "@/lib/server/sales/customers";
+import { orderFilterFrom, orderPage } from "@/lib/server/sales/order-list";
 
 export const metadata: Metadata = { title: "Đơn hàng" };
 
@@ -17,12 +20,15 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function OrdersPage({ searchParams }: Props) {
   await requireAdmin(); // layout và page render song song: trang tự kiểm quyền trước khi đọc dữ liệu
   if (!salesEnabled()) return <SalesOff />;
-  const filter = orderFilterFrom(await searchParams);
-  const orders = await listOrders(filter);
-  const query = new URLSearchParams(Object.entries(filter).flatMap(([k, v]) => (v ? [[k, String(v)]] : []))).toString();
+  const params = await searchParams;
+  const filter = orderFilterFrom(params);
+  const { customerId, ...typed } = filter;
+  const [{ orders, count, cancelled, sold }, customer] = await Promise.all([orderPage(filter, rowsFrom(params.dong)), customerId ? getCustomer(customerId) : null]);
+  const kept = { ...typed, khach: customerId ? String(customerId) : "" };
+  const query = new URLSearchParams(Object.entries(kept).filter(([, value]) => value)).toString();
   return (
     <>
-      <PageHead title="Đơn hàng">
+      <PageHead title={customer ? `Đơn hàng của ${customer.name}` : "Đơn hàng"} back={customer ? { href: `/khach-hang/${customer.id}`, label: "Hồ sơ khách" } : undefined}>
         <Button variant="primary" icon="shopping-cart" asChild>
           <Link href="/ban-hang">Bán đơn mới</Link>
         </Button>
@@ -31,6 +37,7 @@ export default async function OrdersPage({ searchParams }: Props) {
         </Button>
       </PageHead>
       <FilterForm reset={query ? "/don-hang" : false}>
+        {customerId ? <input type="hidden" name="khach" value={customerId} /> : null}
         <FilterField id="loc-q" label="Tên khách, số điện thoại hoặc số phiếu" wide>
           <input id="loc-q" name="q" type="search" defaultValue={filter.q} className={filterBox} />
         </FilterField>
@@ -48,7 +55,16 @@ export default async function OrdersPage({ searchParams }: Props) {
           </select>
         </FilterField>
       </FilterForm>
-      {orders.length ? <OrderRows orders={orders} /> : <Empty icon="receipt-text">Chưa có đơn nào khớp bộ lọc.</Empty>}
+      {orders.length ? (
+        <>
+          <p className="font-semibold tabular-nums">
+            {formatNumber(count)} đơn trong danh sách, tổng tiền {formatPrice(sold)}
+            {cancelled ? ` (không tính ${formatNumber(cancelled)} đơn đã huỷ)` : ""}
+          </p>
+          <OrderRows orders={orders} />
+          <MoreRows path="/don-hang" filter={kept} shown={orders.length} total={count} unit="đơn" />
+        </>
+      ) : <Empty icon="receipt-text">Chưa có đơn nào khớp bộ lọc.</Empty>}
     </>
   );
 }
