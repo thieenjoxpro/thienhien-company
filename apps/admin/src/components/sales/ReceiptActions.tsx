@@ -53,8 +53,8 @@ export function ReceiptActions({ orderId, customerId, fileName }: Props) {
 
   return (
     <Card className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-        <Button variant="primary" size="lg" icon="printer" onClick={() => window.print()}>
+      <div className="action-row xl:flex-col max-sm:*:px-3">
+        <Button variant="primary" size="lg" icon="printer" onClick={() => window.print()} className="max-sm:min-w-full">
           In phiếu
         </Button>
         <Button variant="zalo" size="lg" onClick={sendZalo} disabled={busy}>
@@ -71,7 +71,7 @@ export function ReceiptActions({ orderId, customerId, fileName }: Props) {
           {status.text}
         </Alert>
       ) : null}
-      <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-3 lg:grid-cols-1">
+      <div className="action-row border-t border-line pt-4 xl:flex-col max-sm:*:px-3">
         <Button variant="secondary" asChild>
           <Link href="/ban-hang">Bán đơn mới</Link>
         </Button>

@@ -1,5 +1,5 @@
-// Tên ngắn của các ngân hàng hay dùng theo mã BIN (NAPAS), in dưới mã VietQR. Mã lạ thì in mã.
-const BANKS: Record<string, string> = {
+// Tên ngắn của các ngân hàng hay dùng theo mã BIN (NAPAS): chọn ở Thông tin xưởng, in dưới mã VietQR. Mã lạ thì in mã.
+export const BANKS: Record<string, string> = {
   "970436": "Vietcombank",
   "970415": "VietinBank",
   "970418": "BIDV",
@@ -15,5 +15,8 @@ const BANKS: Record<string, string> = {
   "970443": "SHB",
   "970448": "OCB",
 };
+
+/** Lựa chọn "Ngân hàng khác" của form: người dùng tự gõ mã BIN. */
+export const OTHER_BANK = "khac";
 
 export const bankName = (bin: string): string => BANKS[bin] ?? `Ngân hàng mã ${bin}`;

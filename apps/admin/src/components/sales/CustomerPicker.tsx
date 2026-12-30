@@ -47,7 +47,7 @@ function Selected({ customer, context, onClear, onRepeat }: { customer: SaleCust
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sale-lg font-bold wrap-anywhere">{customer.name}</p>
-          <p className="text-ink-muted">{customer.walkIn ? "Khách vãng lai, trả đủ khi mua" : [kindOf(customer), customer.phone].filter(Boolean).join(" · ")}</p>
+          <p className="text-ink-muted">{customer.walkIn ? "Khách vãng lai, trả đủ khi mua" : [kindOf(customer), customer.phone].filter(Boolean).join(", ")}</p>
         </div>
         <Button variant="secondary" fit onClick={onClear}>
           Đổi khách

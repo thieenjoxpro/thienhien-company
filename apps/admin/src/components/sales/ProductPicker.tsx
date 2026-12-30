@@ -20,7 +20,7 @@ export function ProductPicker({ products, top, lines, onAdd }: Props) {
   const found = findProducts(products, query);
   const tile = (p: SaleProduct) => (
     <li key={p.sku}>
-      <PickButton title={p.name} note={`${p.sku} · tính theo ${p.unit}`} badge={chosenText(p, lines)} onClick={() => onAdd(p)} />
+      <PickButton title={p.name} note={`${p.sku}, ${p.unit}`} badge={chosenText(p, lines)} onClick={() => onAdd(p)} />
     </li>
   );
 

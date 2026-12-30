@@ -15,7 +15,7 @@ export type Plan = { ok: false; message: string } | { ok: true; rows: PlanRow[];
 interface Context {
   products: Product[];
   categories: Category[];
-  /** Mã đã có đơn hoặc phát sinh kho: không đổi đơn vị tính. */
+  /** Mã đã bán hoặc đã nhập kho: không đổi đơn vị tính. */
   used: Set<string>;
 }
 
@@ -101,7 +101,7 @@ export function planImport(table: Table, { products, categories, used }: Context
     const values = merge(base, cells, keys, categories, errors);
     const before = existing && seen.get(existing.sku);
     if (before) errors.sku = `Trùng với dòng ${before}.`;
-    if (existing && used.has(existing.sku) && values.unit !== existing.unit) errors.unit = "Đã có đơn hoặc phát sinh kho nên không đổi được đơn vị tính.";
+    if (existing && used.has(existing.sku) && values.unit !== existing.unit) errors.unit = "Mặt hàng này đã bán hoặc đã nhập kho nên không đổi được đơn vị tính.";
     const result = productFromForm(values, { products: list, categories, originalSku: existing?.sku ?? null, reserved });
     const found = { ...(result.ok ? {} : result.errors), ...errors };
     // Ô danh mục, kích thước gộp đã báo rồi thì không nhắc lại dưới tên khác

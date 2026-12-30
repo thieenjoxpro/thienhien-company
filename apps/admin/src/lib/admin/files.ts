@@ -7,6 +7,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { z } from "zod";
 import { serverMode } from "catalogue/server/mode";
+import { IMAGE_TYPES, imageProblem } from "./upload-file";
 
 const catalogueDir = (path: string) => join(/* turbopackIgnore: true */ process.cwd(), "../catalogue", path);
 const dataDir = () => process.env.ADMIN_DATA_DIR ?? catalogueDir("src/data");
@@ -47,15 +48,10 @@ export async function changeData<T extends z.ZodType>(file: string, schema: T, c
   if (next !== undefined) await writeData(file, next);
 }
 
-const IMAGE_TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
-const MAX_BYTES = 8 * 1024 * 1024;
-
 /** Kiểm file ảnh tải lên; trả lời nhắn lỗi hoặc null. */
 export function checkUpload(file: FormDataEntryValue | null): string | null {
   if (!(file instanceof File) || file.size === 0) return "Chọn một file ảnh.";
-  if (!IMAGE_TYPES[file.type]) return "Ảnh phải là webp, jpg hoặc png.";
-  if (file.size > MAX_BYTES) return "Ảnh nặng quá 8 MB.";
-  return null;
+  return imageProblem(file);
 }
 
 /** Lưu ảnh vào public/<folder>/<tên>-<thời điểm>.<đuôi>; tên mới mỗi lần để cache ảnh của Next không giữ ảnh cũ. */

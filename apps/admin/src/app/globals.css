@@ -151,6 +151,54 @@
   --color-ink-muted: color-mix(in srgb, var(--color-ink) 60%, #5b6070);
 }
 
+/*
+ * Hai ô nhập một hàng ở mọi bề rộng (số đo trong form sản phẩm). Nhãn, ô gõ, lỗi, gợi ý của cả hàng nằm trên các dòng lưới
+ * chung: nhãn một bên xuống hai dòng hay một bên báo lỗi thì hai ô gõ vẫn thẳng hàng.
+ */
+@utility field-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  & > * {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+
+    & > label {
+      align-self: end;
+    }
+
+    &:nth-child(n + 3) {
+      margin-top: 24px;
+    }
+  }
+}
+
+/*
+ * Bảng hàng của phiếu bán xem trên điện thoại hẹp: ô [data-wide] ẩn, chỉ còn cột tên và cột thành tiền, dòng [data-narrow]
+ * (số lượng và đơn giá) hiện dưới tên hàng. Mốc 480px chứ không phải sm: ảnh gửi Zalo chụp ở khung 560px và phải đủ sáu cột
+ * như bản in.
+ */
+@utility receipt-lines {
+  & [data-narrow] {
+    display: none;
+  }
+
+  @media screen and (width < 480px) {
+    & [data-wide] {
+      display: none;
+    }
+
+    & [data-narrow] {
+      display: block;
+    }
+
+    & th {
+      white-space: nowrap;
+    }
+  }
+}
+
 /* Biểu tượng 20px đứng đầu một đoạn chữ: thẳng giữa dòng đầu ở mọi cỡ chữ */
 @utility line-icon {
   margin-top: calc((1lh - 20px) / 2);

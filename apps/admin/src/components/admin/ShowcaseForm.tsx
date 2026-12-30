@@ -16,7 +16,7 @@ export function ShowcaseForm({ set, products }: { set: ShowcaseSet | null; produ
       <input type="hidden" name="originalSlug" value={set?.slug ?? ""} />
       <FormSection title="Tên bộ" note="Hiện ở trang Mẫu trưng bày của trang khách.">
         <Input label="Tên bộ" required maxLength={60} hint="Ví dụ: Mẫu cho cổng hai cánh." {...field("title", set?.title)} />
-        <Textarea label="Lời dẫn" rows={2} hint="Một hai câu dưới tên bộ, để trống cũng được." {...field("note", set?.note)} />
+        <Textarea label="Lời dẫn" rows={3} hint="Một hai câu dưới tên bộ, để trống cũng được." {...field("note", set?.note)} />
       </FormSection>
       <FormSection title="Mẫu trong bộ" note="Từ 5 mẫu trở lên thì mẫu đầu tiên hiện ảnh to gấp đôi.">
         <ShowcasePicker products={products} saved={typed === undefined ? (set?.skus ?? []) : typed.split(",").filter(Boolean)} error={state?.errors.skus} />

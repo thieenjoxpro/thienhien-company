@@ -4,6 +4,7 @@ import { docSoThanhChu, formatNumber, formatPrice } from "@thien-hien/shared";
 import { useRef, type Dispatch } from "react";
 import { flushSync } from "react-dom";
 import { ChoiceButton, choice } from "@/components/ui/Choice";
+import { Money } from "@/components/ui/Money";
 import { appendThousand, cashOptions, moneyText } from "@/lib/sales/money";
 import { PAY_METHOD, type OrderErrors, type PayMethod } from "@/lib/sales/order";
 import { saleNumbers, type SaleAction, type SaleState } from "@/lib/sales/sale-state";
@@ -34,7 +35,7 @@ export function PaymentBox({ state, errors, hasLedger, dispatch }: Props) {
     <>
       <p className="flex justify-between gap-3 tabular-nums">
         <span>Tiền hàng ({state.lines.length} món)</span>
-        <span className="font-semibold">{formatPrice(subtotal)}</span>
+        <Money value={subtotal} className="font-semibold" />
       </p>
       <MoneyInput label="Giảm giá" layout="side" value={state.discount} onChange={(text) => dispatch({ type: "discount", text })} error={errors.discount} />
       <div className="border-y border-line py-2">
@@ -47,9 +48,9 @@ export function PaymentBox({ state, errors, hasLedger, dispatch }: Props) {
         <p className="text-meta text-ink-muted">{docSoThanhChu(total)}</p>
       </div>
       <MoneyInput label="Khách trả" layout="side" value={givenText} onChange={(text) => dispatch({ type: "paid", text })} error={errors.paid} words={mode === "custom"} />
-      <div role="group" aria-label="Cách trả" className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label="Cách trả" className="flex flex-wrap gap-2">
         {(Object.keys(PAY_METHOD) as PayMethod[]).map((method) => (
-          <ChoiceButton key={method} size="sm" active={state.method === method} onClick={() => dispatch({ type: "method", method })}>
+          <ChoiceButton key={method} size="sm" active={state.method === method} onClick={() => dispatch({ type: "method", method })} className="grow">
             {PAY_METHOD[method]}
           </ChoiceButton>
         ))}

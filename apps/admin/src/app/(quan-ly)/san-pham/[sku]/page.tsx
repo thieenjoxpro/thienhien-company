@@ -28,25 +28,36 @@ export default async function EditProduct({ params, searchParams }: Props) {
   const product = products.find((p) => p.sku === decodeURIComponent(sku));
   if (!product) notFound();
   const used = salesEnabled() && (await skuInUse(product.sku));
+  const fresh = (await searchParams)["hang-moi"] !== undefined;
+  const bare = !product.images.length;
+  // Còn thiếu mỗi ảnh là khách thấy, hoặc vừa thêm hàng: khối Ảnh đứng trước. Hàng thêm nhanh lúc bán thì điền quy cách trước.
+  const photosFirst = bare && (fresh || product.showOnWeb);
+  const photos = <ProductImages product={product} />;
   return (
     <>
-      <PageHead title={product.name} back={{ href: "/san-pham", label: "Sản phẩm" }} meta={product.sku} notice={await noticeFrom(searchParams)}>
-        {product.images.length && product.showOnWeb ? (
+      <PageHead
+        title={product.name}
+        back={{ href: "/san-pham", label: "Sản phẩm" }}
+        meta={product.sku}
+        notice={fresh ? (bare && product.showOnWeb ? "Đã lưu. Thêm ảnh ngay bên dưới thì khách mới thấy mẫu này trên trang khách." : "Đã lưu.") : await noticeFrom(searchParams)}
+      >
+        {!bare && product.showOnWeb ? (
           <Button variant="secondary" icon="external-link" asChild>
             <a href={publicUrl(`/san-pham/${product.slug}`)}>Xem trên trang khách</a>
           </Button>
         ) : null}
       </PageHead>
-      {hasMeasure(product.specs) ? null : <Alert tone="warning">Hàng thêm nhanh lúc bán, đang ẩn khỏi trang web. Muốn đưa lên web: điền kích thước hoặc độ dày, thêm ảnh, rồi bật Hiện trên trang web.</Alert>}
+      {hasMeasure(product.specs) ? null : <Alert tone="warning">Hàng thêm nhanh lúc bán, đang ẩn khỏi trang khách. Muốn đưa lên: điền kích thước hoặc độ dày, thêm ảnh, rồi bật Hiện trên trang khách.</Alert>}
+      {photosFirst ? photos : null}
       <ProductForm product={product} categories={categories} materials={knownMaterials(products)} finishes={knownFinishes(products)} />
-      <ProductImages product={product} />
+      {photosFirst ? null : photos}
       {used ? (
-        <DangerZone id="xoa-sp" title="Xoá sản phẩm" note="Mẫu này đã có đơn hoặc phát sinh kho nên không xoá được. Muốn ngừng bán thì tắt Hiện trên trang web." />
+        <DangerZone id="xoa-sp" title="Xoá sản phẩm" note="Mặt hàng này đã bán hoặc đã nhập kho nên không xoá được. Muốn ngừng bán thì tắt Hiện trên trang khách." />
       ) : (
-        <DangerZone id="xoa-sp" title="Xoá sản phẩm" note={`Xoá cả ${product.images.length} file ảnh của sản phẩm. Không hoàn tác được.`}>
+        <DangerZone id="xoa-sp" title="Xoá sản phẩm" note={`Xoá cả thông tin và ${product.images.length} ảnh của sản phẩm. Xoá rồi không lấy lại được.`}>
           <form action={deleteProduct}>
             <input type="hidden" name="sku" value={product.sku} />
-            <ConfirmButton question={`Xoá ${product.sku} ${product.name}? Không hoàn tác được.`}>Xoá sản phẩm</ConfirmButton>
+            <ConfirmButton question={`Xoá ${product.sku} ${product.name}? Xoá rồi không lấy lại được.`}>Xoá sản phẩm</ConfirmButton>
           </form>
         </DangerZone>
       )}

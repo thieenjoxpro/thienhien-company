@@ -28,7 +28,7 @@ export default async function AdminPolicies({ searchParams }: Props) {
           ))}
         </List>
       ) : (
-        <Empty icon="scroll-text">Chưa có chính sách nào; footer chưa hiện cột Chính sách.</Empty>
+        <Empty icon="scroll-text">Chưa có chính sách nào. Thêm bài thì cuối trang khách mới có cột Chính sách.</Empty>
       )}
     </>
   );

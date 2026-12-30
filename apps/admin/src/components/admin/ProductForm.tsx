@@ -62,12 +62,12 @@ export function ProductForm({ product, categories, materials, finishes }: Props)
       </FormSection>
       <QuyCachFields values={values} errors={errors} materials={materials} finishes={finishes} />
       <SpecFields values={values} error={errors.specs} />
-      <FormSection title="Trên trang khách" note="Có ảnh và bật Hiện trên trang web thì khách mới thấy.">
+      <FormSection title="Trên trang khách" note="Có ảnh và bật Hiện trên trang khách thì khách mới thấy.">
         <div className="grid gap-x-6 sm:grid-cols-2">
-          <Checkbox label="Hiện trên trang web" {...box("showOnWeb")} />
-          <Checkbox label="Đưa lên trang chủ (đứng đầu nhóm)" {...box("isFeatured")} />
-          <Checkbox label="Hiện giá (tắt: Liên hệ báo giá)" {...box("showPrice")} />
-          <Checkbox label="Hàng mới" {...box("isNew")} />
+          <Checkbox label="Hiện trên trang khách" {...box("showOnWeb")} />
+          <Checkbox label="Đưa lên trang chủ" hint="Đứng đầu nhóm của nó." {...box("isFeatured")} />
+          <Checkbox label="Hiện giá" hint="Tắt thì ghi Liên hệ báo giá." {...box("showPrice")} />
+          <Checkbox label="Hàng mới" hint="Có nhãn Mới trên ảnh." {...box("isNew")} />
         </div>
         <Textarea label="Mô tả ngắn" hint={written} rows={3} {...field("summary")} />
         <Input label="Đường dẫn" hint="Để trống thì tạo từ tên." {...field("slug")} />

@@ -25,7 +25,7 @@ interface RowProps {
 export function ReceiptLineRow({ index, line, product, withCost, lastCost, errors, onChange, onRemove }: RowProps) {
   const quantity = parseQuantity(line.quantity);
   const stock = product?.stock ?? 0;
-  const now = stock < 0 ? `Đang âm ${formatNumber(-stock)} vì bán vượt tồn` : `Đang có ${formatNumber(stock)}`;
+  const now = stock < 0 ? `Đang âm ${formatNumber(-stock)} vì đã bán nhiều hơn số nhập` : `Đang có ${formatNumber(stock)}`;
   const after = Number.isFinite(quantity) && quantity > 0 ? `, nhập xong còn ${formatNumber(Math.round((stock + quantity) * 1000) / 1000)}` : "";
   return (
     <li className="flex flex-col gap-4 py-6 first:pt-0 last:pb-0">

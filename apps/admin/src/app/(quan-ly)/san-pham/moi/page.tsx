@@ -10,7 +10,7 @@ export default async function NewProduct() {
   const [products, categories] = await Promise.all([loadProducts(), loadCategories()]);
   return (
     <>
-      <PageHead title="Thêm sản phẩm" back={{ href: "/san-pham", label: "Sản phẩm" }} meta="Lưu xong mới thêm được ảnh. Sản phẩm chưa có ảnh thì chưa hiện trên site." />
+      <PageHead title="Thêm sản phẩm" back={{ href: "/san-pham", label: "Sản phẩm" }} meta="Lưu xong thì thêm ảnh. Chưa có ảnh thì khách chưa thấy mẫu này." />
       <ProductForm product={null} categories={categories} materials={knownMaterials(products)} finishes={knownFinishes(products)} />
     </>
   );

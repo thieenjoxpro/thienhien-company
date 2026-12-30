@@ -48,7 +48,7 @@ export function SaleBar({ customerName, state, saving, failure, onSubmit }: Prop
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
         <div>
           <p className="font-semibold tabular-nums lg:hidden" data-testid="tom-tat">
-            {[customerName ?? "Chưa chọn khách", `${state.lines.length} món`, formatPrice(total)].join(" · ")}
+            {[customerName ?? "Chưa chọn khách", `${state.lines.length} món`, formatPrice(total)].join(", ")}
           </p>
           <Balance state={state} />
         </div>

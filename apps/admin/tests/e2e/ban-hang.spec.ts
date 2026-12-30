@@ -55,11 +55,20 @@ test("luồng chính: khách quen, chạm 3 mặt hàng, trả đủ, in phiếu
 
 test("khách sỉ còn nợ: phiếu in nợ cũ, nợ mới, tổng nợ và VietQR đúng số còn thiếu", async ({ page }, info) => {
   await page.goto("/xuong");
-  await page.getByLabel("Mã ngân hàng (BIN)").fill("970436");
+  // Ngân hàng không có trong danh sách thì gõ mã; quên gõ thì báo ngay ở ô đó
+  const bank = page.getByLabel("Ngân hàng", { exact: true });
+  await bank.selectOption("Ngân hàng khác");
+  await page.getByLabel("Mã ngân hàng").fill("");
+  await page.getByRole("button", { name: "Lưu thông tin xưởng" }).click();
+  await expect(page.getByText(/^Mã ngân hàng gồm đúng 6 chữ số/)).toBeVisible();
+  await expect(bank).toHaveValue("khac");
+  await bank.selectOption("Vietcombank");
+  await expect(page.getByLabel("Mã ngân hàng")).toHaveCount(0);
   await page.getByLabel("Số tài khoản nhận tiền").fill("0123456789");
   await page.getByLabel("Tên chủ tài khoản").fill("NGUYEN VAN A");
   await page.getByRole("button", { name: "Lưu thông tin xưởng" }).click();
   await expect(page.getByText("Đã lưu.")).toBeVisible();
+  await expect(bank).toHaveValue("970436");
 
   const name = `Anh Hùng ${info.project.name}`;
   await page.goto("/ban-hang");

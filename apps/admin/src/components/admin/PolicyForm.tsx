@@ -12,7 +12,7 @@ export function PolicyForm({ policy }: { policy: Policy | null }) {
   return (
     <form key={state?.nonce} action={action} noValidate className="flex flex-col gap-8">
       <input type="hidden" name="originalSlug" value={policy?.slug ?? ""} />
-      <FormSection title="Bài chính sách" note="Hiện ở footer và trang riêng của trang khách.">
+      <FormSection title="Bài chính sách" note="Có trang riêng, và có link ở cuối trang khách.">
         <Input label="Tiêu đề" required {...field("title", policy?.title)} />
         <Input label="Đường dẫn" hint="Để trống thì tạo từ tiêu đề." {...field("slug", policy?.slug)} />
         <Textarea

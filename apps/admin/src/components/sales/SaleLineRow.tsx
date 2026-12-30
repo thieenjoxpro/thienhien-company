@@ -63,7 +63,7 @@ export function SaleLineRow({ index, line, product, lastPrice, current, errors, 
           <span>{name}</span>
         </p>
         <p className="flex flex-wrap gap-x-3 text-meta text-ink-muted">
-          <span>{product ? `${line.sku} · ${unit}` : line.sku}</span>
+          <span>{product ? `${line.sku}, ${unit}` : line.sku}</span>
           {note ? <span>{note}</span> : null}
           {product && stock === null ? <span>Chưa nhập kho</span> : null}
           {over ? (

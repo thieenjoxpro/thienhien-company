@@ -3,6 +3,7 @@ import { PolicySchema, type Policy } from "catalogue/policy-schema";
 import { CategorySchema, type Category, type Product } from "catalogue/schema";
 import { SiteDataSchema, type SiteData } from "catalogue/site-schema";
 import type { z } from "zod";
+import { OTHER_BANK } from "@/lib/sales/banks";
 import { orNull, parseNumber, slugify, today, zodErrors, type FieldErrors, type Result, type Values } from "./form";
 
 const CATEGORY_MESSAGES = {
@@ -97,6 +98,8 @@ export function siteFromForm(values: Values, current: SiteData): Result<SiteData
   const parsed = SiteDataSchema.safeParse({
     ...current,
     ...Object.fromEntries(SITE_TEXT_FIELDS.map((field) => [field, orNull(values[field])])),
+    // Chọn "Ngân hàng khác" mà quên gõ mã: chuỗi rỗng không qua được luật 6 chữ số, nên báo lỗi thay vì lưu thiếu
+    bankBin: orNull(values.bankBin) ?? (values.bank === OTHER_BANK ? "" : null),
     // Dán cả thẻ <iframe> Google đưa cũng được: chỉ lấy src
     mapEmbedUrl: orNull(values.mapEmbedUrl?.match(/src="([^"]+)"/)?.[1]?.replaceAll("&amp;", "&") ?? values.mapEmbedUrl),
     workshopText: orNull(values.workshopText),
@@ -112,6 +115,6 @@ export function siteFromForm(values: Values, current: SiteData): Result<SiteData
       zalo: values[`contactZalo${i}`] === "on",
     })),
   });
-  if (!parsed.success) return { ok: false, errors: { ...contactErrors(parsed.error, rows), ...zodErrors(parsed.error, { mapUrl: "Link bản đồ phải bắt đầu bằng https://.", mapEmbedUrl: "Dán link nhúng của Google Maps (bắt đầu bằng https://www.google.com/maps/embed).", bankBin: "Mã ngân hàng gồm đúng 6 chữ số.", bankAccount: "Số tài khoản viết liền, tối đa 19 chữ và số." }) } };
+  if (!parsed.success) return { ok: false, errors: { ...contactErrors(parsed.error, rows), ...zodErrors(parsed.error, { mapUrl: "Link bản đồ phải bắt đầu bằng https://.", mapEmbedUrl: "Dán link nhúng của Google Maps (bắt đầu bằng https://www.google.com/maps/embed).", bankBin: "Mã ngân hàng gồm đúng 6 chữ số, ví dụ 970436.", bankAccount: "Số tài khoản viết liền, tối đa 19 chữ và số." }) } };
   return { ok: true, data: parsed.data };
 }

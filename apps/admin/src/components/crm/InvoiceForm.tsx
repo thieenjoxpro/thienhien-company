@@ -5,7 +5,9 @@ import { saveInvoiceAction } from "@/actions/invoices";
 import { MoneyInput } from "@/components/sales/MoneyInput";
 import { Button } from "@/components/ui/Button";
 import { GroupError, Input } from "@/components/ui/Field";
+import { FileInput } from "@/components/ui/FileInput";
 import { useFormAction } from "@/components/ui/use-form-action";
+import { pdfProblem } from "@/lib/admin/upload-file";
 import { moneyText } from "@/lib/sales/money";
 
 /** Ghi số, ngày, số tiền và đính kèm PDF của hoá đơn điện tử đã phát hành. */
@@ -19,7 +21,7 @@ export function InvoiceForm({ orderId, total, today }: { orderId: number; total:
         <Input label="Số hoá đơn" name="number" autoComplete="off" defaultValue={state?.values.number ?? ""} error={state?.errors.number} hint="Ghi cả ký hiệu nếu cần, ví dụ 1C26TTH 00000123." />
         <Input label="Ngày trên hoá đơn" name="issuedOn" type="date" defaultValue={state?.values.issuedOn ?? today} error={state?.errors.issuedOn} />
         <MoneyInput label="Số tiền trên hoá đơn" name="amount" value={amount} onChange={setAmount} error={state?.errors.amount} words={false} hint="Gồm cả thuế, nếu khác tiền đơn thì sửa lại." />
-        <Input label="File PDF hoá đơn" name="file" type="file" accept="application/pdf" error={state?.errors.file} hint="Có thể bỏ trống. Tối đa 8 MB." />
+        <FileInput label="File PDF hoá đơn" name="file" accept="application/pdf" check={pdfProblem} error={state?.errors.file} hint="Có thể bỏ trống. Tối đa 8 MB." />
       </div>
       <GroupError message={state?.errors.form} />
       <div className="action-row">

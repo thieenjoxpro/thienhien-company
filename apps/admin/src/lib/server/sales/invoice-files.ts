@@ -3,14 +3,15 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { uploadDir } from "@/lib/admin/files";
+import { pdfProblem } from "@/lib/admin/upload-file";
 
-const MAX_BYTES = 8 * 1024 * 1024;
 const folder = () => join(/* turbopackIgnore: true */ uploadDir(), "invoices");
 
 /** Đọc và kiểm file tải lên: phải thật sự là PDF (xem 4 byte đầu, không tin đuôi file). */
 export async function readInvoicePdf(file: FormDataEntryValue | null): Promise<{ body: Buffer | null; error?: string }> {
   if (!(file instanceof File) || file.size === 0) return { body: null };
-  if (file.size > MAX_BYTES) return { body: null, error: "File nặng quá 8 MB." };
+  const problem = pdfProblem(file);
+  if (problem) return { body: null, error: problem };
   const body = Buffer.from(await file.arrayBuffer());
   return body.subarray(0, 4).toString("latin1") === "%PDF" ? { body } : { body: null, error: "File phải là PDF." };
 }

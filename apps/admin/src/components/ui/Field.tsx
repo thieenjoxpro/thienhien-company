@@ -99,11 +99,14 @@ export function Select({ label, hint, error, required, className, children, ...r
 }
 
 /** Ô đánh dấu gốc của trình duyệt, cả hàng là vùng bấm. */
-export function Checkbox({ label, className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) {
+export function Checkbox({ label, hint, className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; hint?: string }) {
   return (
-    <label className={cn("flex min-h-control cursor-pointer items-center gap-3 text-sale", className)}>
+    <label className={cn("flex min-h-control cursor-pointer items-center gap-3 text-sale", hint && "py-1", className)}>
       <input type="checkbox" className="size-6 shrink-0 accent-brand-navy" {...rest} />
-      <span>{label}</span>
+      <span>
+        {label}
+        {hint ? <span className="block text-meta text-ink-muted">{hint}</span> : null}
+      </span>
     </label>
   );
 }

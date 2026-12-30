@@ -63,7 +63,7 @@ export function ProductSearch({ products, priceOf, onAdd, onNew }: Props) {
                     <span className="min-w-0">
                       <span className="block font-semibold wrap-anywhere">{p.name}</span>
                       <span className="block text-meta text-ink-muted">
-                        {p.sku} · {p.stock === null ? "chưa nhập kho" : `kho còn ${formatNumber(p.stock)} ${p.unit}`}
+                        {p.sku}, {p.stock === null ? "chưa nhập kho" : `kho còn ${formatNumber(p.stock)} ${p.unit}`}
                       </span>
                     </span>
                     <span className="shrink-0 font-semibold tabular-nums">{priceOf(p) > 0 ? formatPrice(priceOf(p)) : "Chưa có giá"}</span>

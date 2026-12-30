@@ -21,7 +21,7 @@ export default async function EditPolicy({ params, searchParams }: Props) {
     <>
       <PageHead title={policy.title} back={{ href: "/chinh-sach", label: "Chính sách" }} meta={`Sửa ngày ${dateVN(policy.updatedAt)}`} notice={await noticeFrom(searchParams)} />
       <PolicyForm policy={policy} />
-      <DangerZone id="xoa-cs" title="Xoá chính sách" note="Trang này biến mất khỏi trang khách và footer. Không hoàn tác được.">
+      <DangerZone id="xoa-cs" title="Xoá chính sách" note="Khách không xem được bài này nữa, link ở cuối trang khách cũng mất. Xoá rồi không lấy lại được.">
         <form action={deletePolicy}>
           <input type="hidden" name="slug" value={policy.slug} />
           <ConfirmButton question={`Xoá chính sách ${policy.title}?`}>Xoá chính sách</ConfirmButton>

@@ -95,7 +95,7 @@ export function planCustomers(table: Table, known: KnownCustomer[], today: strin
     writes.push({ id: null, data });
     const shared = phone ? known.find((c) => phoneKey(c.phone) === phone) : undefined;
     const notes = [
-      [`Khách ${kindName(data.kind).toLowerCase()}`, data.area, data.address].filter(Boolean).join(" · "),
+      [`Khách ${kindName(data.kind).toLowerCase()}`, data.area, data.address].filter(Boolean).join(", "),
       data.openingDebt && data.openingOn ? `Nợ cũ ${formatPrice(data.openingDebt)}, tính tới ${dateVN(data.openingOn)}` : "",
       same.length ? "Trùng tên với khách đang có, khác số điện thoại" : "",
       shared ? `Trùng số điện thoại với khách ${shared.name} đang có` : "",
