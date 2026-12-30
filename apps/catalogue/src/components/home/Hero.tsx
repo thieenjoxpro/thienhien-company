@@ -10,7 +10,7 @@ import styles from "./GateScene.module.css";
 
 /**
  * Hero: một khối tối hoa văn. Bên trái nhãn nơi sản xuất (chưa có quận thì bỏ), h1, số mẫu đếm từ dữ liệu,
- * hai nút Hỏi giá qua Zalo và Gọi xưởng, link catalogue; bên phải (điện thoại: bên dưới) là cánh cửa sắt 3D ráp từ bốn nhóm hàng.
+ * hai nút Hỏi giá qua Zalo và Gọi xưởng, link sang danh sách; bên phải (điện thoại: bên dưới) là cánh cửa sắt 3D ráp từ bốn nhóm hàng.
  * Chữ và nút đứng yên, chỉ cánh cửa chuyển động. Điện thoại có thêm dải địa chỉ, giờ mở cửa (máy tính
  * đã có ở thanh trên cùng). Khoảng cách trên điện thoại và ở 1024px được bó lại để hai nút nằm trong màn hình đầu.
  */
@@ -56,7 +56,7 @@ export function Hero({ productCount, groups }: { productCount: number; groups: G
           </div>
           {productCount > 0 ? (
             <Link href="/san-pham" className="flex min-h-11 items-center self-start text-base font-semibold text-on-ink underline">
-              Xem catalogue {productCount} mẫu ›
+              Xem tất cả {productCount} mẫu ›
             </Link>
           ) : null}
         </div>

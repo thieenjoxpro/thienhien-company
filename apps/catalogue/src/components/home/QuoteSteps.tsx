@@ -4,7 +4,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 
 const STEPS = [
   { title: "Chọn mẫu theo mã", text: "Mỗi mẫu có mã TH, kích thước và độ dày." },
-  { title: "Ghi số lượng từng mã", text: "Bấm Thêm vào hỏi giá, rồi ghi số lượng trong danh sách hỏi giá." },
+  { title: "Ghi số lượng từng mẫu", text: "Bấm Thêm vào hỏi giá, rồi ghi số lượng trong danh sách hỏi giá." },
   { title: "Gửi Zalo hoặc gọi xưởng", text: "Bấm gửi qua Zalo: danh sách tự copy, Zalo mở ra, chỉ cần dán và gửi." },
 ];
 
