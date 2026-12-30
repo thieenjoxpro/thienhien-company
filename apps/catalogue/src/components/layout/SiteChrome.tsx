@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { QuoteDialogHost } from "@/components/quote/QuoteDialogHost";
@@ -7,6 +8,10 @@ import { site } from "@/lib/site.config";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { PhoneBar } from "./PhoneBar";
+
+// Đưa mã ảnh của Next vào JS dùng chung của khung. Không có dòng này thì mỗi trang mang một bản riêng khoảng 5 KB, trang
+// chủ mang hai bản (của nó và của /san-pham tải sẵn), vượt trần JS của lighthouserc.json.
+void Image;
 
 /** Khung của mọi trang công khai: link bỏ qua, header, nội dung, footer, thanh điện thoại, JSON-LD xưởng. */
 export function SiteChrome({ children }: { children: ReactNode }) {

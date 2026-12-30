@@ -1,5 +1,6 @@
 // Dữ liệu có cấu trúc và URL tuyệt đối (mục 6). Thiếu dữ kiện thì không sinh khối tương ứng.
 import type { Crumb } from "@/components/catalogue/Breadcrumb";
+import { shownPrice } from "@/lib/price";
 import type { Product } from "@/lib/schema";
 import { site } from "@/lib/site.config";
 
@@ -26,12 +27,10 @@ export function breadcrumbLd(crumbs: Crumb[]): Record<string, unknown> {
   };
 }
 
-/** Product: chỉ thêm offers khi có giá và site đang hiện giá. */
+/** Product: chỉ thêm offers khi khách cũng thấy giá đó trên trang. */
 export function productLd(product: Product): Record<string, unknown> {
-  const offers =
-    site.showPrice && product.priceFrom !== null
-      ? { offers: { "@type": "Offer", price: product.priceFrom, priceCurrency: "VND", url: absolute(`/san-pham/${product.slug}`) } }
-      : {};
+  const price = shownPrice(product);
+  const offers = price === null ? {} : { offers: { "@type": "Offer", price, priceCurrency: "VND", url: absolute(`/san-pham/${product.slug}`) } };
   return {
     "@type": "Product",
     name: product.name,

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductCard } from "../../src/components/catalogue/ProductCard";
+import { withShownPrice } from "../../src/lib/price";
 import { ProductSchema } from "../../src/lib/schema";
 import fixtureProducts from "../fixtures/products.json";
 
@@ -30,7 +31,7 @@ vi.mock("@/lib/site.config", async (importOriginal) => {
 });
 
 const bl03 = ProductSchema.parse(fixtureProducts.find((p) => p.sku === "TH-BL03"));
-const render = (change: Partial<typeof bl03> = {}) => renderToStaticMarkup(<ProductCard product={{ ...bl03, ...change }} />);
+const render = (change: Partial<typeof bl03> = {}) => renderToStaticMarkup(<ProductCard product={withShownPrice({ ...bl03, ...change })} sizes="50vw" />);
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 describe("ProductCard", () => {

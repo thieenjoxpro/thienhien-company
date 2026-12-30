@@ -9,7 +9,7 @@ import { PhotoViewer } from "./PhotoViewer";
 import { photoTransition } from "./ProductCard";
 
 /**
- * Ảnh chính 1:1 trong khung viền, bấm vào thì phóng kín màn hình (PhotoViewer), và hàng ảnh nhỏ 96px bấm để đổi.
+ * Ảnh chính 1:1 trong khung viền, bấm vào thì phóng kín màn hình (PhotoViewer), và hàng ảnh nhỏ bấm để đổi (64px, từ 768px là 96px).
  * Ảnh chính mang tên view transition theo mã: bấm thẻ ở lưới thì ảnh thẻ biến thành ảnh này.
  */
 export function ProductGallery({ sku, images }: { sku: string; images: { src: string; alt: string }[] }) {
@@ -26,7 +26,7 @@ export function ProductGallery({ sku, images }: { sku: string; images: { src: st
             src={current.src}
             alt={current.alt}
             ratio="1/1"
-            sizes="(min-width: 1024px) 600px, 100vw"
+            sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw"
             priority
             className="rounded-card border border-line"
           />
@@ -49,7 +49,7 @@ export function ProductGallery({ sku, images }: { sku: string; images: { src: st
                 aria-label={`Xem ảnh ${index + 1}`}
                 aria-pressed={index === active}
                 onClick={() => setActive(index)}
-                className={cn("relative block size-24 overflow-hidden rounded-btn border-2 bg-photo", index === active ? "border-ink" : "border-line")}
+                className={cn("relative block size-16 overflow-hidden rounded-btn border-2 bg-photo md:size-24", index === active ? "border-ink" : "border-line")}
               >
                 <Image src={image.src} alt="" fill sizes="96px" className="object-contain" />
               </button>

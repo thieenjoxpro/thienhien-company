@@ -6,13 +6,16 @@ import { QuoteSteps } from "@/components/home/QuoteSteps";
 import { VisitWorkshop } from "@/components/home/VisitWorkshop";
 import { PageSlide } from "@/components/layout/PageSlide";
 import { getCategoryTree, getProducts, getProductsByCategory } from "@/lib/catalog";
+import { shareMeta } from "@/lib/share";
 import { site } from "@/lib/site.config";
 
 // Hàm chứ không phải hằng: ở chế độ máy chủ quận sửa được ở trang quản lý, hằng sẽ giữ giá trị lúc nạp module
-export const generateMetadata = (): Metadata => ({
-  title: { absolute: `Pano, bản lề, tôn, mâm cầu thang giá sỉ${site.district ? ` ở ${site.district}` : ""} | ${site.name}` },
-  alternates: { canonical: "/" },
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const { length } = await getProducts();
+  const title = `Pano, bản lề, tôn, mâm cầu thang giá sỉ${site.district ? ` ở ${site.district}` : ""}`;
+  const description = `${length ? `${length} mẫu có sẵn mã, kích thước và độ dày. ` : ""}Chọn mẫu, gửi danh sách qua Zalo hoặc gọi thẳng xưởng ${site.name} để lấy giá sỉ.`;
+  return { ...shareMeta({ title, description, path: "/" }), title: { absolute: `${title} | ${site.name}` } };
+}
 
 // Trang chủ design V2: hero, nhóm hàng, mẫu theo tab nhóm, 3 bước hỏi giá, ghé xưởng.
 export default async function HomePage() {

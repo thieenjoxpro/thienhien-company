@@ -16,6 +16,8 @@ interface QuoteState {
   setQty: (sku: string, qty: number) => void;
   remove: (sku: string) => void;
   clear: () => void;
+  /** Bỏ mẫu không còn trên trang (chủ xưởng đã ẩn hoặc xoá). Danh mục rỗng là dữ liệu hỏng, không phải hết hàng: giữ nguyên. */
+  keepOnly: (skus: readonly string[]) => void;
   setHydrated: () => void;
 }
 
@@ -68,6 +70,11 @@ export function createQuoteStore(storage: StateStorage) {
           set(({ items }) => ({ items: items.map((item) => (item.sku === sku ? { sku, qty: clampQty(qty) } : item)) })),
         remove: (sku) => set(({ items }) => ({ items: items.filter((item) => item.sku !== sku) })),
         clear: () => set({ items: [] }),
+        keepOnly: (skus) =>
+          set((state) => {
+            const items = state.items.filter((item) => skus.includes(item.sku));
+            return skus.length && items.length < state.items.length ? { items } : state;
+          }),
         setHydrated: () => set({ hasHydrated: true }),
       }),
       {

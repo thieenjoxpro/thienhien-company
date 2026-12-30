@@ -43,6 +43,26 @@ test("mỗi route có đúng một h1, title và canonical không trùng nhau, J
   expect([...canonicals.values()].toSorted()).toEqual(ROUTES.filter((r) => !["/hoi-gia", "/san-pham/ton-chan-mang-xoi-khong-co"].includes(r)).toSorted());
 });
 
+test("dán link vào Zalo: trang nào cũng đủ thẻ og, mô tả riêng; ảnh chung mở được, trang sản phẩm dùng ảnh gốc", async ({ page, isMobile }) => {
+  test.skip(isMobile, "metadata giống nhau ở mọi khổ");
+  test.setTimeout(90_000);
+  const descriptions = new Map<string, string>();
+  for (const route of [...ROUTES.filter((r) => r !== "/san-pham/ton-chan-mang-xoi-khong-co"), "/trung-bay", "/bang-mau"]) {
+    await page.goto(route);
+    const og = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("meta[property^='og:']")].map((meta) => [meta.getAttribute("property"), meta.getAttribute("content") ?? ""])));
+    expect(og, route).toMatchObject({ "og:type": "website", "og:locale": "vi_VN", "og:site_name": "Thiện Hiền", "og:url": `${ORIGIN}${route === "/" ? "" : route}` });
+    expect(await page.title(), route).toContain(og["og:title"] || "thiếu og:title");
+    expect(og["og:image"], route).toBe(route.startsWith("/san-pham/") ? `${ORIGIN}/products/TH-BL03-1.webp` : `${ORIGIN}/brand/chia-se.png`);
+    const description = og["og:description"] ?? "";
+    expect(description.length, `${route}: "${description}"`).toBeGreaterThan(20);
+    expect(descriptions.get(description), `mô tả của ${route} trùng với ${descriptions.get(description)}`).toBeUndefined();
+    descriptions.set(description, route);
+  }
+  const image = await page.request.get("/brand/chia-se.png");
+  expect(image.headers()["content-type"]).toBe("image/png");
+  expect((await image.body()).length).toBeLessThan(200 * 1024);
+});
+
 test("JSON-LD: LocalBusiness ở layout, BreadcrumbList và Product (có offers khi có giá) ở trang chi tiết", async ({ page }) => {
   await page.goto("/san-pham/ban-le-coi-16-ly");
   const blocks = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((json) => JSON.parse(json));
@@ -55,6 +75,16 @@ test("JSON-LD: LocalBusiness ở layout, BreadcrumbList và Product (có offers 
   await page.goto("/san-pham/ban-le-la-5-phan"); // chưa có giá
   const noPrice = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((json) => JSON.parse(json));
   expect(noPrice.find((b) => b["@type"] === "Product")).not.toHaveProperty("offers");
+});
+
+test("mẫu tắt Hiện giá: giá không nằm trong mã trang nào, kể cả JSON-LD và dữ liệu gửi cho trình duyệt", async ({ request, page }) => {
+  // TH-PN05 trong fixture có giá 140.000 và tắt Hiện giá
+  for (const path of ["/", "/san-pham", "/danh-muc/pano", "/san-pham/pano-dap-song-nuoc", "/san-pham/pano-dap-o-vuong", "/bang-mau", "/lien-he", "/api/hoi-gia"]) {
+    const body = await (await request.get(path)).text();
+    expect(body, path).not.toMatch(/140[.,]?000/);
+  }
+  await page.goto("/san-pham/pano-dap-song-nuoc");
+  await expect(page.locator("main").getByText("Liên hệ báo giá").first()).toBeVisible();
 });
 
 test("sitemap có trang sản phẩm, danh mục, chính sách, không có /hoi-gia; robots trỏ tới sitemap", async ({ request }) => {

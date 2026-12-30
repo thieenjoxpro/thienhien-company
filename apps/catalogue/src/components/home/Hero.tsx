@@ -9,10 +9,10 @@ import { GateScene, type GateGroup } from "./GateScene";
 import styles from "./GateScene.module.css";
 
 /**
- * Hero: một khối tối hoa văn. Bên trái nhãn xưởng, h1, số mẫu đếm từ dữ liệu, hai nút Hỏi giá qua Zalo và
- * Gọi xưởng, link catalogue; bên phải (điện thoại: bên dưới) là cánh cửa sắt 3D ráp từ bốn nhóm hàng.
+ * Hero: một khối tối hoa văn. Bên trái nhãn nơi sản xuất (chưa có quận thì bỏ), h1, số mẫu đếm từ dữ liệu,
+ * hai nút Hỏi giá qua Zalo và Gọi xưởng, link sang danh sách; bên phải (điện thoại: bên dưới) là cánh cửa sắt 3D ráp từ bốn nhóm hàng.
  * Chữ và nút đứng yên, chỉ cánh cửa chuyển động. Điện thoại có thêm dải địa chỉ, giờ mở cửa (máy tính
- * đã có ở thanh trên cùng).
+ * đã có ở thanh trên cùng). Khoảng cách trên điện thoại, ở 1024px và ở cửa sổ thấp được bó lại để hai nút nằm trong màn hình đầu.
  */
 export function Hero({ productCount, groups }: { productCount: number; groups: GateGroup[] }) {
   const zalo = zaloLink(site.zaloWholesale);
@@ -24,16 +24,15 @@ export function Hero({ productCount, groups }: { productCount: number; groups: G
   return (
     <Container as="section" aria-labelledby="hero-tieu-de" className={cn(styles.track, "mt-4 lg:mt-6")}>
       <div className={cn(styles.pin, "bg-pattern flex flex-col overflow-clip rounded-card lg:flex-row")}>
-        <div className="flex flex-col justify-center gap-5 p-6 lg:basis-1/2 lg:p-12">
-          <p className="self-start rounded-tag bg-accent px-3 py-1 text-label font-bold text-on-accent">
-            Xưởng sản xuất {site.name}
-            {site.district ? ` · ${site.district}` : ""}
-          </p>
+        <div className={cn(styles.copy, "flex flex-col gap-4 px-4 py-5 sm:p-6 lg:basis-1/2 lg:gap-5 lg:pt-14 lg:pr-0 lg:pl-8 xl:p-12")}>
+          {site.district ? (
+            <p className="self-start rounded-tag bg-accent px-3 py-1 text-label font-bold text-on-accent">Xưởng sản xuất tại {site.district}</p>
+          ) : null}
           <h1 id="hero-tieu-de" className="font-display text-hero text-balance text-on-ink">
-            Pano, bản lề, tôn, mâm cầu thang <span className="text-accent">giá sỉ</span> cho đại lý và thợ
+            Pano, bản lề, tôn, <span className="whitespace-nowrap">mâm cầu thang</span> <span className="whitespace-nowrap">giá sỉ</span> cho đại lý và thợ
           </h1>
           {productCount > 0 ? (
-            <p className="max-w-lg text-lead text-on-ink-muted">
+            <p className="max-w-lg text-base text-pretty text-on-ink-muted sm:text-lead">
               {productCount} mẫu có sẵn mã, kích thước và độ dày. Chọn mẫu, gửi danh sách qua Zalo hoặc gọi thẳng xưởng để lấy giá sỉ.
             </p>
           ) : null}
@@ -57,7 +56,7 @@ export function Hero({ productCount, groups }: { productCount: number; groups: G
           </div>
           {productCount > 0 ? (
             <Link href="/san-pham" className="flex min-h-11 items-center self-start text-base font-semibold text-on-ink underline">
-              Xem catalogue {productCount} mẫu ›
+              Xem tất cả {productCount} mẫu ›
             </Link>
           ) : null}
         </div>

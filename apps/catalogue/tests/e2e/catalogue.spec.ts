@@ -97,8 +97,29 @@ test("dưới 1024px, nút Lọc mẫu mở bảng lọc toàn màn hình", asyn
   await expect(cards(page)).toHaveCount(2);
 });
 
+test("điện thoại: thanh lọc một hàng, trang nhóm có danh mục con vẫn thấy hàng ở màn hình đầu, hộp trợ giúp nằm cuối lưới", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "từ 1024px lọc và hộp trợ giúp nằm ở cột trái");
+  await page.goto("/danh-muc/ban-le");
+  await expect(cards(page).first()).toBeVisible();
+  // Thanh Zalo, Gọi xưởng che 73px dưới cùng: ảnh mẫu đầu tiên ló ra trên đó ít nhất 100px
+  expect((await cards(page).first().boundingBox())?.y ?? 9999).toBeLessThan(844 - 173);
+  const help = page.getByRole("link", { name: "Gửi ảnh qua Zalo" }).filter({ visible: true });
+  await expect(help).toHaveCount(1);
+  expect((await help.boundingBox())?.y ?? 0).toBeGreaterThan((await cards(page).last().boundingBox())?.y ?? 9999);
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  const [count, open, sort] = await Promise.all([
+    page.getByText("8 mẫu", { exact: true }).boundingBox(),
+    page.getByRole("button", { name: "Lọc mẫu" }).boundingBox(),
+    page.getByRole("combobox", { name: "Sắp xếp" }).boundingBox(),
+  ]);
+  const middle = (box: typeof count) => (box ? box.y + box.height / 2 : -1);
+  expect(Math.abs(middle(count) - middle(open))).toBeLessThan(4);
+  expect(Math.abs(middle(open) - middle(sort))).toBeLessThan(4);
+});
+
 test.describe("trang chi tiết", () => {
-  test("ở 1440×900, mọi trang chi tiết có giá, chip thông số và nút thêm vào hỏi giá trong màn hình đầu", async ({ page, isMobile }) => {
+  test("ở 1440×900, mọi trang chi tiết có giá, bảng số đo và nút thêm vào hỏi giá trong màn hình đầu", async ({ page, isMobile }) => {
     test.skip(isMobile, "đo ở khổ desktop");
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -106,12 +127,77 @@ test.describe("trang chi tiết", () => {
       await page.goto(`/san-pham/${slug}`);
       const add = page.locator("main").getByRole("button", { name: "Thêm vào hỏi giá", exact: true });
       expect((await add.boundingBox())?.y ?? 9999, slug).toBeLessThan(900);
-      await expect(page.getByRole("list", { name: "Thông số chính" }).locator("li").first(), slug).toBeVisible();
+      await expect(page.locator("main dl dt"), slug).toHaveText(["Kích thước", "Độ dày", "Vật liệu", "Bề mặt"]);
+      await expect(page.locator("main dl"), slug).toBeInViewport({ ratio: 1 });
       await expect(page.locator("main table tr").first(), slug).toBeAttached();
     }
   });
 
-  test("đổi ảnh bằng hàng ảnh nhỏ; cùng nhóm có tối đa 6 thẻ; mẫu vừa xem ghi lại mẫu trước", async ({ page }) => {
+  test("điện thoại: tên, số đo, giá đứng trước ảnh trong DOM và nằm trong màn hình đầu; số gọi xưởng bấm được", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "từ 768px ảnh sang cột trái");
+    await page.goto("/san-pham/pano-dap-o-vuong");
+    const main = page.locator("main");
+    const top = async (locator: import("@playwright/test").Locator) => (await locator.boundingBox())?.y ?? 9999;
+    const [name, price, photo] = [await top(page.getByRole("heading", { level: 1 })), await top(main.getByText("85.000đ").first()), await top(main.locator("img").first())];
+    expect(name).toBeLessThan(price);
+    expect(price).toBeLessThan(photo);
+    expect(photo).toBeLessThan(450);
+    await expect(main.getByText("400 × 600 × 0,8 mm").first()).toBeInViewport();
+    expect(await page.getByRole("heading", { level: 1 }).evaluate((h1) => Boolean(h1.compareDocumentPosition(document.querySelector("main img") ?? h1) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    await expect(main.getByRole("link", { name: /^Gọi xưởng/ })).toHaveAttribute("href", "tel:0900000000");
+  });
+
+  test("bảng số đo: mỗi giá trị nằm trên một dòng, không chạm vạch ngăn, kể cả tên vật liệu và bề mặt dài", async ({ page, isMobile }) => {
+    test.skip(isMobile, "tự đổi khổ màn hình");
+    test.setTimeout(60_000);
+    for (const slug of ["ton-song-ngoi-ma-mau", "pano-dap-la-cay", "ton-phang-1-ly"]) {
+      await page.goto(`/san-pham/${slug}`);
+      for (const width of [360, 768, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        const cells = await page.locator("main dl dd").evaluateAll((list) =>
+          list.map((dd) => {
+            const range = document.createRange();
+            range.selectNodeContents(dd);
+            const room = (dd.parentElement?.getBoundingClientRect().right ?? 0) - range.getBoundingClientRect().right;
+            return { lines: Math.round(dd.getBoundingClientRect().height / parseFloat(getComputedStyle(dd).lineHeight)), room };
+          }),
+        );
+        expect(cells.map((cell) => cell.lines), `${slug} khổ ${width}`).toEqual([1, 1, 1, 1]);
+        expect(Math.min(...cells.map((cell) => cell.room)), `${slug} khổ ${width}`).toBeGreaterThan(6);
+      }
+    }
+  });
+
+  test("nút nổi không che khối mua ở bất kỳ vị trí cuộn nào, nút Gọi luôn còn", async ({ page, isMobile }) => {
+    test.skip(isMobile, "nút nổi có từ 640px");
+    test.setTimeout(90_000);
+    for (const width of [640, 768, 1024, 1280, 1366, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/san-pham/pano-dap-o-vuong");
+      const call = page.getByRole("link", { name: "Gọi xưởng", exact: true }).last();
+      await expect(call).toBeInViewport();
+      const covered = await page.evaluate(async () => {
+        const hits = new Set<string>();
+        const targets = [...document.querySelectorAll("main [data-buy] button, main [data-buy] a")];
+        for (let y = 0; y < document.body.scrollHeight; y += 24) {
+          window.scrollTo(0, y);
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          for (const float of document.querySelectorAll(".dock > a")) {
+            const a = float.getBoundingClientRect();
+            for (const target of targets) {
+              const b = target.getBoundingClientRect();
+              if (a.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) hits.add(target.textContent ?? "");
+            }
+          }
+        }
+        return [...hits];
+      });
+      expect(covered, `khổ ${width}`).toEqual([]);
+      await expect(call).toBeInViewport();
+    }
+  });
+
+  test("đổi ảnh bằng hàng ảnh nhỏ; cùng nhóm có tối đa 4 thẻ; mẫu vừa xem ghi lại mẫu trước", async ({ page }) => {
     await page.goto("/san-pham/ban-le-coi-16-ly");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bản lề cối 16 ly");
     const main = page.locator("main img").first();
@@ -121,7 +207,7 @@ test.describe("trang chi tiết", () => {
     expect(await page.locator("main img").first().getAttribute("src")).not.toBe(before);
 
     const related = page.getByRole("region", { name: "Cùng nhóm bản lề" });
-    await expect(related.locator("article")).toHaveCount(6);
+    await expect(related.locator("article")).toHaveCount(4);
     await expect(page.getByRole("region", { name: "Mẫu vừa xem" })).toHaveCount(0);
 
     await page.goto("/san-pham/pano-dap-o-vuong");

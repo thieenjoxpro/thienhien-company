@@ -19,17 +19,17 @@ describe("buildQuoteMessage", () => {
     { sku: "TH-PN01", name: "Pano dập ô vuông", spec: "400 × 600 × 0,8 mm", qty: 20, unit: "tấm" },
   ];
 
-  it("mỗi mã một dòng: mã, tên, thông số, số lượng; có ghi chú", () => {
+  it("mỗi mẫu một dòng: mã, tên, thông số trong ngoặc, số lượng; có ghi chú", () => {
     expect(buildQuoteMessage("Thiện Hiền", lines, "giao Bình Chánh")).toMatchInlineSnapshot(`
       "Chào xưởng Thiện Hiền, em cần báo giá sỉ:
-      1. TH-BL03 · Bản lề cối 16 ly · Ø16 × 100 mm · SL: 50 cái
-      2. TH-PN01 · Pano dập ô vuông · 400 × 600 × 0,8 mm · SL: 20 tấm
+      1. TH-BL03 Bản lề cối 16 ly (Ø16 × 100 mm), SL: 50 cái
+      2. TH-PN01 Pano dập ô vuông (400 × 600 × 0,8 mm), SL: 20 tấm
       Ghi chú: giao Bình Chánh"
     `);
   });
 
   it("bỏ dòng Ghi chú khi khách để trống hoặc chỉ gõ khoảng trắng; thiếu thông số thì bỏ đoạn đó", () => {
-    expect(buildQuoteMessage("Thiện Hiền", [{ sku: "TH-BL03", name: "Bản lề cối 16 ly", spec: "", qty: 50, unit: "cái" }], "  ")).toBe(["Chào xưởng Thiện Hiền, em cần báo giá sỉ:", "1. TH-BL03 · Bản lề cối 16 ly · SL: 50 cái"].join("\n"));
+    expect(buildQuoteMessage("Thiện Hiền", [{ sku: "TH-BL03", name: "Bản lề cối 16 ly", spec: "", qty: 50, unit: "cái" }], "  ")).toBe(["Chào xưởng Thiện Hiền, em cần báo giá sỉ:", "1. TH-BL03 Bản lề cối 16 ly, SL: 50 cái"].join("\n"));
   });
 });
 
@@ -63,6 +63,18 @@ describe("quote-store", () => {
     expect(store.getState().items).toEqual([{ sku: "TH-PN01", qty: 1 }]);
     clear();
     expect(store.getState().items).toEqual([]);
+  });
+
+  it("keepOnly bỏ mẫu không còn bán; danh mục rỗng là dữ liệu hỏng nên giữ nguyên danh sách", () => {
+    const store = createQuoteStore(storage);
+    const { add, keepOnly } = store.getState();
+    add("TH-BL03", 50);
+    add("TH-CU01", 3);
+    keepOnly([]);
+    expect(store.getState().items).toHaveLength(2);
+    keepOnly(["TH-BL03", "TH-PN01"]);
+    expect(store.getState().items).toEqual([{ sku: "TH-BL03", qty: 50 }]);
+    expect(JSON.parse(storage.data.get("th-quote-v1") ?? "{}").state.items).toHaveLength(1);
   });
 
   it("persist: lưu dưới khoá th-quote-v1, store mới đọc lại được và bật hasHydrated", async () => {
